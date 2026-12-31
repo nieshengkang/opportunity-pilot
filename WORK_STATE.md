@@ -12,4 +12,6 @@
 
 [首批任务](planning/FIRST_WAVE.md) · [状态台账](planning/ISSUE_CATALOG.csv) · [首批验收](planning/progress/2026-12-31/w1/VERIFICATION.md) · [分支交付](planning/progress/2026-12-31/w1/DELIVERY.md) · [前期验证](planning/progress/2026-12-31/w0/VERIFICATION.md)
 
+[D01–D08 交互原型](docs/05-ui-design/README.md)已接入本地 UI 设计中心。[原型复核](planning/progress/2026-12-31/ui/PROTOTYPE-REVIEW.md)单独登记，产品功能待后续开发。
+
 W1 已确认首批范围。W2 在 `feat/w1-p0-p1` 完成业务建模和工程底座，累计 9/60 项。演示使用合成数据，审核人和真实财务规则见[待确认事项](planning/OPEN_DECISIONS.md)。

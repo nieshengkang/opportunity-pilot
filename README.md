@@ -2,6 +2,8 @@
 
 [研发全景启动说明](docs/09-deployment/README.md#研发全景) · [当前状态](WORK_STATE.md) · [本地启动与停止](docs/09-deployment/README.md#启动-api) · [验证记录](planning/progress/2026-12-31/w1/VERIFICATION.md)
 
+**[UI 设计中心 · D01–D08 交互稿和截图](docs/05-ui-design/README.md)**　可演练需求确认、折扣核算、会签与交付。仅使用本地样例。
+
 ## 当前实现 · P0 与 P1
 
 [首批 T01–T09](planning/FIRST_WAVE.md) 已通过验收，共完成 9/60 项。[角色及流程](docs/01-prd/02-业务模型.md) · [样例底稿](docs/07-testing/01-样例矩阵.md) · [接口说明](docs/04-api/README.md) · [持续集成](https://github.com/nieshengkang/opportunity-pilot/actions)

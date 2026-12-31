@@ -321,11 +321,15 @@ function design(){
  const items=v.ui.filter(u=>match(...Object.values(u))&&(!filter||filter===u.platform));
  const fallback=`<svg viewBox="0 0 180 96" fill="none" aria-label="尚无可渲染的缩略图"><rect x="1" y="1" width="178" height="94" rx="9" fill="#fff" stroke="#aec5ef"/><path d="M1 17h178M43 17v78" stroke="#cdddf7"/><circle cx="11" cy="9" r="3" fill="#537cf6"/><path d="M10 28h24M10 38h16M10 48h20M10 58h14M56 70h106m-106 9h66" stroke="#d2dff5" stroke-width="4"/><rect x="55" y="27" width="110" height="32" rx="5" fill="#e7efff"/><path d="M60 50l22-12 17 5 16-8 20 7 22-10" stroke="#688cff" stroke-width="3"/></svg>`;
  const cards=items.map(u=>{
-  const image=/\.(png|jpe?g|webp|gif|svg)$/i.test(u.entry)&&pathUrl(u.entry);
+  const entry=pathUrl(u.entry);
+  // A local HTML prototype may pair with a browser capture of the same name.
+  const preview=u.entry.replace(/\.html$/i,'.png');
+  const image=entry&&/\.(png|jpe?g|webp|gif|svg)$/i.test(preview)&&pathUrl(preview);
+  const prototype=entry&&/\.html$/i.test(u.entry);
   return `<article class="box stack wrap"><div class="between">${pill(platforms[u.platform]||u.platform||'未登记')}${badge(u.stage)}</div>
-  <div class="frame">${image?`<img src="${e(image)}" alt="${e(u.feature||u.id)} 预览">`:fallback}</div>
+  ${image?`<a class="frame" style="aspect-ratio:5/3" href="${e(entry)}" target="_blank" rel="noopener noreferrer" aria-label="打开${e(u.feature||u.id)}"><img src="${e(image)}" alt="${e(u.feature||u.id)} 预览"></a>`:`<div class="frame">${fallback}</div>`}
   <h3>${e(u.feature||u.id)}</h3><small>${e(u.flow||'流程待选')}　${taskRef(u.task)}</small>
-  <div>${file(u.entry,'浏览设计稿')}　${file(u.code,'实现代码')}　${file(u.evidence,'验收证据')}</div>${image?'':'<small>示意占位 · 尚无可用的本地缩略图</small>'}</article>`
+  <div>${file(u.entry,prototype?'打开交互稿':'浏览设计稿')}　${u.code?file(u.code,'实现代码')+'　':''}${u.evidence?file(u.evidence,prototype&&!u.code?'原型复核':'验收证据'):''}</div>${image?'':'<small>示意占位 · 尚无可用的本地缩略图</small>'}</article>`
  }).join('');
  return panel('UI 设计中心 · '+items.length,cards?'<div class="grid three">'+cards+'</div>':empty('未登记匹配的 UI 路线'),searchBar(v.ui.map(u=>u.platform)))+
  panel('按项目平台选择设计流程',designPlan(),file('planning/UI_ROUTES.csv'))
