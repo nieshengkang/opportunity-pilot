@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}商机智航{% endblock %}</title>
+  <link rel="stylesheet" href="/web/static/app.css">
+  <script defer src="/web/static/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="app-shell">
+    <aside class="rail" aria-label="主导航">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">商</span>
+        <span class="brand-text">
+          <strong>商机智航</strong>
+          <small>本地销售闭环</small>
+        </span>
+      </div>
+      <nav class="nav" aria-label="工作区">
+        <a class="nav-item{% if nav.active == 'opportunities' %} is-active{% endif %}" href="/web/opportunities"{% if nav.active == 'opportunities' %} aria-current="page"{% endif %}>商机列表</a>
+        {% if actor and actor.role == 'sales' %}
+        <a class="nav-item{% if nav.active == 'opportunity_new' %} is-active{% endif %}" href="/web/opportunities/new"{% if nav.active == 'opportunity_new' %} aria-current="page"{% endif %}>新建商机</a>
+        {% endif %}
+      </nav>
+      <div class="rail-note">
+        <span class="tag tag-neutral">本地演示</span>
+        <small>仅使用合成目录与演示数据。</small>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="crumb">{% block crumb %}商机{% endblock %}</div>
+        <div class="identity" aria-label="当前身份">
+          {% if actor %}
+            <span class="identity-user">{{ actor.user_id }}</span>
+            <span class="tag tag-neutral">{{ actor.role }}</span>
+            <span class="identity-tenant">租户 {{ actor.tenant_id }}</span>
+          {% else %}
+            <span class="tag tag-neutral">未认证</span>
+          {% endif %}
+        </div>
+      </header>
+      <main id="main" class="content">
+        {% if flash %}
+        <div class="flash-stack" aria-live="polite">
+          {% for item in flash %}
+          <div class="flash flash-{{ item.level }}" role="status">{{ item.message }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="footnote">
+        本地销售闭环演示环境（合成目录与演示有效期，OD-02 待财务签认）
+      </footer>
+    </div>
+  </div>
+</body>
+</html>
