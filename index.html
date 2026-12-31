@@ -76,7 +76,7 @@ dialog{width:min(700px,94vw);padding:0;border:1px solid var(--edge);border-radiu
 </table>
 </div><p>按一名熟悉 Python、SQL 与基本容器操作的开发者估算。每人日计 6 小时有效投入，每周 5 人日。基础排期 18 周，另留 18 人日联调和返工，建议预留 <strong>108 个工作日，约 22 周</strong>。若每周只投入 15 小时，含缓冲约 44 周。账号审批等待、从头学习基础技术和上线合规另计。</p>
 <h2 id="start-2">复现口径</h2>
-<p>依据用户提供的《商机智航 · 企业数据资产价值重塑》海报和上一轮讨论。目标是独立实现同类能力。海报列出的业务链、技术名和数量是参考事实。角色分工、入口定义、七项契约、技术版本、表结构、报价规则、验收阈值和工期均为本方案设计。W0 已建立本地工程、数据库迁移和运行探针。业务接口、模型与验收目标按开发计划逐项实现。</p>
+<p>依据用户提供的《商机智航 · 企业数据资产价值重塑》海报和上一轮讨论。目标是独立实现同类能力。海报列出的业务链、技术名和数量是参考事实。角色分工、入口定义、七项契约、技术版本、表结构、报价规则、验收阈值和工期均为本方案设计。首批已增加身份、租户、商机和审计基础能力。实际状态以研发全景为准。</p>
 <p>先按一家公司试点，另建一个虚拟租户专测隔离。使用虚构的园区门禁产品和价格。大模型、飞书和外部服务在各自阶段实接。未取得必要账号或授权时可用替身推进开发，在验收记录中保留“未实接”状态。生产高可用、真实客户数据接入、正式合同签署、向外部收件人发送文件均需另行设计和授权。</p></article><article class="doc design"><div class="kicker">项目方案 <span>/</span> 02</div><h1 id="design">技术方案</h1>
 <h2 id="design-1">01　用一笔真实形态的订单界定范围</h2>
 <p><strong>业务主线</strong>　销售录入客户原话，系统梳理需求、匹配产品、给出有出处的方案和可复算的报价。技术和财务在各自职责范围内给意见。销售只能领取与已批准版本一致的交付包。</p>
@@ -1822,7 +1822,7 @@ If-Match: "3"
 </table>
 </div><p>core 是默认基础组合。远程模型、飞书账号和本地 Python 库不计入 Compose 容器数。若要复核海报的 16 服务规模，记录 <code>docker compose --profile "*" config --services</code> 输出、实际运行进程、镜像版本、资源峰值和第三方托管项。Langfuse 需要的 Web、Worker、PostgreSQL、ClickHouse、Redis、对象存储及其他依赖随版本变化，按官方清单锁定。只启用一个面向业务的模型路由入口。</p>
 <h3>计划提供的启动与验收命令</h3>
-<p>以下为 P1–P11 需要实现的命令约定。W0 工程、Compose 和扩展迁移已建立，当前可执行步骤见本机启动手册。后续业务命令尚未实现。<code>pilot</code> 表示未来在 pyproject 中注册的 CLI。</p>
+<p>以下为 P1–P11 需要实现的命令约定。P1 已提供迁移和 pilot seed。后台 Worker 和全量验收命令仍属后续计划。<code>pilot</code> 已在 pyproject.toml 中注册。</p>
 <pre><code class="language-powershell"># P0 可立即执行的只读检查
 Set-Location -LiteralPath F:\study\opportunity-pilot
 uv --version
@@ -1830,12 +1830,13 @@ docker version
 docker compose version
 python -m json.tool fixtures/park.json &gt; $null
 
-# P1 建立配置和锁文件后
+# P1 本机启动
+python -I -B -X utf8 scripts/init_local.py
 uv sync --frozen --group dev
-docker compose up -d db
-uv run alembic upgrade head
-uv run pilot seed --fixture fixtures/park.json
-uv run uvicorn pilot.api.main:app --host 127.0.0.1 --port 8000
+docker compose up -d --wait --wait-timeout 90 db
+uv run --frozen alembic upgrade head
+uv run --frozen pilot seed --fixture fixtures/park.json
+uv run --frozen uvicorn pilot.api.main:app --host 127.0.0.1 --port 8000
 
 # P3 起，在另一个终端运行
 uv run pilot worker

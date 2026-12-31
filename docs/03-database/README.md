@@ -17,6 +17,6 @@
 
 ## 演示数据
 
-使用 `uv run --frozen python -m pilot.adapters.seed --fixture fixtures/park.json`。首次空库写入 2 租户、6 用户、6 成员关系、1 客户、1 商机，共 16 行。重复执行不覆盖已有行，已有字段调整也会保留。仅在本机演示库执行。不会虚构审批结果、审计和正式交付件。
+使用 `uv run --frozen pilot seed --fixture fixtures/park.json`。首次空库写入 2 租户、6 用户、6 成员关系、1 客户、1 商机，共 16 行。重复执行不覆盖已有行，已有字段调整也会保留。仅在本机演示库执行。不会虚构审批结果、审计和正式交付件。
 
 以 [Core 表定义](../../src/pilot/adapters/tables.py)为模型，`uv run --frozen alembic check` 检查模型与数据库差异。[技术方案](../01-design.md)中的报价、发布、记忆和文件表仍按后续批次迭代。

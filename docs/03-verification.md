@@ -69,7 +69,7 @@ core 是默认基础组合。远程模型、飞书账号和本地 Python 库不�
 
 ### 计划提供的启动与验收命令
 
-以下为 P1–P11 需要实现的命令约定。W0 工程、Compose 和扩展迁移已建立，当前可执行步骤见本机启动手册。后续业务命令尚未实现。[查看启动说明](09-deployment/README.md)。`pilot` 表示未来在 pyproject 中注册的 CLI。
+以下为 P1–P11 需要实现的命令约定。P1 已提供本机初始化、迁移和 pilot seed，详见[启动说明](09-deployment/README.md)。后台 Worker 和全量验收命令仍属后续计划。
 
 ```powershell
 # P0 可立即执行的只读检查
@@ -79,12 +79,13 @@ docker version
 docker compose version
 python -m json.tool fixtures/park.json > $null
 
-# P1 建立配置和锁文件后
+# P1 本机启动
+python -I -B -X utf8 scripts/init_local.py
 uv sync --frozen --group dev
-docker compose up -d db
-uv run alembic upgrade head
-uv run pilot seed --fixture fixtures/park.json
-uv run uvicorn pilot.api.main:app --host 127.0.0.1 --port 8000
+docker compose up -d --wait --wait-timeout 90 db
+uv run --frozen alembic upgrade head
+uv run --frozen pilot seed --fixture fixtures/park.json
+uv run --frozen uvicorn pilot.api.main:app --host 127.0.0.1 --port 8000
 
 # P3 起，在另一个终端运行
 uv run pilot worker

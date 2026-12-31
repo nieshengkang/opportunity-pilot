@@ -1,6 +1,6 @@
 id,platform,flow,feature,task,stage,entry,code,evidence
-UI-D01,admin-web,b2b-desktop-ui-flow,业务边界与权限,T01,D01 · 待设计,,,
-UI-D02,admin-web,b2b-desktop-ui-flow,商机到交付的页面导航,T04,D02 · 待设计,,,
+UI-D01,admin-web,b2b-desktop-ui-flow,业务边界与权限,T01,D01 · 权限已走查，待设计,,,
+UI-D02,admin-web,b2b-desktop-ui-flow,商机到交付的页面导航,T04,D02 · 路径已走查，待设计,,,
 UI-D03,admin-web,b2b-desktop-ui-flow,需求录入与缺项提示,T10,D03 · 待设计,,,
 UI-D04,admin-web,b2b-desktop-ui-flow,选型与金额组件,T11,D04 · 待设计,,,
 UI-D05,admin-web,b2b-desktop-ui-flow,冲突和旧版本恢复,T12,D05 · 待设计,,,

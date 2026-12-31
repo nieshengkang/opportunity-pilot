@@ -1,13 +1,13 @@
 issue_id,title,owner_role,wave,priority,status,dependencies,source,pr_or_evidence,notes,feature_id,phase,estimate_days,acceptance
-T01,绘制两条业务流程并梳理术语、角色和越权边界,产品,Wave 01,P0,IN_PROGRESS,,docs/02-roadmap.md,,issues/T01.md,F01 业务边界与环境预检,P0,1,业务词典、角色矩阵，能指出每个决定由谁负责
-T02,逐行手算 OP-001，签认折扣阈值、税费、审批和交付定义,产品,Wave 01,P0,IN_PROGRESS,T01,docs/02-roadmap.md,,issues/T02.md,F01 业务边界与环境预检,P0,1,样例 C01–C10 各有输入、预期和负责人
-T03,核对开发环境、飞书应用、模型配额、GraphDB 许可、S3 与沙箱宿主,工程,Wave 01,P0,IN_PROGRESS,T01,docs/02-roadmap.md,,issues/T03.md,F01 业务边界与环境预检,P0,1,依赖表列出已验证、待申请、替身和重试日期
-T04,冻结 V0.1 范围，给技术选型和降级方式写决策记录,架构,Wave 01,P0,IN_PROGRESS,"T02,T03",docs/02-roadmap.md,,issues/T04.md,F01 业务边界与环境预检,P0,1,业务流程图、验收清单、环境记录可供下一阶段使用
-T05,初始化 uv 包、开发依赖、质量检查、CI 和健康接口,工程,Wave 02,P0,IN_PROGRESS,T04,docs/02-roadmap.md,,issues/T05.md,F02 工程底座与租户隔离,P1,1,仓库含锁文件和示例配置，离线单测在 CI 通过
-T06,启动 PostgreSQL，配置连接池、迁移和演示种子,后端,Wave 02,P0,IN_PROGRESS,T05,docs/02-roadmap.md,,issues/T06.md,F02 工程底座与租户隔离,P1,1,空库升级到最新版本，重复播种无重复记录
-T07,实现 JWT 校验、成员关系、资源归属及任务受派人范围,后端,Wave 02,P0,IN_PROGRESS,T06,docs/02-roadmap.md,,issues/T07.md,F02 工程底座与租户隔离,P1,2,同租户越权和跨租户测试均通过，C07 返回零条
-T08,统一异常、trace_id、请求幂等记录和事务审计,后端,Wave 02,P0,IN_PROGRESS,T07,docs/02-roadmap.md,,issues/T08.md,F02 工程底座与租户隔离,P1,1,同键异参冲突，失败响应可追踪且不含敏感原文
-T09,跑隔离集成测试与迁移回归，写 Windows 启动说明,QA,Wave 02,P0,IN_PROGRESS,T08,docs/02-roadmap.md,,issues/T09.md,F02 工程底座与租户隔离,P1,1,新建测试数据库能从头重跑，健康与就绪探针分开
+T01,绘制两条业务流程并梳理术语、角色和越权边界,产品,Wave 01,P0,DONE,,docs/02-roadmap.md,planning/progress/2026-12-31/w1/VERIFICATION.md#t01,issues/T01.md,F01 业务边界与环境预检,P0,1,业务词典、角色矩阵，能指出每个决定由谁负责
+T02,逐行手算 OP-001，签认折扣阈值、税费、审批和交付定义,产品,Wave 01,P0,DONE,T01,docs/02-roadmap.md,planning/progress/2026-12-31/w1/VERIFICATION.md#t02,issues/T02.md,F01 业务边界与环境预检,P0,1,样例 C01–C10 各有输入、预期和负责人
+T03,核对开发环境、飞书应用、模型配额、GraphDB 许可、S3 与沙箱宿主,工程,Wave 01,P0,DONE,T01,docs/02-roadmap.md,planning/progress/2026-12-31/w1/VERIFICATION.md#t03,issues/T03.md,F01 业务边界与环境预检,P0,1,依赖表列出已验证、待申请、替身和重试日期
+T04,冻结 V0.1 范围，给技术选型和降级方式写决策记录,架构,Wave 01,P0,DONE,"T02,T03",docs/02-roadmap.md,planning/progress/2026-12-31/w1/VERIFICATION.md#t04,issues/T04.md,F01 业务边界与环境预检,P0,1,业务流程图、验收清单、环境记录可供下一阶段使用
+T05,初始化 uv 包、开发依赖、质量检查、CI 和健康接口,工程,Wave 02,P0,DONE,T04,docs/02-roadmap.md,planning/progress/2026-12-31/w1/VERIFICATION.md#t05,issues/T05.md,F02 工程底座与租户隔离,P1,1,仓库含锁文件和示例配置，离线单测在 CI 通过
+T06,启动 PostgreSQL，配置连接池、迁移和演示种子,后端,Wave 02,P0,DONE,T05,docs/02-roadmap.md,planning/progress/2026-12-31/w1/VERIFICATION.md#t06,issues/T06.md,F02 工程底座与租户隔离,P1,1,空库升级到最新版本，重复播种无重复记录
+T07,实现 JWT 校验、成员关系、资源归属及任务受派人范围,后端,Wave 02,P0,DONE,T06,docs/02-roadmap.md,planning/progress/2026-12-31/w1/VERIFICATION.md#t07,issues/T07.md,F02 工程底座与租户隔离,P1,2,同租户越权和跨租户测试均通过，C07 返回零条
+T08,统一异常、trace_id、请求幂等记录和事务审计,后端,Wave 02,P0,DONE,T07,docs/02-roadmap.md,planning/progress/2026-12-31/w1/VERIFICATION.md#t08,issues/T08.md,F02 工程底座与租户隔离,P1,1,同键异参冲突，失败响应可追踪且不含敏感原文
+T09,跑隔离集成测试与迁移回归，写 Windows 启动说明,QA,Wave 02,P0,DONE,T08,docs/02-roadmap.md,planning/progress/2026-12-31/w1/VERIFICATION.md#t09,issues/T09.md,F02 工程底座与租户隔离,P1,1,新建测试数据库能从头重跑，健康与就绪探针分开
 T10,实现商机和需求表单、确认版本、缺项检测及客户历史页,全栈,Wave 03,P0,BACKLOG,T09,docs/02-roadmap.md,,issues/P2.md,F03 本地销售闭环,P2,2,销售能完成 E01–E03，C03 缺园区分布时没有报价
 T11,实现固定产品目录、容量计算、模板方案、价表与 Decimal 定价,后端,Wave 03,P0,BACKLOG,T10,docs/02-roadmap.md,,issues/P2.md,F03 本地销售闭环,P2,2,覆盖 E04–E06，C01、C02 金额一致，20 和 21 台边界正确
 T12,加入报价修订、预算阻断、快照摘要和逐行比较,后端,Wave 03,P0,BACKLOG,T11,docs/02-roadmap.md,,issues/P2.md,F03 本地销售闭环,P2,1,E07 展示差异，旧版变为不可提交，新版重置为草稿

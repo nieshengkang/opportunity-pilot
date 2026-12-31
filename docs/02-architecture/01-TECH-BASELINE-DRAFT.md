@@ -11,7 +11,7 @@
 | tests/ | 离线单测与显式启用的真实数据库测试 |
 | planning/、scripts/canvas/ | 开发台账与本地研发全景，完全独立于服务运行时 |
 
-Python 3.12，uv 固定环境与依赖。现阶段没有交易表、鉴权路由、后台业务进程或业务 UI。[完整逻辑设计](../01-design.md)按 P0–P11 分批落地。
+Python 3.12，uv 固定环境与依赖。P1 增加租户、客户、商机、受派任务和审计表，API 提供 JWT 鉴权、按权限读取和幂等创建商机。后台业务进程和产品工作台尚未接入。[完整逻辑设计](../01-design.md)按 P0–P11 分批落地。
 
 ## 下一批技术边界
 
@@ -23,3 +23,5 @@ Python 3.12，uv 固定环境与依赖。现阶段没有交易表、鉴权路由
 ## 本地检查
 
 [启动及恢复](../09-deployment/README.md) · [用例和检查命令](../07-testing/README.md) · [W0 证据](../../planning/progress/2026-12-31/w0/VERIFICATION.md)
+
+[P1 数据库](../03-database/README.md) · [P1 API](../04-api/README.md) · [W1 首批记录](../../planning/progress/2026-12-31/w1/VERIFICATION.md)
