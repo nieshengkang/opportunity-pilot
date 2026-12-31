@@ -17,8 +17,8 @@ function pop(title,content,action='',yes='确认') {
 function move(n) {
   if(modal.open)modal.close();
   document.body.classList.remove('nav-open');
-  if(n!==route()) location.hash='D0'+n;
-  else { page=n;render();window.scrollTo(0,0); }
+  if(n!==route()) location.hash=id(n);
+  else { if(page!==n){sideTab='chat';if(compact.matches)panelOpen=false;} page=n;render();window.scrollTo(0,0); }
 }
 window.addEventListener('hashchange',()=>move(route()));
 function redraw() {
@@ -32,17 +32,19 @@ function draft() {
   Object.assign(state,{sent:false,reviews:[false,false],rejected:'',actor:0,packed:false,revoked:false});
 }
 function newExample(n) {
-  state=fresh(n);move(n);
+  state=fresh(n);deskState=resetDesk();sideTab="chat";window.resetAnalysis();window.resetOps();move(n);
 }
 function transition(action,arg) {
   const n=Number(arg);
   const p=price(), a=state.actor, r=state.role;
+  if(action.startsWith('ops-'))return window.opsAction(action,arg);
+  if(action.startsWith('ana-'))return window.analysisAction(action,arg);
   switch(action) {
     case 'go': return move(n);
     case 'close': return modal.close();
     case 'menu': return document.body.classList.toggle('nav-open');
     case 'theme': return document.body.classList.toggle('dark');
-    case 'about': return pop('商机智航 · 交互原型',`<p>八个设计场景共用一组虚构的园区门禁数据。左侧导航保留当前演练状态。刷新页面或重置场景即可重新开始。</p>
+    case 'about': return pop('商机智航 · 交互原型',`<p>十五个设计场景共用一组虚构的园区门禁数据。左侧导航保留当前演练状态。刷新页面或重置场景即可重新开始。</p>
       <p>如需单独演示审批和交付，可载入对应样例。切换样例会清空本次演练。</p>
       <div class="actions">${btn('example:6','双人待审样例')+btn('example:7','双审通过样例')}</div>${hint('角色切换只用于设计评审。不会请求接口、签发身份、生成真实文件或更新研发台账。')}\n`);
     case 'loadDemo': return pop('载入独立样例？','<p>将清空当前演练，载入场景预设的审批状态。</p>','example:'+n,'载入样例');
@@ -54,9 +56,10 @@ function transition(action,arg) {
       r===0?hint('200　仅可查看本人商机 OP-001。','teal','tick'):
       hint('404　对象不可见。'+(r===5?'当前租户无可见记录。':r<3?'当前未分派关联任务。':'当前岗位无权读取商机。'),'amber','lock'));
     case 'stage': state.stage=n; return redraw();
+    case 'proposal':if(ready())move(12);return;
     case 'missing':
       if(state.sent)return;
-      state.missing=!state.missing;
+      deskState.messages=[];state.analysisRequest='';state.missing=!state.missing;
       state.sites=state.missing?['','','']:['80','80','80'];
       state.confirmed=false; redraw();$('#site0').focus(); return;
     case 'confirm':
@@ -67,7 +70,7 @@ function transition(action,arg) {
         <p>每台控制器最多接入 20 台读头。各园区独立配置，控制器数量分别向上取整后相加。仅有读头总数时须追问各园区数量，不可假设平均分配。</p>
         <div><b>多园区部署说明</b><small>D2@1 · 第 2 页第 3 段</small></div><p>统一管理项目按一套平台授权，安装调试按整个项目计一次。</p>`);
     case 'rate':
-      if(!state.sent){state.rate=arg;redraw();}
+      if(!state.sent){state.rate=arg;deskState.messages=[];redraw();}
       return;
     case 'submit':
       if(!ready()||p.reason||state.sent)return;
@@ -84,7 +87,7 @@ function transition(action,arg) {
     case 'restore':
       return pop('以 V1 创建修订？','<p>载入 C06 的旧版内容，使用 8% 折扣创建 V3 草稿。不会写回 V1 或复用旧决定。当前演练将重置。</p>','doRestore','创建 V3 草稿');
     case 'doRestore':
-      state=fresh(4);state.version=3;move(4);return notify('已载入 V3 草稿，请重新核价送审。');
+      state=fresh(4);state.version=3;deskState=resetDesk();window.resetAnalysis();move(4);return notify('已载入 V3 草稿，请重新核价送审。');
     case 'aboutApproval':
       return pop('审批规则 · 样例',hint('技术必审。折扣超过 5% 加财务审批，超过 10% 或超预算禁止送审。')+
         '<p>申请人不能自审。每个岗位只能提交一次决定，任一有效驳回终止本轮。修订后必须重新审批。</p>');
@@ -128,9 +131,10 @@ function transition(action,arg) {
       return redraw();
     case 'filter': state.filter=arg;return redraw();
     case 'visit':
-      if(n===9)return pop('知识发布 · E10','<p>产品经理申请删除控制器到平台的依赖边，知识管理员独立审核。K2 中依赖关系未知，客户明确要求的平台仍保留。</p>'+hint('此处仅推演职责，未发布知识版本。'),'roles','查看岗位权限');
+      if(n===9)return pop('知识发布 · E10','<p>产品经理申请删除控制器到平台的依赖边，知识管理员独立审核。K2 中依赖关系未知，客户明确要求的平台仍保留。</p>'+hint('此处仅推演职责，未发布知识版本。')+btn('go:14','知识库预览','text','book'),'roles','查看岗位权限');
       return move(targets[n]);
     case 'roles': state.role=3;return move(1);
+    default:return deskAction(action,arg);
   }
 }
 document.addEventListener('click',e=>{
@@ -147,11 +151,13 @@ document.addEventListener('input',e=>{
     state.sites[Number(el.id.at(-1))]=el.value;
     el.setAttribute('aria-invalid',String(!/^[1-9]\d{0,2}$/.test(el.value)));
     state.confirmed=false;
+    deskState.messages=[];
+    $('[data-act="proposal"]').disabled=true;
     $('#demandHint').innerHTML=demandHint();
     $('[data-act="confirm"]').disabled=!requirementsOK();
   }else if(el.id==='rate'){
-    state.rate=el.value;
-    document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('chosen',Number(state.rate)===Number(b.dataset.act.split(':')[1])));
+    state.rate=el.value;deskState.messages=[];
+    updateAssistant();
     $('#priceBody').innerHTML=pricingBody();
   }
 });

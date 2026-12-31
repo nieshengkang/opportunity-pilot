@@ -1,8 +1,17 @@
 'use strict';
-// Eight review entry points share one in-memory prototype. No credentials or API calls.
+// Fifteen review entry points share one in-memory prototype. No credentials or API calls.
 const $ = s => document.querySelector(s);
-const names = ['', '角色与权限', '商机概览', '需求确认', '方案报价', '版本比较', '审批待办', '交付中心', '销售工作台'];
+const names = ["","角色与权限","商机概览","需求确认","方案报价","版本比较","审批待办","交付中心","销售工作台","智能工作台","多 Agent 协作","智能需求分析","智能方案生成","智能报价助手","企业知识库","运行与评测"];
 const glyphs = {
+  search:'M17 17l5 5M10.5 3a7.5 7.5 0 1 0 .001 15A7.5 7.5 0 0 0 10.5 3',
+  history:'M3 4v6h6M4 10a9 9 0 1 1 1 8 M12 7v5l3 2',
+  sidebar:'M3 4h18v16H3Z M14 4v16 M6 8h4m-4 4h2',
+  up:'M12 21V4M5 11l7-7 7 7', link:'M6 18 18 6 M7 6h11v11',
+  clip:'M9 13l6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l8-8a6 6 0 0 1 9 9L13 21',
+  gear:'M10 2h4l1 3 3 1 3-.4 1.4 3.7-2.3 2.7 2.3 2.7L21 18.4l-3-.4-3 1-1 3h-4l-1-3-3-1-3 .4-1.4-3.7L4 12 1.6 9.3 3 5.6 6 6l3-1Z M12 9a3 3 0 1 0 .001 6A3 3 0 0 0 12 9',
+  chat:'M5 4h14q2 0 2 2v10q0 2-2 2h-8l-6 4v-4q-2 0-2-2V6q0-2 2-2Z M7 9h10 M7 13h6',
+  chart:'M3 3v18h18 M8 16v-5m5 5V5m5 11V8',
+  ticket:'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4Z M9 9h6 M9 13h4',
   role:'M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5Z M8.5 11.5l2.5 2.4 4.5-4.8',
   bag:'M4 7h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V9q0-2 2-2 M8 7V4q0-1 1-1h6q1 0 1 1v3 M2 11q10 5 20 0 M12 12v4',
   note:'M7 4H4v18h16V4h-3 M8 2h8v5H8Z M8 12h8 M8 16h6',
@@ -49,7 +58,8 @@ const products = [
 const money = cents => (cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const yuan = cents => '¥ '+money(cents);
 const initial = Number(document.body.dataset.start);
-const route = () => /^#D0[1-8]$/.test(location.hash) ? Number(location.hash.at(-1)) : initial;
+const id = n => 'D'+String(n).padStart(2,'0');
+const route = () => /^#D(0[1-9]|1[0-5])$/.test(location.hash) ? Number(location.hash.slice(2)) : initial;
 let page = route();
 function fresh(n) {
   // Each entry is an independent fixture. Only an explicit scenario reset can prefill approvals.
@@ -81,20 +91,49 @@ const ready = () => requirementsOK() && state.confirmed;
 const approved = () => ready() && state.sent && !state.rejected && state.reviews[0] && (!price().dual || state.reviews[1]);
 const statusText = () => !ready()?'待确认需求':state.rejected?'已驳回':state.packed?'已生成样例':approved()?'待申请交付':state.sent?'审批中':'报价草稿';
 const project = () => `ACME　/　三园区门禁项目　<span class="mono">OP-001</span>`;
-const navIcons=['','role','bag','note','calc','branch','task','box','home'];
-function rail() {
-  const nav = n => `<a href="#D0${n}" data-act="go:${n}" ${n===page?'aria-current="page"':''}>${icon(navIcons[n],19)}<span>${names[n]}</span>${n===6 && state.sent&&!state.rejected&&!approved()?'<b>'+state.reviews.slice(0,price().dual?2:1).filter(v=>!v).length+'</b>':''}</a>`;
-  return `<button class="scrim" type="button" data-act="menu" aria-label="关闭目录"></button><aside id="rail"><div class="brand"><svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true">
-  <rect width="40" height="40" rx="11" fill="#326aff"/><path fill="#fff" d="M5 18 35 6 20 34l-2-12L30 11 15 20Z"/><path fill="#7ef0e1" d="m8 29 6-7 2 1 1 5Z"/></svg>
-  <div>商机智航<small>OPPORTUNITY PILOT</small></div></div>
-  <nav aria-label="场景导航">${nav(8)}<h3>商机管理</h3>${[2,3,4,5].map(nav).join('')}<h3>协作与交付</h3>${nav(6)}${nav(7)}<h3>组织管理</h3>${nav(1)}</nav>
-  <div class="rail-tail">${icon('layers',18)}<div>演示工作区<small>本地样例 · 仅供评审</small></div></div></aside>`;
+
+const navIcons=['','role','bag','note','ticket','branch','task','box','home','chat','branch','note','layers','calc','book','chart'];
+const navLabels=['','角色与权限','我的商机','需求记录','报价单','版本比较','审批待办','交付中心','工作台','智能工作台','多 Agent 协作','需求分析','方案生成','报价试算','知识库','运行与评测'];
+const sideNames=['','权限说明','商机助手','需求助手','报价助手','差异说明','审批依据','交付核对','工作指南','会话记录','协作助手','提取依据','方案助手','报价助手','知识助手','评测助手'];
+const plane = size => `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M2 17 33 2 18 34l-3-12 13-15L12 20Z"/></svg>`;
+const compact = matchMedia('(max-width:1240px)');
+let panelOpen = !compact.matches, sideTab='chat';
+compact.addEventListener('change',()=>{panelOpen=!compact.matches;toggleAside(panelOpen);});
+function toggleAside(on) {
+  panelOpen=on;
+  $('#app').classList.toggle('panel-open',on);
+  $('#assistantSwitch')?.setAttribute('aria-expanded',String(on));
+}
+function rail(who) {
+  const nav = (n,label=navLabels[n]) => `<a href="#${id(n)}" data-act="go:${n}" ${n===page?'aria-current="page"':''}>${icon(navIcons[n],19)}<span>${label}</span>${n===6 && state.sent&&!state.rejected&&!approved()?'<b>'+state.reviews.slice(0,price().dual?2:1).filter(v=>!v).length+'</b>':''}</a>`;
+  return `<button class="scrim" type="button" data-act="menu" aria-label="关闭目录"></button><aside id="rail">
+  <div class="brand">${plane(34)}商机智航</div>
+  <button type="button" class="searchbox" data-act="search">${icon('search',17)}搜索<kbd>Ctrl K</kbd></button>
+  <nav aria-label="场景导航">${[8,2,4,6,7].map(n=>nav(n)).join('')}<hr>
+    <button type="button" data-act="catalog">${icon('box',19)}产品目录</button>${nav(14)}
+    <hr>${[9,10,11,12,13,15].map(n=>nav(n)).join('')}
+    <hr>${[3,5,1].map(n=>nav(n)).join('')}
+  </nav>
+  <div class="rail-tail">${who===0?'<img src="assets/lin.svg" width="35" height="35" alt="">':avatar(who)}
+    <div>${people[who][0]}<small>${who===0?'销售部':people[who][1]}</small></div>
+    ${tool('settings','演练设置','gear')}
+  </div></aside>`;
 }
 function render() {
-  const who = page===6 ? state.actor+1 : page===1 ? state.role : 0;
+  const who = page===6 && state.sent ? state.actor+1 : page===1 ? state.role : page===14 ? (window.opsContext().reviewer?4:3) : page===12 ? 1 : 0;
+  const business=[2,3,4,5,6,7,11,12,13].includes(page);
+  const crumb=business?`<button data-act="go:2">我的商机</button><span>/</span><button data-act="go:2">三园区门禁项目</button><span>/</span>`:'<span>商机智航</span><span>/</span>';
   document.title=names[page]+' · 商机智航设计预览';
-  $('#app').innerHTML=rail()+`<div class="desk"><header>
-    <div class="crumb">${tool('menu','目录','menu')}<span>商机智航</span>${icon('more',13)}<b>${names[page]}</b></div>
-    <div class="controls">${btn('about','D0'+page+' · 交互原型','ghost','layers')}${tool('reset','重置当前演练','reset')}${tool('theme','切换明暗主题','sun')}<i></i>${avatar(who)}<div class="account">${people[who][0]}<small>${people[who][1]}</small></div></div>
-  </header><main>${scenes[page]()}</main></div>`;
+  $('#app').dataset.view=id(page);
+  $('#app').innerHTML=rail(who)+`<div class="desk"><header>
+    <div class="crumb">${tool('menu','目录','menu')}${crumb}<b>${page===2?names[page]:navLabels[page]}</b></div>
+    <div class="controls">${btn('about',id(page)+' · 模拟演练','ghost','layers')}${tool('reset','重置当前演练','reset')}${tool('theme','切换明暗主题','sun')}<i></i>
+    <button type="button" id="assistantSwitch" data-act="aside" aria-controls="assistantPane" aria-expanded="${panelOpen}">${icon('sidebar',20)}${sideNames[page]}</button></div>
+  </header><div class="workspace"><main>${scenes[page]()}</main>
+  <button data-act="hideAside" class="assistant-shade" aria-label="收起侧栏"></button>
+  <aside id="assistantPane" aria-label="${sideNames[page]}">${assistantPanel()}</aside></div></div>`;
+  const selected=$('nav [aria-current]');
+  if(selected)selected.scrollIntoView({block:'nearest'});
+  toggleAside(panelOpen);
+  afterRender();
 }

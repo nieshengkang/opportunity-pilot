@@ -25,7 +25,7 @@ function overview() {
     ['交付登记',['申请人 · 林知远','报价、方案、引用与文件清单','交付包 · '+Number(state.packed)+' 份'],'查看交付',7]
   ][s];
   const step=state.packed?5:approved()?4:state.sent?3:ready()?2:0;
-  return heading('三园区门禁项目 '+mark(statusText(),state.rejected?'red':'blue'),'ACME　 /　OP-001　 /　负责人 林知远',go(3,'查看需求','')+go(4,'进入报价'))+
+  return heading('三园区门禁项目 '+mark(statusText(),state.rejected?'red':'blue'),'ACME　 /　OP-001　 /　负责人 林知远',go(11,'分析原话','')+go(4,'进入报价'))+
     `<section class="panel stats">${[
       ['card','含税预算','360,000.00','blue'],['calc','当前含税报价',ready()&&p.valid?money(p.total):'待核算','violet'],
       ['layers',p.remaining<0?'超出预算':'预算余量',ready()&&p.valid?money(Math.abs(p.remaining)):'待核算',p.remaining<0?'red':'teal']
@@ -54,32 +54,48 @@ function demand() {
     <div class="extras">${mark(icon('tick',14)+'统一管理平台','teal')}${mark(icon('tick',14)+'安装调试','teal')}</div></section>
     <section class="panel">${head('园区分布','<small>单位 · 个</small>')}
     <div class="pad"><div class="sites">${state.sites.map((v,i)=>`<label for="site${i}">${icon('building',17)}园区 ${'ABC'[i]}<input id="site${i}" type="text" inputmode="numeric" maxlength="3" value="${esc(v)}" placeholder="待补充" ${locked?'readonly':''} aria-invalid="${!v}" required></label>`).join('')}</div>
-    <div id="demandHint" aria-live="polite">${demandHint()}</div></div></section></div>
+    <div id="demandHint" aria-live="polite">${demandHint()}</div></div>
+    <div class="footer">${go(11,'从原话提取','text')+btn('proposal','核对部署方案','', 'layers',!ready())}</div></section></div>
     <div class="stack"><section class="panel">${head('客户原话',mark('m-001','gray'))}<div class="pad">
-    <blockquote>三个园区共装 <em>240 个读头</em>${orig}，预算 <em>36 万元含税</em>。全新部署，需要统一平台和安装服务，申请打九二折。</blockquote>
+    <blockquote>${state.analysisRequest?esc(state.analysisRequest):`三个园区共装 <em>240 个读头</em>${orig}，预算 <em>36 万元含税</em>。全新部署，需要统一平台和安装服务，申请打九二折。`}</blockquote>
     <div class="footnote">${icon('lock',15)} 原始消息只读</div></div></section>
     <section class="panel">${head('选型依据',icon('book'))}<div class="pad stack"><p>控制器容量为每台 20 个读头。各园区独立向上取整，不跨园区借用余量。</p>
     ${btn('sources','D1@2 · 第 4 页第 2 段','text','file')}</div></section></div></div>`;
 }
-function pricingBody(){
+const productArt=['reader','board','platform','kit'];
+const itemName = (i,r) => `<div class="item"><img width="47" height="47" alt="" src="assets/${productArt[i]}.svg"><div><b>${r.name}</b><small>SKU: ${r.sku}</small></div></div>`;
+function totals(p) {
+  return `<div class="quote-totals">
+    <div class="quote-catalog">${btn('catalog','价表 PL-01 '+icon('link',15),'text','file')}
+    ${btn('sources','选型依据','text','book')}<small>${state.sites.map((x,i)=>'ABC'[i]+' 区 '+Math.ceil(+x/20)+' 台').join(' · ')}</small></div>
+    <div class="invoice">${line('折后未税金额',p.valid?money(p.net):'—')+line('税额合计',p.valid?money(p.tax):'—')}
+    <div class="pair gross"><b>含税总额</b><strong>${p.valid?yuan(p.total):'—'}</strong></div>
+    ${p.reason?`<div class="budget bad">${icon('warn',17)}${p.reason}</div>`:`<div class="budget">${icon('tick',20)}预算内 · 余 ${money(p.remaining)} 元</div>`}</div></div>`;
+}
+function pricingBody() {
   const p=price();
-  const calc=(x)=>p.valid?money(x):'—';
-  const rows=p.rows.map((r,i)=>`<tr><td><div class="item">${square(['card','box','layers','task'][i],['blue','teal','violet','amber'][i])}<div><b>${r.name}</b><small>${r.sku}</small></div></div></td><td>${r.qty}</td><td>${money(r.each*100)}</td><td>${calc(r.tax)}</td><td><b>${calc(r.total)}</b></td></tr>`).join('');
-  return `<div class="split pricing"><div class="stack"><section class="panel">${head('选型清单',btn('sources','选型依据','text','book'))}
-    <div class="scroll"><table class="amounts"><thead><tr><th>产品 / 服务</th><th>数量</th><th>未税单价</th><th>税额</th><th>含税小计</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="footnote">${icon('layers',16)} 价表 PL-01　 ·　税率 13%　 ·　人民币（元）</div></section>
-    ${hint('控制器分园区配置　'+state.sites.map((x,i)=>'ABC'[i]+' 区 '+Math.ceil(Number(x)/20)+' 台').join('　/　'),'blue','building')}</div>
-    <section class="panel summary"><div class="total"><small>含税报价（CNY）</small><strong>${p.valid?yuan(p.total):'待核算'}</strong><span>${p.valid?(p.remaining<0?'超出预算 ':'预算余量 ')+yuan(Math.abs(p.remaining)):'请检查折扣'}</span></div>
-    <div class="pad lines">${line('未税原价',money(p.base))+line('折扣减免',p.valid?'− '+money(p.base-p.net):'—')+line('折后未税',calc(p.net))+line('税额合计',calc(p.tax))+line('审批要求',p.valid?(p.dual?'技术 + 财务':'技术'):'待核算','rule')}
-    ${p.reason?hint(p.reason,'red','warn'):state.sent?hint(statusText(),'blue','clock'):hint('符合预算和折扣要求','teal','tick')}
-    ${state.sent?go(6,'查看审批'):btn('submit','提交审批','primary','task',Boolean(p.reason))}</div></section></div>`;
+  return `<div class="scroll"><table class="amounts bill"><thead><tr><th>产品与服务</th><th>数量</th><th>未税单价</th><th>税额</th><th>含税小计</th></tr></thead>
+    <tbody>${p.rows.map((r,i)=>`<tr><td>${itemName(i,r)}</td><td>${r.qty}</td><td>${money(r.each*100)}</td><td>${p.valid?money(r.tax):'—'}</td><td>${p.valid?money(r.total):'—'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="bill-add">${state.sent?btn('revise','创建修订','text','edit'):btn('catalog','＋ 添加行项','text')}</div>
+    ${totals(p)}
+    <div class="quote-footer"><span>${p.dual?'需技术、财务双审':'需技术审核'}</span>
+      <div class="actions">${btn('quotePreview','预览报价单','','',!p.valid)}
+      ${state.sent?go(6,'查看审批'):btn('submit','提交审批 '+icon('arrow',17),'primary','',Boolean(p.reason))}</div>
+    </div>`;
 }
 function pricing() {
-  if(!ready()) return lockedPage('方案报价','需求尚未确认','请核对三个园区的数量后再进行计算。',3);
-  return heading('方案报价 '+mark('V'+state.version+' · '+statusText()),project(),go(5,'比较版本','')+(state.sent?btn('revise','创建修订','','edit'):''))+
-    `<section class="panel bar"><div><b>申请折扣</b><small>上限 10%</small></div><div class="seg">${['5','8','10'].map(x=>btn('rate:'+x,x+'%',Number(state.rate)===+x?'chosen':'','',state.sent)).join('')}</div>
-    <label class="rate"><input aria-label="自定义折扣" id="rate" inputmode="decimal" maxlength="5" value="${esc(state.rate)}" ${state.sent?'readonly':''}>%</label><span class="push">含税预算　<b>¥ 360,000.00</b></span></section>
-    <div id="priceBody">${pricingBody()}</div>`;
+  if(!ready())return lockedPage('方案报价','需求尚未确认','请核对三个园区的数量后再进行计算。',3);
+  return `<div class="bill-view">
+    <div class="bill-title"><h1>三园区门禁项目</h1><span class="dot-label">${state.sent?statusText():'草稿'}</span></div>
+    <div class="bill-meta">ACME　 ·　 OP-001　 ·　 <button data-act="go:5">版本 V${state.version} ${icon('down',15)}</button></div>
+    <div class="bill-tabs">${[[3,'需求记录'],[4,'方案报价'],[6,'审批记录'],[7,'交付文件']].map(([n,t])=>btn('go:'+n,t,n===4?'current':'')).join('')}</div>
+    <div class="bill-toolbar"><h2>报价明细</h2>
+      <div class="actions">
+        <div class="rate-group"><label for="rate">折扣</label><input type="text" autocomplete="off" aria-label="自定义折扣" inputmode="decimal" id="rate" maxlength="5" value="${esc(state.rate)}" ${state.sent?'readonly':''}><span>%</span>
+        ${state.sent?icon('lock',14):tool('rates','折扣选项','down')}
+        <div id="preset" hidden>${['5','8','10'].map(x=>btn('rate:'+x,x+'%')).join('')}</div></div>
+        ${btn('tax','税率　13% '+icon('down',15))}</div></div>
+    <div id="priceBody">${pricingBody()}</div></div>`;
 }
 function lockedPage(title,msg,explain,target){
   return heading(title,project())+`<section class="panel empty">${square('lock','amber')}<h2>${msg}</h2><p>${explain}</p>${go(target,'前往'+names[target])}${page===6||page===7?btn('loadDemo:'+page,page===6?'载入待审样例':'载入已批准样例','text'):''}</section>`;
@@ -91,7 +107,7 @@ function historyView(){
     <div class="compare"><section class="panel pad"><div class="between"><b>V1　原始报价</b>${mark('只读','gray')}</div><strong class="number">${yuan(prev.total)}</strong><small>折扣 8%　·　原审批已失效</small></section>
     <div class="delta">${icon('arrow',20)}<b>−7,684.00</b></div>
     <section class="panel pad current"><div class="between"><b>V2　最新报价</b>${mark('审批中')}</div><strong class="number">${yuan(next.total)}</strong><small>折扣 10%　·　技术、财务待审</small></section></div>
-    <section class="panel">${head('行项差异','<small>含税金额 · 元</small>')}<div class="scroll"><table class="amounts compact"><thead><tr><th>产品 / 服务</th><th>数量</th><th>V1 · 8%</th><th>V2 · 10%</th><th>金额变化</th></tr></thead><tbody>${prev.rows.map((r,i)=>`<tr><td>${r.name}</td><td>${r.qty}</td><td>${money(r.total)}</td><td>${money(next.rows[i].total)}</td><td class="saving">−${money(r.total-next.rows[i].total)}</td></tr>`).join('')}</tbody></table></div></section>`;
+    <section class="panel">${head('行项差异','<small>含税金额 · 元</small>')}<div class="scroll"><table class="amounts compact"><thead><tr><th>产品 / 服务</th><th>数量</th><th>V1 · 8%</th><th>V2 · 10%</th><th>金额变化</th></tr></thead><tbody>${prev.rows.map((r,i)=>`<tr><td>${itemName(i,r)}</td><td>${r.qty}</td><td>${money(r.total)}</td><td>${money(next.rows[i].total)}</td><td class="saving">−${money(r.total-next.rows[i].total)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 function decision(i) {
   if(i===1&&!price().dual)return '无需审核';
@@ -111,8 +127,8 @@ function review() {
   ]:[['含税预算','¥ 360,000.00'],['折扣 / 折后未税',state.rate+'%　/　'+yuan(p.net)],['税额 / 预算余量',yuan(p.tax)+'　/　'+yuan(p.remaining)]];
   return heading('审批待办 '+mark('V'+state.version,'gray'),project(),btn('aboutApproval','审批规则','','info'))+
     `<div class="split review"><div class="stack"><section class="panel">${head('会签岗位',mark(state.reviews.filter(Boolean).length+' / '+roles.length))}<div class="people">${roleButtons}</div>
-    <div class="footnote">${icon('user',16)} 选择岗位切换评审视角</div></section>
-    <section class="panel">${head('申请信息')}<div class="pad lines">${line('申请人','林知远 · 销售')+line('报价版本','V'+state.version)+line('当前状态',statusText())}</div></section></div>
+    <div class="footnote">${icon('user',16)} 申请人 林知远 · 销售　 /　选择岗位切换评审视角</div></section>
+    </div>
     <section class="panel review-body">${head(roles[a],mark(decision(a),state.reviews[a]?'teal':state.rejected?'red':'amber'))}
     <div class="pad stack"><div class="well"><div><small>含税金额（元）</small><strong class="number">${money(p.total)}</strong></div><div><small>折扣</small><strong class="number">${state.rate}%</strong></div></div>
     <div class="lines">${details.map(([t,v])=>line(t,v)).join('')}</div>
@@ -132,27 +148,20 @@ function delivery(){
   `<div class="split delivery"><section class="panel">${head('交付内容',mark('4 个文件','gray'))}
   <div class="doc-list">${documents.map(([ico,ext,name,desc,c],i)=>`<div>${square(ico,c)}<div><b>${name}</b><small>${desc}</small></div>${mark(ext,'gray')}${btn('preview:'+i,'查看','text','eye',state.revoked)}</div>`).join('')}</div>
   <div class="footnote">${icon('role',16)} 不含内部审批备注、身份凭据或客户原话</div></section>
-  <section class="panel summary"><div class="package">${packageArt()}<h2>${state.packed?'样例包已生成':'待申请交付'}</h2><small>当前版本 · ${Number(state.packed)} 份交付包</small></div>
+  <section class="panel summary"><div class="package">${square("box","teal")}<h2>${state.packed?'样例包已生成':'待申请交付'}</h2><small>当前版本 · ${Number(state.packed)} 份交付包</small></div>
   <div class="pad lines">${line('批准金额',yuan(price().total))+line('报价版本','V'+state.version)+line('申请人','林知远 · 销售')}
   ${state.revoked?hint('当前取件权限已撤销。','red','lock'):hint('仅演练申请与取件，不生成真实文件。','blue','info')}
   ${btn(state.packed?'take':'pack',state.packed?'模拟下载':'申请交付包','primary',state.packed?'save':'box',state.revoked)}</div></section></div>`;
 }
-function packageArt(){
-  return `<svg aria-hidden="true" viewBox="0 0 180 100" width="176" height="98"><ellipse cx="90" cy="89" rx="67" ry="7" fill="#adc6ff" opacity=".4"/><path fill="#3766e7" d="M37 33h41l11 9h54v42H37Z"/><g transform="rotate(-8 90 44)"><rect x="58" y="9" width="66" height="70" rx="5" fill="#fff" stroke="#abc2ff"/><path d="M67 22h29m-29 8h46M67 38h36" stroke="#759eff" stroke-width="4"/></g><path d="M34 45h112l-10 40H44Z" fill="#74a5ff"/><path d="M43 85 145 45l-9 40Z" fill="#5588fa"/><circle cx="130" cy="66" r="17" fill="#05a37f" stroke="white" stroke-width="3"/><path d="m122 65 6 6 10-11" fill="none" stroke="white" stroke-width="3"/></svg>`;
-}
-const targets=[2,3,3,4,4,4,5,6,7,1];
+const targets=[9,11,3,12,12,4,5,6,7,14];
 const purposes=['仅承接本人商机','保留原始消息','缺项不报价','分园区核算容量','核对资料版本','检查折扣与税费','旧版不可提交','仅决定受派事项','销售单独申请','提交与审核分离'];
 function workbench(){
   const count=state.checked.length,p=price();
   return heading('销售工作台','体验十个业务入口，记录本次原型走查进度。',btn('outside','演练跨租户隔离','','role')+go(2,'打开商机'))+
-    `<div class="overview-grid"><section class="panel hero"><div><span>ACME　 /　OP-001</span><h2>三园区门禁项目</h2><p>${statusText()}　 ·　${ready()&&p.valid?'含税 '+yuan(p.total):'需求待核对'}</p></div>${campus()}</section>
+    `<div class="overview-grid"><section class="panel hero"><div><span>ACME　 /　OP-001</span><h2>三园区门禁项目</h2><p>${statusText()}　 ·　${ready()&&p.valid?'含税 '+yuan(p.total):'需求待核对'}</p></div></section>
     <section class="panel ring-panel"><div class="ring" style="--percent:${count*10}%"><b>${count}<small>/10</small></b></div><div><h2>原型走查</h2><p>实际运行验收待 T55</p></div></section></div>
     <section class="panel"><div class="panel-head"><h2>业务入口</h2><div class="seg">${btn('filter:all','全部',state.filter==='all'?'chosen':'')}${btn('filter:todo','未走查',state.filter==='todo'?'chosen':'')}</div></div>
-    <div class="checks">${entries.map((entry,i)=>state.filter==='todo'&&state.checked.includes(i)?'':`<div><button class="check ${state.checked.includes(i)?'done':''}" aria-label="标记${entry}" aria-pressed="${state.checked.includes(i)}" data-act="check:${i}">${icon('tick',14)}</button><button class="check-link" data-act="visit:${i}"><span class="mono">E${String(i+1).padStart(2,'0')}</span><b>${entry}</b><small>${purposes[i]}</small>${icon('more',15)}</button></div>`).join('')||'<p class="pad">本次原型走查已记录完毕。产品实测仍待执行。</p>'}</div>
+    <div class="checks">${entries.map((entry,i)=>state.filter==='todo'&&state.checked.includes(i)?'':`<div><button class="check ${state.checked.includes(i)?'done':''}" aria-label="标记${entry}" aria-pressed="${state.checked.includes(i)}" data-act="check:${i}">${icon('tick',14)}</button><button type="button" class="check-link" data-act="visit:${i}"><span class="mono">E${String(i+1).padStart(2,'0')}</span><b>${entry}</b><small>${purposes[i]}</small>${icon('more',15)}</button></div>`).join('')||'<p class="pad">本次原型走查已记录完毕。产品实测仍待执行。</p>'}</div>
     <div class="footnote">${icon('info',16)} 勾选只在本页保存，刷新后清空，不更改研发台账。</div></section>`;
-}
-function campus() {
-  return `<svg aria-hidden="true" viewBox="0 0 330 145"><path d="M3 111 169 31 327 104 174 179Z" stroke="#729afe" fill="#3f65c8" stroke-width="2"/>
-  ${[[85,88,35],[144,78,64],[203,82,45],[152,122,35],[255,114,27]].map(([x,y,h])=>`<g transform="translate(${x},${y})"><path fill="#9bcbff" d="M-29 -${h}l29 14v${h}l-29-14Z"/><path fill="#6088ef" d="M0 -${h-14}l29-14v${h}L0 14Z"/><path fill="#e6f3ff" d="M-29 -${h}l29-14 29 14-29 14Z"/>${Array.from({length:Math.floor(h/10)},(_,i)=>`<path stroke="#335fc5" stroke-width="3" d="M-23 -${h-9-10*i}l17 8m12 0 17-8"/>`).join('')}</g>`).join('')}</svg>`;
 }
 const scenes=[null,access,overview,demand,pricing,historyView,review,delivery,workbench];

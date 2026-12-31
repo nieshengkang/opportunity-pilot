@@ -1,33 +1,43 @@
-# 商机智航 · 桌面工作台设计
+# 商机智航 · 桌面工作台
 
-[八项设计路线](../../planning/UI_ROUTES.csv) · [角色操作路径](01-操作路径.md) · [原型复核与复演](../../planning/progress/2026-12-31/ui/PROTOTYPE-REVIEW.md)
+[原型复核与复演](../../planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md) · [设计路线与任务](../../planning/UI_ROUTES.csv) · [业务操作路径](01-操作路径.md)
 
-**打开方式**　[启动研发全景](../09-deployment/README.md#研发全景)，选择「当前研发 → UI 设计中心」。点击卡片缩略图或「打开交互稿」。也可在本地直接双击 [D08.html](../../design-system/admin-web/D08.html)。GitHub 文件页只展示源代码，下表可直接查看截图。
+打开[本机研发全景](../09-deployment/README.md#研发全景)，进入「当前研发 → UI 设计中心」。选择「业务工作台 8」或「Agent 交互 7」，点击任意缩略图打开对应原型。也可在本地直接双击 [D09.html](../../design-system/admin-web/D09.html)。GitHub 上可点下表的截图预览。
 
-## 建议走查路径
+![报价单与试算侧栏](../../design-system/admin-web/D04.png)
 
-1. 从 D03 的「模拟缺项」开始。三个园区分别输入 80，确认需求后进入 D04。切换 5% 和 8% 折扣，对比超预算提示与可送审状态。
-2. 送审后，从 D06 的技术岗位提交同意，再切换到财务审核。试一次驳回，检查修订后审批人数是否归零。也可让两人同意，切换至销售视角。
-3. 在 D07 确认交付包数仍为零。申请后核对一份样例包，再试「模拟撤权」。全程不会生成真实文件、对外发送或写数据库。
+## 把一笔需求做成报价草稿
 
-直接打开 D05、D06、D07 分别载入版本冲突、两人待审、两人已批准的独立样例。侧栏切换沿用当前演练状态。右上角「交互原型」可载入其他样例，重置按钮会清除当前输入和审批记录。
+1. 在 D09 点击「识别商机」，核对推荐的 OP-001，选择「确认关联，分析需求」。也可以先点「填入缺项样例」，在 D11 查看建议追问。
+2. D11 点击字段右侧的原文依据，确认分布后写入需求。D03 选择「核对部署方案」进入 D12，逐项查看来源，核对四个行项后打开报价。
+3. 在 D04 右栏输入「折扣改成 10% 呢？」。点击「查看计算依据 → 对比行项」，先看 D13 试算差异，再决定是否更新未送审的草稿。5% 会超出样例预算，无法应用。
+4. 回到 D04 提交审批，切换到 D06 两个受派岗位依次确认。D07 需销售另行申请交付。撤权后不能模拟取件。
 
-| D01 · 角色与权限 | D02 · 商机概览 |
-| --- | --- |
-| [![五个岗位的权限矩阵](../../design-system/admin-web/D01.png)](../../design-system/admin-web/D01.png) | [![项目预算和五个处理阶段](../../design-system/admin-web/D02.png)](../../design-system/admin-web/D02.png) |
-| [切换身份与租户](../../design-system/admin-web/D01.html) | [查看商机各阶段](../../design-system/admin-web/D02.html) |
-| **D03 · 需求确认** | **D04 · 方案报价** |
-| [![园区分布与客户原话](../../design-system/admin-web/D03.png)](../../design-system/admin-web/D03.png) | [![行项、折扣、价税和预算](../../design-system/admin-web/D04.png)](../../design-system/admin-web/D04.png) |
-| [核对分布与缺项](../../design-system/admin-web/D03.html) | [调整折扣并查看依据](../../design-system/admin-web/D04.html) |
-| **D05 · 版本比较** | **D06 · 审批待办** |
-| [![旧版本和新报价的差异](../../design-system/admin-web/D05.png)](../../design-system/admin-web/D05.png) | [![技术岗位的审批操作](../../design-system/admin-web/D06.png)](../../design-system/admin-web/D06.png) |
-| [模拟过期回调和另建草稿](../../design-system/admin-web/D05.html) | [切换会签岗位](../../design-system/admin-web/D06.html) |
-| **D07 · 交付中心** | **D08 · 销售工作台** |
-| [![交付包申请与取件](../../design-system/admin-web/D07.png)](../../design-system/admin-web/D07.png) | [![十个业务入口的验收预演](../../design-system/admin-web/D08.png)](../../design-system/admin-web/D08.png) |
-| [申请样例包和模拟取件](../../design-system/admin-web/D07.html) | [预演 E01–E10](../../design-system/admin-web/D08.html) |
+## 全部设计入口
 
-## 设计交接
+| 编号 | 本地交互稿 | 可操作内容 | 预览 |
+| --- | --- | --- | --- |
+| D01 | [角色与权限](../../design-system/admin-web/D01.html) | 切换六个身份，检查岗位和租户边界 | [截图](../../design-system/admin-web/D01.png) |
+| D02 | [商机概览](../../design-system/admin-web/D02.html) | 在五个商机阶段间切换，核对预算和项目资料 | [截图](../../design-system/admin-web/D02.png) |
+| D03 | [需求确认](../../design-system/admin-web/D03.html) | 填写分园区数量，缺项时阻止报价 | [截图](../../design-system/admin-web/D03.png) |
+| D04 | [方案报价](../../design-system/admin-web/D04.html) | 调整折扣，询问右侧助手，预览并送审 | [截图](../../design-system/admin-web/D04.png) |
+| D05 | [版本比较](../../design-system/admin-web/D05.html) | 对照两个版本，体验旧回调和从旧版恢复草稿 | [截图](../../design-system/admin-web/D05.png) |
+| D06 | [审批待办](../../design-system/admin-web/D06.html) | 技术、财务独立处理待办，体验驳回和修订 | [截图](../../design-system/admin-web/D06.png) |
+| D07 | [交付中心](../../design-system/admin-web/D07.html) | 审批完成后由销售申请交付，模拟授权与撤权 | [截图](../../design-system/admin-web/D07.png) |
+| D08 | [销售工作台](../../design-system/admin-web/D08.html) | 走查十个入口，记录本次检查进度 | [截图](../../design-system/admin-web/D08.png) |
+| D09 | [智能工作台](../../design-system/admin-web/D09.html) | 模拟商机匹配、确认关联、查看本次会话 | [截图](../../design-system/admin-web/D09.png) |
+| D10 | [多 Agent 协作](../../design-system/admin-web/D10.html) | 查看交接数据，暂停、模拟超时、人工接管和恢复 | [截图](../../design-system/admin-web/D10.png) |
+| D11 | [智能需求分析](../../design-system/admin-web/D11.html) | 提取样例字段、定位原话、追问和确认草稿 | [截图](../../design-system/admin-web/D11.png) |
+| D12 | [智能方案生成](../../design-system/admin-web/D12.html) | 逐行核对容量及来源，演练资料失效与恢复 | [截图](../../design-system/admin-web/D12.png) |
+| D13 | [智能报价助手](../../design-system/admin-web/D13.html) | 对比折扣、逐行差额和预算，确认更新草稿 | [截图](../../design-system/admin-web/D13.png) |
+| D14 | [企业知识库](../../design-system/admin-web/D14.html) | 查看 K1 依赖和 K2 预览，切换独立审核人 | [截图](../../design-system/admin-web/D14.png) |
+| D15 | [运行与评测](../../design-system/admin-web/D15.html) | 筛选失败调用和评测，查看时间线、Token 和示例费用 | [截图](../../design-system/admin-web/D15.png) |
 
-- [ui.css](../../design-system/admin-web/ui.css) 统一导航、字号、键盘焦点、弹窗、颜色和明暗主题。[scenes.css](../../design-system/admin-web/scenes.css) 定义矩阵、报价单和会签等布局。窄窗口折叠导航，表格保留横向滚动。
-- [ui.js](../../design-system/admin-web/ui.js) 提供共享组件和内存里的合成数据。[scenes.js](../../design-system/admin-web/scenes.js) 描述八个视图，[events.js](../../design-system/admin-web/events.js) 负责交互和重置。原型金额按分演示，产品金额和授权需要由服务端重新计算、验证。
-- 设计路线的 entry 指向交互稿，evidence 指向原型复核记录。code 留给实际产品组件。D08 的走查勾选不写入正式台账。产品联调、真实界面验收及文件下载按后续任务单独验证。
+## 操作和交接
+
+- 在桌面端用 Ctrl+K 搜索名称或编号。右上角可收起助手、切换主题或重置。窄窗口将左右两栏折叠为可打开的面板，长表格独立滚动。
+- 切换页面保留本次工作区状态。D05 是独立的 C06 版本冲突样例，D10 是固定的协作回放。D14、D15 用独立的知识变更和运行记录演练。直接打开 D06、D07 可分别从双人待审、双审通过开始。刷新和重置会清空本次输入。
+- [公共外壳](../../design-system/admin-web/ui.js)和[样式变量](../../design-system/admin-web/ui.css)统一导航、间距、身份、文字与颜色。[业务页面](../../design-system/admin-web/scenes.js)、[工作台和右栏](../../design-system/admin-web/workbench.js)、[需求与方案](../../design-system/admin-web/analysis.js)、[编排与知识评测](../../design-system/admin-web/ops.js)共用原生脚本，支持全景受限预览及离线打开。
+- 以上均为交互原型。客户、模型响应、工作流、权限效果、交付和评测均使用合成样例。实际金额与审批权限须由产品后端验证。设计路线的 entry 指向页面，evidence 指向原型复核。code 保留给实际产品实现。
+
+![Agent 协作交接](../../design-system/admin-web/D10.png)

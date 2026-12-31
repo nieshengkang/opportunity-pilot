@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>控制器主板</title>
+  <defs>
+    <linearGradient id="pcb" x2="1" y2=".7">
+      <stop stop-color="#439864"/><stop offset=".38" stop-color="#206446"/><stop offset=".8" stop-color="#175d47"/><stop offset="1" stop-color="#2f8155"/>
+    </linearGradient>
+    <linearGradient id="silver" x2="0" y2="1">
+      <stop stop-color="#c0c3bf"/><stop offset=".35" stop-color="#f2f4ed"/><stop offset="1" stop-color="#787e79"/>
+    </linearGradient>
+    <pattern id="terminal" width="6" height="5" patternUnits="userSpaceOnUse">
+      <path fill="#6db84f" d="M0 0h6v5H0Z"/><path d="M0 4.5h6M5.5 0v5" stroke="#185139" stroke-width="1"/>
+      <circle cx="3" cy="2" r="1.6" fill="url(#silver)"/><path stroke="#313533" stroke-width=".65" d="m2 3 2-2"/>
+    </pattern>
+    <pattern id="pin" width="1.6" height="1.6" patternUnits="userSpaceOnUse">
+      <path d="M0 .2h1.4v.9H0z" fill="#c6c6ab"/>
+    </pattern>
+    <pattern id="components" width="6.5" height="5.5" patternUnits="userSpaceOnUse">
+      <path fill="#e0ca8f" d="M0 0h3v1.4H0Z"/><path fill="#152423" d="M1 0h1.4v1.4H1Z"/>
+      <path d="M2 3h3m.7-2h.9" stroke="#c6cfc0" stroke-width="1.2"/>
+      <path d="M3 3h1.2" stroke="#352f26" stroke-width="1.3"/>
+    </pattern>
+  </defs>
+  <rect x="4" y="10" width="56" height="46" rx="2" fill="#091e18" opacity=".16"/>
+  <path d="M3 9h57v45H3Z" fill="url(#pcb)" stroke="#103e32"/>
+  <g fill="none" stroke="#82be79" stroke-width=".5">
+    <path d="M5 30h9l8-8h4M5 31h10l8-8h5M6 32h10l8-8h4M27 16l8 8v12l10 10h10M39 30l6-6h12m-17 7 6-6h11M39 33l10 10h8M38 33l11 11h9M8 45h11l8-8"/>
+  </g>
+  <path fill="url(#components)" d="M11 13h16v13H11Zm30 2h11v24H41ZM12 34h11v15H12Zm12 6h22v9H24Z"/>
+  <path fill="url(#terminal)" stroke="#274d33" stroke-width=".55" d="M0 15h6v30H0Zm54 0h6v10h-6Zm0 15h6v15h-6Z" transform="translate(2 0)"/>
+  <rect x="10" y="16" width="8" height="10" rx=".6" fill="#242b2d" stroke="#a8aa9d" stroke-width=".6"/>
+  <rect x="20" y="8" width="12" height="10" fill="url(#silver)" stroke="#30403b"/>
+  <path d="M21 8h10v2H21Zm13 0h9v10h-9ZM10 36h9v10h-9Zm30 3h10v10H40Z" fill="#1e2726"/>
+  <path fill="url(#pin)" d="M22 20h19v19H22Z"/>
+  <rect x="24" y="22" width="15" height="15" rx=".7" fill="#22282a" stroke="#3c4846" stroke-width="1.1"/>
+  <path d="M27 26h7m-7 2h9m-9 2h4" stroke="#626b6b" stroke-width=".8"/>
+  <path fill="url(#silver)" d="M14 29h6v3h-6Zm31-2h8v4h-8ZM21 43h8v3h-8Z"/>
+  <g fill="#212523" stroke="#d2bd75" stroke-width="1.1">
+    <circle cx="6" cy="12" r="1.6"/><circle cx="57" cy="12" r="1.6"/>
+    <circle cx="6" cy="51" r="1.6"/><circle cx="53" cy="51" r="1.6"/>
+  </g>
+  <g fill="url(#silver)" stroke="#242d2c">
+    <circle cx="46" cy="19" r="3.2"/><circle cx="47" cy="34" r="3.3"/><circle cx="14" cy="49" r="2.5"/>
+  </g>
+  <path d="M27 51h10" stroke="#dbca92" stroke-width="2.7" stroke-dasharray="1 1"/>
+</svg>

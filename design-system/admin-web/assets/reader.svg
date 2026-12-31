@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>门禁读头</title>
+  <defs>
+    <linearGradient id="metal" x2="0.4" y2="1">
+      <stop stop-color="#ccd1cd"/><stop offset=".25" stop-color="#757a77"/>
+      <stop offset=".45" stop-color="#c5cdcf"/><stop offset=".6" stop-color="#555a58"/>
+      <stop offset=".9" stop-color="#272b2c"/><stop offset="1" stop-color="#676b6c"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".9" y2=".5">
+      <stop stop-color="#5f6463"/><stop offset=".32" stop-color="#3b3f3f"/>
+      <stop offset=".65" stop-color="#24282a"/><stop offset="1" stop-color="#111515"/>
+    </linearGradient>
+    <radialGradient id="shade"><stop stop-opacity=".45"/><stop offset="1" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="33" cy="60" rx="21" ry="3.4" fill="url(#shade)"/>
+  <rect x="16.5" y="3" width="32.5" height="57.4" rx="5.5" fill="#242a2b"/>
+  <rect x="15.5" y="2.5" width="32" height="57" rx="5.5" fill="url(#metal)" stroke="#868887" stroke-width=".7"/>
+  <rect x="17.2" y="3.4" width="29.5" height="54.9" rx="4.55" fill="url(#glass)" stroke="#111" stroke-width=".7"/>
+  <path fill="#fff" opacity=".07" d="M18 10q0-6 5-6h18q5 0 5 4L18 39Z"/>
+  <path d="M18 33V9q0-5 5-5h17" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width=".75"/>
+  <rect x="24.4" y="9" width="15" height="2.8" rx="1.4" fill="#171f1c"/>
+  <path d="M25.8 10.45h12.3" stroke="#3deb89" stroke-width="1.45" stroke-linecap="round"/>
+  <path d="M29 29q2 2.5 0 5m2-6.2q3 3.8 0 7.4m2-8.8q4.5 5.1 0 10.2" fill="none" stroke="#868d88" stroke-linecap="round" stroke-width=".8"/>
+  <path d="m27 50 8-3-3 6-1-3Z" fill="#9da8a4"/>
+</svg>

@@ -2,7 +2,7 @@
 
 [研发全景启动说明](docs/09-deployment/README.md#研发全景) · [当前状态](WORK_STATE.md) · [本地启动与停止](docs/09-deployment/README.md#启动-api) · [验证记录](planning/progress/2026-12-31/w1/VERIFICATION.md)
 
-**[UI 设计中心 · D01–D08 交互稿和截图](docs/05-ui-design/README.md)**　可演练需求确认、折扣核算、会签与交付。仅使用本地样例。
+**[UI 设计中心 · D01–D15 交互稿和截图](docs/05-ui-design/README.md)**　含 8 个业务工作台场景和 7 个 Agent 场景。可从智能工作台识别商机、核对方案，再进行报价试算。仅使用本地样例。
 
 ## 当前实现 · P0 与 P1
 

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>统一管理平台</title>
+  <defs>
+    <linearGradient id="frame" x2=".4" y2="1"><stop stop-color="#45494b"/><stop offset="1" stop-color="#101519"/></linearGradient>
+    <linearGradient id="stand" x2=".86" y2=".24">
+      <stop stop-color="#585d61"/><stop offset=".45" stop-color="#414749"/>
+      <stop offset="1" stop-color="#16191b"/>
+    </linearGradient>
+    <pattern id="rows" width="23" height="3.2" patternUnits="userSpaceOnUse">
+      <path d="M0 0h23" stroke="#a6b2ba" stroke-width=".6"/>
+      <path d="M1 1.6h6m2 0h5m2 0h3" stroke="#8193a0" stroke-width=".7"/>
+      <path d="M20 1.6h2" stroke="#289477" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+  <ellipse cx="32" cy="55" rx="18" ry="1.7" fill="#152a30" opacity=".14"/>
+  <path d="M28 40h8l1 11 8 2v2H19v-2l8-2Z" fill="url(#stand)"/>
+  <path d="M19 53h26l-8-2H27Z" fill="#5b6161"/>
+  <rect x="1" y="9" width="62" height="36" rx="1.9" fill="url(#frame)" stroke="#090e12" stroke-width=".8"/>
+  <rect x="3" y="11" width="58" height="31" fill="#e4eef4"/>
+  <path fill="#94a6b3" d="M3 11h58v3H3Z"/>
+  <path fill="#3f637a" d="M3 11h10v31H3Z"/>
+  <path d="M4 13h7M5 17h6m-6 3h6m-6 3h5m-5 3h6m-6 3h5m-5 3h4m-4 3h6" stroke="#e2eff9" stroke-width=".8"/>
+  <path fill="#fafdfd" d="M15 16h27v10H15Zm29 0h15v10H44Zm-29 12h44v12H15Z"/>
+  <path d="m16 24 5-2 4 1 7-5 3 2 6-3v8H16Z" fill="#bad9ee"/>
+  <path d="m16 24 5-2 4 1 7-5 3 2 6-3" stroke="#4e91c2" fill="none"/>
+  <circle cx="49" cy="21" r="2.9" stroke="#9ac8e2" fill="none" stroke-width="1.8"/>
+  <path d="M49 18a3 3 0 0 1 2 5" stroke="#39739c" stroke-width="1.8" fill="none"/>
+  <path d="M54 19h4m-4 2h3m-3 2h4" stroke="#778c9a" stroke-width=".9"/>
+  <path d="M16 28h42v12H16Z" fill="url(#rows)"/>
+  <path d="M4 11h28L11 41H4Z" fill="#fff" opacity=".09"/>
+  <path stroke="#c9d3d5" stroke-width=".6" d="M29 43.5h6m21 0h2"/>
+</svg>

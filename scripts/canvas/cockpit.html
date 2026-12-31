@@ -133,7 +133,7 @@ function feed(){
  <div><h3>研发动态　${link('branches',D.branches.length+' 个本地分支 ›')}</h3>${link('branches',D.branches.filter(x=>x.checked).length+' 个已检出工作区 · '+pr+'　›','clip')}</div>
  <div><h3>${e(D.base)} 最新提交</h3>${b?`<button class="clip" data-go="develop" data-next="timeline" title="${e(last?.title||b.head)}">${cut(b.head)}　${e(last?.title||'查看历史')} ↗</button>`:link('sync','暂无集成快照 · 查看来源')}</div>
  <div><h3>${e(D.base)} 任务台账</h3>${b?`<button data-go="develop" data-next="board">${b.tasks.length?'已完成 '+done(b)+' / '+b.tasks.length:'暂无登记'}　查看看板 ›</button>`:link('progress','先查看当前进度 ›')}</div>
- <div><h3>UI 预览　${link('design','全部 '+v.ui.length+' 项 ›')}</h3><div class="clip">${v.ui.length?v.ui.slice(0,3).map(r=>{const label=r.feature||platforms[r.platform]||r.id;return pathUrl(r.entry)?file(r.entry,label):link('design',e(label)+' ›')}).join('　'):link('design','查看设计流程 ›')}</div></div>
+ <div><h3>UI 预览　${link('design','全部 '+v.ui.length+' 项 ›')}</h3><div class="clip">${v.ui.length?(v.ui.some(r=>r.id==='UI-D09')?['UI-D09','UI-D10','UI-D04'].map(id=>v.ui.find(r=>r.id===id)).filter(Boolean):v.ui.slice(0,3)).map(r=>{const label=r.feature||platforms[r.platform]||r.id;return pathUrl(r.entry)?file(r.entry,label):link('design',e(label)+' ›')}).join('　'):link('design','查看设计流程 ›')}</div></div>
  </div>`;
 }
 function sourceCards(){
@@ -317,8 +317,13 @@ function designPlan(){
  const plans=Object.entries(D.design);
  return plans.length?table(['平台','设计流程','选定步骤'],plans.map(([k,o])=>[e(platforms[k]||k),e(o.skill)||'按项目约定',o.steps.map(s=>pill(s)).join(' ')||'待规划'])):empty('当前项目没有指定界面设计流程')
 }
+let designGroup='all';
 function design(){
- const items=v.ui.filter(u=>match(...Object.values(u))&&(!filter||filter===u.platform));
+ const isAgent=u=>/^UI-D(09|1[0-5])$/.test(u.id);
+ const count=v.ui.filter(isAgent).length;
+ const group=(code,label)=>'<button data-design-group="'+code+'" aria-pressed="'+(code===designGroup)+'" class="btn'+(code===designGroup?' primary':'')+'">'+label+'</button>';
+ const groups=count?'<div class="row" style="flex-wrap:wrap;margin-bottom:18px">'+group('all','全部 '+v.ui.length)+group('sales','业务工作台 '+(v.ui.length-count))+group('agent','Agent 交互 '+count)+'</div>':'';
+ const items=v.ui.filter(u=>match(...Object.values(u))&&(!filter||filter===u.platform)&&(!count||designGroup==='all'||(designGroup==='agent')===isAgent(u)));
  const fallback=`<svg viewBox="0 0 180 96" fill="none" aria-label="尚无可渲染的缩略图"><rect x="1" y="1" width="178" height="94" rx="9" fill="#fff" stroke="#aec5ef"/><path d="M1 17h178M43 17v78" stroke="#cdddf7"/><circle cx="11" cy="9" r="3" fill="#537cf6"/><path d="M10 28h24M10 38h16M10 48h20M10 58h14M56 70h106m-106 9h66" stroke="#d2dff5" stroke-width="4"/><rect x="55" y="27" width="110" height="32" rx="5" fill="#e7efff"/><path d="M60 50l22-12 17 5 16-8 20 7 22-10" stroke="#688cff" stroke-width="3"/></svg>`;
  const cards=items.map(u=>{
   const entry=pathUrl(u.entry);
@@ -327,11 +332,11 @@ function design(){
   const image=entry&&/\.(png|jpe?g|webp|gif|svg)$/i.test(preview)&&pathUrl(preview);
   const prototype=entry&&/\.html$/i.test(u.entry);
   return `<article class="box stack wrap"><div class="between">${pill(platforms[u.platform]||u.platform||'未登记')}${badge(u.stage)}</div>
-  ${image?`<a class="frame" style="aspect-ratio:5/3" href="${e(entry)}" target="_blank" rel="noopener noreferrer" aria-label="打开${e(u.feature||u.id)}"><img src="${e(image)}" alt="${e(u.feature||u.id)} 预览"></a>`:`<div class="frame">${fallback}</div>`}
+  ${image?`<a class="frame" style="aspect-ratio:8/5" href="${e(entry)}" target="_blank" rel="noopener noreferrer" aria-label="打开${e(u.feature||u.id)}"><img src="${e(image)}" alt="${e(u.feature||u.id)} 预览"></a>`:`<div class="frame">${fallback}</div>`}
   <h3>${e(u.feature||u.id)}</h3><small>${e(u.flow||'流程待选')}　${taskRef(u.task)}</small>
   <div>${file(u.entry,prototype?'打开交互稿':'浏览设计稿')}　${u.code?file(u.code,'实现代码')+'　':''}${u.evidence?file(u.evidence,prototype&&!u.code?'原型复核':'验收证据'):''}</div>${image?'':'<small>示意占位 · 尚无可用的本地缩略图</small>'}</article>`
  }).join('');
- return panel('UI 设计中心 · '+items.length,cards?'<div class="grid three">'+cards+'</div>':empty('未登记匹配的 UI 路线'),searchBar(v.ui.map(u=>u.platform)))+
+ return panel('UI 设计中心 · '+items.length,groups+(cards?'<div class="grid three">'+cards+'</div>':empty('未登记匹配的 UI 路线')),searchBar(v.ui.map(u=>u.platform)))+
  panel('按项目平台选择设计流程',designPlan(),file('planning/UI_ROUTES.csv'))
 }
 function audit(){
@@ -413,9 +418,10 @@ document.addEventListener('click',ev=>{
  if(b.id==='close'||(modal.open&&b.tagName==='A'))modal.close();
  if(b.matches('.find'))search();
  if(a.info)stats();
+ if(a.designGroup){designGroup=a.designGroup;repaint()}
  if(a.task)showTask(a.task);
  if((a.source||a.go)&&D.views[a.source||a.go]){
-  key=a.source||a.go;v=D.views[key];q=filter='';
+  key=a.source||a.go;v=D.views[key];q=filter='';designGroup='all';
   if(a.next)navigate(a.next);else render()
  }
  if(a.dir){q='';filter=a.dir;page='files';history.pushState(null,'','#files');render();window.scrollTo(0,0)}

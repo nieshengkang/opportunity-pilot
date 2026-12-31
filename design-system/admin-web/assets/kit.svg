@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>安装调试工具箱</title>
+  <defs>
+    <linearGradient id="lid" x2=".4" y2=".8">
+      <stop stop-color="#55595d"/><stop offset="1" stop-color="#1b1e22"/>
+    </linearGradient>
+    <linearGradient id="base" x2=".8" y2=".4">
+      <stop stop-color="#292c30"/><stop offset=".5" stop-color="#494a4c"/><stop offset="1" stop-color="#131516"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".55" y2="1">
+      <stop stop-color="#8e999c"/><stop offset=".42" stop-color="#f3f0e0"/><stop offset="1" stop-color="#a9b0b0"/>
+    </linearGradient>
+  </defs>
+  <path d="m1 44 29 15 34-12-22-14Z" opacity=".16"/>
+  <path d="M8 31 14 15q1-3 4-3l28-6q4-1 5 3l6 17-30 11Z" fill="url(#lid)" stroke="#202225" stroke-width="1.5"/>
+  <path d="m14 29 4-13 29-6 5 14-30 9Z" fill="#11161a" stroke="#747775"/>
+  <g transform="matrix(.92 -.22 .18 1 20 18)">
+    <path stroke="#929ca1" stroke-width="2" d="M0 5V.5h3V5m3-.2V.2h3v5m3-1V0h3v5m3-.4V0h3v5m3-.5V0h3v5"/>
+    <path d="M1 8h23m-21 3h16" stroke="#aaa9a4" stroke-width="1.2"/>
+    <path d="M18 8h9m-15 3h11" stroke="#eaa228" stroke-width="2.5"/>
+  </g>
+  <path d="M2 34 9 28l32-8 21 9v13L31 56l-5-.2L2 44Z" fill="url(#base)" stroke="#15181a" stroke-width="1.5"/>
+  <path d="m2 34 35-12 25 7-32 15-4-.2Z" fill="#555858" stroke="#888a83" stroke-width="1"/>
+  <path d="m8 34 30-10 19 6-28 12Z" fill="#111418"/>
+  <g stroke-linecap="round">
+    <path d="m15 34 22-8m-18 9 22-8m-12 6 17-5" stroke="url(#steel)" stroke-width="2"/>
+    <path d="m15 34 7-2.5m-2 4 8-3m5-1 10-3" stroke="#f3ad24" stroke-width="2.8"/>
+    <path d="m26 37 7-4m-3 5 7-4m2-3 6-.5m-6 .5 1.5 2" fill="none" stroke="#aeb8b8" stroke-width="2.8"/>
+    <path d="m26 37 7-4m-3 5 7-4" stroke="#f9c33f" stroke-width="2.1"/>
+    <path d="m36 38 16-7" stroke="#788181" stroke-dasharray="1.2 2" stroke-width="3"/>
+  </g>
+  <path d="M2 37 27 48l3 .1 32-14m-32 10v12" fill="none" stroke="#131719" stroke-width="1.5"/>
+  <path d="m5 37 1 6 18 9v-6m9 0v6l26-11v-6" fill="none" stroke="#70706a"/>
+  <path fill="#efaa20" d="m34 44 4-2v4l-4 2Zm19-8 4-2v4l-4 2Z"/>
+  <path d="M41 44v4l9-4v-4" stroke="#14191d" stroke-width="2.5" fill="none"/>
+</svg>
