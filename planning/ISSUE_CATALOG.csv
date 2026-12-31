@@ -1,5 +1,5 @@
 issue_id,title,owner_role,wave,priority,status,dependencies,source,pr_or_evidence,notes,feature_id,phase,estimate_days,acceptance
-T01,绘制两条业务流程并梳理术语、角色和越权边界,产品,Wave 01,P0,BACKLOG,,docs/02-roadmap.md,,issues/T01.md,F01 业务边界与环境预检,P0,1,业务词典、角色矩阵，能指出每个决定由谁负责
+T01,绘制两条业务流程并梳理术语、角色和越权边界,产品,Wave 01,P0,READY,,docs/02-roadmap.md,,issues/T01.md,F01 业务边界与环境预检,P0,1,业务词典、角色矩阵，能指出每个决定由谁负责
 T02,逐行手算 OP-001，签认折扣阈值、税费、审批和交付定义,产品,Wave 01,P0,BACKLOG,T01,docs/02-roadmap.md,,issues/T02.md,F01 业务边界与环境预检,P0,1,样例 C01–C10 各有输入、预期和负责人
 T03,核对开发环境、飞书应用、模型配额、GraphDB 许可、S3 与沙箱宿主,工程,Wave 01,P0,BACKLOG,T01,docs/02-roadmap.md,,issues/T03.md,F01 业务边界与环境预检,P0,1,依赖表列出已验证、待申请、替身和重试日期
 T04,冻结 V0.1 范围，给技术选型和降级方式写决策记录,架构,Wave 01,P0,BACKLOG,"T02,T03",docs/02-roadmap.md,,issues/T04.md,F01 业务边界与环境预检,P0,1,业务流程图、验收清单、环境记录可供下一阶段使用
