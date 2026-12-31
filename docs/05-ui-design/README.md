@@ -20,7 +20,7 @@
 | D01 | [角色与权限](../../design-system/admin-web/D01.html) | 切换六个身份，检查岗位和租户边界 | [截图](../../design-system/admin-web/D01.png) |
 | D02 | [商机概览](../../design-system/admin-web/D02.html) | 在五个商机阶段间切换，核对预算和项目资料 | [截图](../../design-system/admin-web/D02.png) |
 | D03 | [需求确认](../../design-system/admin-web/D03.html) | 填写分园区数量，缺项时阻止报价 | [截图](../../design-system/admin-web/D03.png) |
-| D04 | [方案报价](../../design-system/admin-web/D04.html) | 调整折扣，询问右侧助手，预览并送审 | [截图](../../design-system/admin-web/D04.png) |
+| D04 | [方案报价](../../design-system/admin-web/D04.html) | 调整折扣（>10% 作为输入校验错误拦截），询问右侧助手，预览并送审 | [截图](../../design-system/admin-web/D04.png) |
 | D05 | [版本比较](../../design-system/admin-web/D05.html) | 对照两个版本，体验旧回调和从旧版恢复草稿 | [截图](../../design-system/admin-web/D05.png) |
 | D06 | [审批待办](../../design-system/admin-web/D06.html) | 技术、财务独立处理待办，体验驳回和修订 | [截图](../../design-system/admin-web/D06.png) |
 | D07 | [交付中心](../../design-system/admin-web/D07.html) | 审批完成后由销售申请交付，模拟授权与撤权 | [截图](../../design-system/admin-web/D07.png) |
@@ -39,5 +39,6 @@
 - 切换页面保留本次工作区状态。D05 是独立的 C06 版本冲突样例，D10 是固定的协作回放。D14、D15 用独立的知识变更和运行记录演练。直接打开 D06、D07 可分别从双人待审、双审通过开始。刷新和重置会清空本次输入。
 - [公共外壳](../../design-system/admin-web/ui.js)和[样式变量](../../design-system/admin-web/ui.css)统一导航、间距、身份、文字与颜色。[业务页面](../../design-system/admin-web/scenes.js)、[工作台和右栏](../../design-system/admin-web/workbench.js)、[需求与方案](../../design-system/admin-web/analysis.js)、[编排与知识评测](../../design-system/admin-web/ops.js)共用原生脚本，支持全景受限预览及离线打开。
 - 以上均为交互原型。客户、模型响应、工作流、权限效果、交付和评测均使用合成样例。实际金额与审批权限须由产品后端验证。设计路线的 entry 指向页面，evidence 指向原型复核。code 保留给实际产品实现。
+- **P2 范围与 D04 校验口径（2026-12-31 门禁 #1 R2 / 门禁 #3 CB-6 冻结）**：D04 中折扣 `>10%` 视为输入校验错误拦截，不输出正式行金额、不允许打开正式报价预览；`0%–10%` 内 8% `353,464`、5% 超预算 `4,990`、10% `345,780` 及 `>5%` 双审逻辑保持不变。P2 仅 T10/T13/T14 含 `src/pilot/web/**` 页面切片，T11/T12 仅后端服务，D04/D05 对应页面在 P2 延后或单列；D05 原型保持原样。
 
 ![Agent 协作交接](../../design-system/admin-web/D10.png)

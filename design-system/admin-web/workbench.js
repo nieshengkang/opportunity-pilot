@@ -37,7 +37,7 @@ function conversationList() {
 }
 function trialResult(rate) {
   const orig=price(),p=price(rate);
-  if(!p.valid||!orig.valid)return hint('折扣须为 0 至 10 之间的数字，最多两位小数。','amber','warn');
+  if(!p.valid||!orig.valid)return hint((p.reason||orig.reason||'').includes('超过 10%')?'折扣超过 10%，属于输入校验错误，不能试算。':'折扣须为 0 至 10 之间的数字，最多两位小数。','amber','warn');
   const diff=p.total-orig.total;
   const change=(diff===0?'金额不变':(diff>0?'增加 ':'减少 ')+money(Math.abs(diff))+' 元');
   return `<div class="trial-summary">
@@ -86,8 +86,8 @@ function contextData(){
 function response(rate) {
   if(!ready()||!price().valid)return hint('当前需求或折扣尚未确认，暂不执行报价试算。','amber','warn');
   const p=price(rate);
-  if(!p.valid)return hint('请给出明确的折扣百分比，例如 5%。','amber','warn');
-  const conclusion=Number(rate)>10?'折扣超过 10%，禁止送审。':p.remaining<0?'会超出预算 '+money(-p.remaining).replace(/\.00$/,'')+' 元。':'预算内，余 '+money(p.remaining).replace(/\.00$/,'')+' 元。';
+  if(!p.valid)return hint((p.reason||'').includes('超过 10%')?'折扣超过 10%，属于输入校验错误，禁止试算。':'请给出明确的折扣百分比，例如 5%。','amber','warn');
+  const conclusion=p.remaining<0?'会超出预算 '+money(-p.remaining).replace(/\.00$/,'')+' 元。':'预算内，余 '+money(p.remaining).replace(/\.00$/,'')+' 元。';
   return `<div class="answer">
     <small>${icon('calc',17)} 已调用报价试算</small><h3>${conclusion}</h3>
     <div class="facts">${line('当前报价 · '+esc(state.rate)+'%',money(price().total))+line('试算报价 · '+esc(rate)+'%',money(p.total))+line('客户预算','360,000.00')}</div>

@@ -20,6 +20,13 @@ Python 3.12，uv 固定环境与依赖。P1 增加租户、客户、商机、受
 - 业务事实由 PostgreSQL 持有。图谱、索引、记忆和检查点各自作用域明确。报价计算只读冻结价表。外部模型、飞书、沙箱、对象存储和正式文件发送未接入。
 - 目前数据库只监听本机。配置与密钥不进入日志、仓库或全景。未验证的付费或外部能力默认关闭。
 
+**P2 契约补充（2026-12-31 门禁 #3 冻结，待 T10–T14 实现；当前尚未落地）**
+
+- 仅 T10/T13/T14 提供 Jinja2 页面与交付模板（`src/pilot/web/**`）；Jinja2 依赖与 `uv.lock` 由 `T10-BE` 一次性引入，T11–T14 不改锁文件。当前仓库尚未引入 Jinja2，`src/pilot/web/` 尚不存在。
+- 交付文件写入本地私有目录 `PILOT_ARTIFACT_DIR`（默认 `tmp/artifacts`），由应用代理流式下载，不静态挂载、不对外暴露路径；S3/MinIO、PDF 与 OpenSandbox 仍待 P9。
+- `/web/**` 复用同一 JWT（Bearer 头或 HttpOnly cookie `pilot_access_token`），表单采用 `pilot_csrf`/`csrf_token` 双提交与隐藏幂等键；不新增登录或发令牌接口，真实身份供应商待接入。
+- 不引入后台 Worker 或队列：48h 审批截止与报价有效期（`PILOT_REVIEW_DEADLINE_HOURS`、`PILOT_QUOTE_VALID_DAYS`）采用请求内同步懒过期，以数据库 UTC `now()` 判定；P3 再接持久化运行、发件箱与 SSE。
+
 ## 本地检查
 
 [启动及恢复](../09-deployment/README.md) · [用例和检查命令](../07-testing/README.md) · [W0 证据](../../planning/progress/2026-12-31/w0/VERIFICATION.md)
