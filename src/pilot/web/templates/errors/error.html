@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ error.status }} · 商机智航{% endblock %}
+{% block crumb %}错误提示{% endblock %}
+{% block content %}
+<section class="panel error-panel" aria-labelledby="error-title">
+  <div class="error-status" aria-hidden="true">{{ error.status }}</div>
+  <div class="error-body">
+    <p class="eyebrow">请求未完成</p>
+    <h1 id="error-title">{% if error.status == 401 %}需要有效登录身份{% elif error.status == 403 %}当前身份无权访问{% elif error.status == 404 %}资源不存在或不可见{% elif error.status == 412 %}数据版本已变化{% elif error.status == 422 %}请检查提交内容{% elif error.status == 503 %}服务暂时不可用{% else %}请求处理失败{% endif %}</h1>
+    <p class="error-message">{{ error.message }}</p>
+    <p class="error-code-line">错误码：<code class="code">{{ error.code }}</code></p>
+    {% if error.field_errors %}
+    <div class="error-fields">
+      <span class="label">涉及字段</span>
+      <ul>
+        {% for field in error.field_errors %}
+        <li><code>{{ field }}</code></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    <div class="actions">
+      <a class="btn btn-primary" href="{{ back_url }}">返回商机列表</a>
+    </div>
+    <p class="hint">请返回后重试；若问题持续出现，请联系本地演示环境管理员。</p>
+  </div>
+</section>
+{% endblock %}

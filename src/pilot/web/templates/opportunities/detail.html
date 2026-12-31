@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ opportunity.title }} · 商机智航{% endblock %}
+{% block crumb %}商机 / 详情{% endblock %}
+{% block content %}
+{% set is_owner = actor and actor.role == 'sales' and opportunity.owner_id == actor.user_id %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">商机详情</p>
+    <h1>{{ opportunity.title }}</h1>
+    <p class="subtitle">商机 <code>{{ opportunity.id }}</code> · 客户 <code>{{ opportunity.account_id }}</code> · 负责人 <code>{{ opportunity.owner_id }}</code></p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/web/opportunities">返回列表</a>
+    {% if is_owner %}
+    <a class="btn btn-primary" href="{{ links.requirements }}">需求录入与确认</a>
+    {% endif %}
+    <a class="btn" href="{{ links.new_opportunity }}">新建商机</a>
+  </div>
+</div>
+{% if not is_owner %}
+<div class="alert alert-info" role="status">当前以受派查看身份访问，仅展示商机摘要；客户原话与需求明细仅销售负责人可见。</div>
+{% endif %}
+<div class="split-layout">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>商机摘要</h2>
+      <span class="tag tag-neutral">{{ opportunity.status }}</span>
+    </div>
+    <div class="pad">
+      <dl class="kv">
+        <div><dt>含税预算</dt><dd class="num">{{ opportunity.budget_incl_tax }} {{ opportunity.currency }}</dd></div>
+        <div><dt>需求版本</dt><dd>{% if opportunity.revision %}v{{ opportunity.revision }}{% else %}尚无需求版本{% endif %}</dd></div>
+        <div><dt>原话编号</dt><dd>{% if opportunity.message_id %}<code>{{ opportunity.message_id }}</code>{% else %}—{% endif %}</dd></div>
+        <div><dt>创建时间</dt><dd class="mono">{{ opportunity.created_at }}</dd></div>
+        <div><dt>更新时间</dt><dd class="mono">{{ opportunity.updated_at }}</dd></div>
+        <div><dt>记录版本</dt><dd>{{ opportunity.row_version }}</dd></div>
+        {% if opportunity.latest_quote_id %}
+        <div><dt>最新报价</dt><dd><code>{{ opportunity.latest_quote_id }}</code> · v{{ opportunity.latest_quote_rev }} · {{ opportunity.quote_status }}</dd></div>
+        {% endif %}
+      </dl>
+    </div>
+    {% if opportunity.raw_request %}
+    <div class="panel-head sub-head">
+      <h2>客户原话（仅销售负责人可见）</h2>
+    </div>
+    <div class="pad">
+      <pre class="quote">{{ opportunity.raw_request }}</pre>
+    </div>
+    {% endif %}
+  </section>
+  <aside class="side-column">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>需求状态</h2>
+      </div>
+      <div class="pad">
+        {% if latest_requirement %}
+        <dl class="kv">
+          <div><dt>状态</dt><dd><span class="tag {% if latest_requirement.status == 'CONFIRMED' %}tag-ok{% else %}tag-warn{% endif %}">{{ latest_requirement.status }}</span></dd></div>
+          <div><dt>版本</dt><dd>v{{ latest_requirement.revision }}</dd></div>
+          <div><dt>创建时间</dt><dd class="mono">{{ latest_requirement.created_at }}</dd></div>
+        </dl>
+        {% if latest_requirement.missing %}
+        <p class="field-hint">缺失项：{% for name in latest_requirement.missing %}<code>{{ name }}</code>{% if not loop.last %}、{% endif %}{% endfor %}</p>
+        {% endif %}
+        {% if is_owner %}
+        <div class="actions">
+          <a class="btn btn-small" href="{{ links.requirements }}">查看/编辑需求</a>
+        </div>
+        {% endif %}
+        {% elif is_owner %}
+        <p class="muted">尚未录入需求版本。</p>
+        <div class="actions">
+          <a class="btn btn-small btn-primary" href="{{ links.requirements }}">去录入需求</a>
+        </div>
+        {% else %}
+        <p class="muted">需求明细仅销售负责人可见。</p>
+        {% endif %}
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>报价摘要</h2>
+      </div>
+      <div class="pad">
+        {% if quote_summary %}
+        <dl class="kv">
+          <div><dt>报价编号</dt><dd><code>{{ quote_summary.quote_id }}</code></dd></div>
+          <div><dt>版本</dt><dd>v{{ quote_summary.revision }}</dd></div>
+          <div><dt>状态</dt><dd>{{ quote_summary.status }}</dd></div>
+          <div><dt>含税总额</dt><dd class="num">{{ quote_summary.gross_total }}</dd></div>
+          <div><dt>折扣率</dt><dd>{{ quote_summary.discount_rate }}</dd></div>
+          <div><dt>有效期至</dt><dd class="mono">{{ quote_summary.valid_until }}</dd></div>
+        </dl>
+        {% if links.delivery %}
+        <div class="actions">
+          <a class="btn btn-small" href="{{ links.delivery }}">进入交付中心</a>
+        </div>
+        {% endif %}
+        {% else %}
+        <p class="muted">暂无报价记录（报价能力将在后续切片接入）。</p>
+        {% endif %}
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>快捷入口</h2>
+      </div>
+      <div class="pad actions actions-stack">
+        <a class="btn btn-small" href="{{ links.reviews }}">审批待办</a>
+        <a class="btn btn-small" href="{{ links.new_opportunity }}">新建商机</a>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}
