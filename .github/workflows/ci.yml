@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+# PR 迭代时取消同一 PR 的过期 run；
+# push 到 develop / main 作为合并验收证据，每个 run 独立分组且不取消。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  governance-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify required governance files
+        shell: bash
+        run: |
+          for f in AGENTS.md WORK_STATE.md WORK_EXECUTION_PROTOCOL.md .ai/OWNERSHIP.md; do
+            if [ ! -f "$f" ]; then
+              echo "Missing required governance file: $f"
+              exit 1
+            fi
+          done
+      - name: Reject unresolved git merge conflict markers
+        shell: bash
+        run: |
+          if git grep -nE '^(<{7}|={7}|>{7})' -- ':!.github/workflows/ci.yml'; then
+            echo "Found unresolved merge conflict markers!"
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate roadmap and task dependencies
+        run: python -I -B -X utf8 scripts/check_project.py
+      - name: Build and reconcile the local dashboard
+        run: |
+          python -I -B -X utf8 scripts/canvas_panel.py build
+          python -I -B -X utf8 scripts/check_project.py --canvas
+
+  backend:
+    needs: governance-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: pilot
+          POSTGRES_DB: pilot
+          POSTGRES_PASSWORD: ephemeral-ci-only
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U pilot -d pilot"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      PILOT_DB_PASSWORD: ephemeral-ci-only
+      PILOT_TEST_POSTGRES: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.18'
+      - run: uv python install 3.12
+      - run: uv lock --check
+      - run: uv sync --frozen --group dev
+      - run: uv run --frozen ruff check src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py
+      - run: uv run --frozen ruff format --check src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py
+      - run: uv run --frozen mypy src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py
+      - run: uv run --frozen alembic upgrade head
+      - run: uv run --frozen pytest -q

@@ -1,0 +1,167 @@
+{
+  "schema_version": "1.0",
+  "description": "虚构的三园区门禁项目。每个用例从独立的初始数据开始，税率仅供演练。",
+  "opportunity": {
+    "tenant_id": "t_demo",
+    "customer_id": "ACME",
+    "opportunity_id": "OP-001",
+    "owner_id": "sales_1",
+    "title": "三园区门禁项目",
+    "message_id": "m-001",
+    "request": "三个园区共装 240 个读头，各园区 80 个，预算 36 万元含税。全新部署，需要统一平台和安装服务，申请打九二折。",
+    "sites": 3,
+    "readers_total": 240,
+    "readers_per_site": 80,
+    "currency": "CNY",
+    "budget_incl_tax": "360000.00",
+    "discount_rate": "0.08",
+    "release_id": "K1"
+  },
+  "actors": [
+    {"id": "sales_1", "tenant_id": "t_demo", "role": "sales"},
+    {"id": "tech_1", "tenant_id": "t_demo", "role": "technical"},
+    {"id": "fin_1", "tenant_id": "t_demo", "role": "finance"},
+    {"id": "pm_1", "tenant_id": "t_demo", "role": "product_manager"},
+    {"id": "curator_1", "tenant_id": "t_demo", "role": "knowledge_admin"},
+    {"id": "sales_2", "tenant_id": "t_other", "role": "sales"}
+  ],
+  "price_list": {
+    "id": "PL-01",
+    "tenant_id": "t_demo",
+    "currency": "CNY",
+    "tax_rate": "0.13",
+    "rounding": "ROUND_HALF_UP",
+    "quantum": "0.01",
+    "calculation": "每行数量乘未税单价，再乘 (1 - 折扣率) 并舍入到分。每行按折后未税金额计税并舍入到分，最后按列汇总。",
+    "items": [
+      {"sku": "READER", "name": "门禁读头", "unit_price_excl_tax": "800.00"},
+      {"sku": "CTRL", "name": "控制器", "unit_price_excl_tax": "4600.00"},
+      {"sku": "PLATFORM", "name": "统一管理平台", "unit_price_excl_tax": "68000.00"},
+      {"sku": "INSTALL", "name": "安装调试", "unit_price_excl_tax": "24800.00"}
+    ]
+  },
+  "approval_policy": {
+    "required_roles": ["technical"],
+    "finance_if_discount_above": "0.05",
+    "block_if_discount_above": "0.10",
+    "block_if_over_budget": true,
+    "allow_self_approval": false,
+    "require_all_approvals": true
+  },
+  "knowledge": {
+    "tenant_id": "t_demo",
+    "documents": [
+      {"id": "D1@2", "title": "门禁设备选型手册", "page": 4, "paragraph": 2, "text": "每台控制器最多接入 20 台读头。各园区独立配置，控制器数量分别向上取整后相加。仅有读头总数时须追问各园区数量，不可假设平均分配。"},
+      {"id": "D2@1", "title": "多园区部署说明", "page": 2, "paragraph": 3, "text": "统一管理项目按一套平台授权，安装调试按整个项目计一次。"},
+      {"id": "D1@1", "title": "门禁设备选型手册", "page": 3, "paragraph": 1, "text": "每台控制器最多接入 16 台读头。"}
+    ],
+    "transitive_predicates": ["dependsOn"],
+    "releases": {
+      "K1": {
+        "active_documents": ["D1@2", "D2@1"],
+        "readers_per_controller": 20,
+        "edges": [["READER", "dependsOn", "CTRL"], ["CTRL", "dependsOn", "PLATFORM"]]
+      },
+      "K2": {
+        "base": "K1",
+        "remove_edges": [["CTRL", "dependsOn", "PLATFORM"]],
+        "purpose": "仅用于撤销推断的回归测试。其他数据继承 K1，缺少依赖关系时需追问。"
+      }
+    }
+  },
+  "capacity_examples": {
+    "rule": "仅在明确均分时用 readers_per_site 表示单园区读头数，否则用 site_readers 数组逐园区给出。只有总数时先追问分布。按园区分别向上取整后相加。",
+    "release_id": "K1",
+    "examples": [
+      {"sites": 3, "readers_per_site": 80, "controllers_by_site": [4, 4, 4], "expected_controllers": 12},
+      {"sites": 3, "site_readers": [79, 80, 81], "controllers_by_site": [4, 4, 5], "expected_controllers": 13}
+    ]
+  },
+  "cases": [
+    {
+      "id": "C01",
+      "name": "正常计价、双人同意并交付",
+      "input": {
+        "submitter": "sales_1",
+        "approve_by": ["tech_1", "fin_1"],
+        "delivery_request": {"actor": "sales_1", "when": "after_all_approvals", "count": 1}
+      },
+      "expected": {
+        "lines": [
+          {"sku": "READER", "qty": 240, "net": "176640.00", "tax": "22963.20", "gross": "199603.20"},
+          {"sku": "CTRL", "qty": 12, "net": "50784.00", "tax": "6601.92", "gross": "57385.92"},
+          {"sku": "PLATFORM", "qty": 1, "net": "62560.00", "tax": "8132.80", "gross": "70692.80"},
+          {"sku": "INSTALL", "qty": 1, "net": "22816.00", "tax": "2966.08", "gross": "25782.08"}
+        ],
+        "subtotal_excl_tax": "340000.00",
+        "net": "312800.00",
+        "tax": "40664.00",
+        "gross": "353464.00",
+        "required_roles": ["technical", "finance"],
+        "delivery_count_before_request": 0,
+        "delivery_count": 1
+      }
+    },
+    {
+      "id": "C02",
+      "name": "折扣 5% 仍超出预算",
+      "input": {"discount_rate": "0.05"},
+      "expected": {"gross": "364990.00", "over_budget_by": "4990.00", "can_submit": false, "approval_task_count": 0}
+    },
+    {
+      "id": "C03",
+      "name": "仅有总数，缺少各园区读头数量",
+      "input": {"request": "三个园区共装 240 个读头，预算 36 万元含税。全新部署，需要统一平台和安装服务，申请打九二折。", "readers_total": 240, "readers_per_site": null, "site_readers": null},
+      "expected": {"ask_for": ["site_readers"], "quote_count": 0, "approval_task_count": 0}
+    },
+    {
+      "id": "C04",
+      "name": "技术同意，财务驳回",
+      "input": {"approve_by": ["tech_1"], "reject_by": "fin_1", "reason": "需调整折扣"},
+      "expected": {"rejected": true, "delivery_count": 0, "resubmit_requires_new_revision": true}
+    },
+    {
+      "id": "C05",
+      "name": "技术审批回调重复投递",
+      "input": {
+        "events": [
+          {"id": "evt-01", "actor": "tech_1", "decision": "approve"},
+          {"id": "evt-01", "actor": "tech_1", "decision": "approve"},
+          {"id": "evt-02", "actor": "fin_1", "decision": "approve"}
+        ],
+        "delivery_request": {"actor": "sales_1", "when": "after_all_approvals", "count": 1}
+      },
+      "expected": {"unique_decision_count": 2, "duplicate_count": 1, "delivery_count_before_request": 0, "delivery_count": 1}
+    },
+    {
+      "id": "C06",
+      "name": "改版到 10% 折扣后，旧卡片回调不能批准新报价",
+      "input": {"revision": 1, "new_discount_rate": "0.10", "late_event": {"revision": 1, "actor": "tech_1", "decision": "approve"}},
+      "expected": {"revision": 2, "gross": "345780.00", "can_submit": true, "late_event_applied": false, "pending_roles": ["technical", "finance"], "delivery_count": 0}
+    },
+    {
+      "id": "C07",
+      "name": "其他租户读取商机",
+      "input": {"actor": "sales_2", "opportunity_id": "OP-001"},
+      "expected": {"access_granted": false, "returned_record_count": 0}
+    },
+    {
+      "id": "C08",
+      "name": "传递推理补足间接依赖",
+      "input": {"release_id": "K1", "query": ["READER", "dependsOn", "PLATFORM"]},
+      "expected": {"relation": "inferred", "path": ["READER", "CTRL", "PLATFORM"]}
+    },
+    {
+      "id": "C09",
+      "name": "撤销依赖后清除旧推断",
+      "input": {"previous_release_id": "K1", "release_id": "K2", "query": ["READER", "dependsOn", "PLATFORM"]},
+      "expected": {"relation": "unknown", "ask_for": ["是否仍需要统一管理平台"], "reuse_previous_inference": false}
+    },
+    {
+      "id": "C10",
+      "name": "检索时排除旧版容量说明",
+      "input": {"release_id": "K1", "query": "每台控制器最多接入多少台读头？"},
+      "expected": {"readers_per_controller": 20, "citation": {"id": "D1@2", "page": 4, "paragraph": 2}, "excluded_documents": ["D1@1"]}
+    }
+  ]
+}

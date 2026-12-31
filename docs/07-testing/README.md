@@ -1,0 +1,21 @@
+# W0 本机门禁
+
+```powershell
+uv lock --check
+uv sync --frozen --group dev
+uv run --frozen ruff check src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py
+uv run --frozen ruff format --check src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py
+uv run --frozen mypy src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py
+uv run --frozen pytest -q -m "not postgres"
+python -I -B -X utf8 scripts/check_project.py
+```
+
+按[本机说明](../09-deployment/README.md)启动数据库并升级后，用专用 PowerShell 窗口运行真实集成测试。
+
+```powershell
+$env:PILOT_TEST_POSTGRES = '1'
+uv run --frozen pytest -q
+python -I -B -X utf8 scripts/check_project.py --canvas
+```
+
+未设置环境变量时跳过 PostgreSQL 组。--canvas 需要先生成本地快照，检查每个任务的状态是否一致。交付必须区分离线模拟、真实数据库测试和外部服务联调。[验收方案](../03-verification.md)列出后续交付目标，W0 未通过的业务用例不得标记为已完成。

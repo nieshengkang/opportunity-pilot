@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>研发全景</title>
+<style>
+:root{
+ --ink:#172837;--muted:#536678;--rail:#112633;--line:#dde5ea;--wash:#f3f6f8;
+ --green:#096b5e;--tint:#e5f5ee;--blue:#285aa6;--amber:#97530b;--red:#ae3436;
+ font:14px/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--wash);
+ font-variant-numeric:tabular-nums
+}
+*{box-sizing:border-box;min-width:0}
+body,h1,h2,h3,p,dl{margin:0}
+body{overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit}
+button,a{cursor:pointer}
+button{background:transparent;border:0;padding:0;text-align:left}
+a,.link{color:var(--green);text-decoration:underline;text-decoration-color:#8bc9bd;text-underline-offset:4px}
+:focus-visible{outline:3px solid #4298ff;outline-offset:2px}
+h1{font-size:23px;letter-spacing:-.04em}
+h2{font-size:16px}
+h3{font-size:14px}
+small,.small{font-size:12px;color:var(--muted)}
+code{font:13px/1.6 Consolas,monospace}
+aside{position:fixed;inset:0 auto 0 0;width:208px;overflow:auto;background:var(--rail);color:#dce9ed;padding:25px 14px;display:flex;flex-direction:column}
+.logo{display:flex;align-items:center;gap:11px;padding:0 10px;color:white;font-size:19px;letter-spacing:.05em}
+.logo svg{width:31px;height:31px}
+nav{margin:12px 0;flex:1}
+nav button{display:flex;width:100%;align-items:center;gap:13px;padding:9px 14px;margin:3px 0;border-radius:8px;white-space:nowrap}
+nav button:hover{background:#203c4a}
+nav span{font:12px Consolas,monospace;color:#8faab6}
+nav b{display:block;padding:16px 14px 5px;color:#91a9b6;letter-spacing:.12em;font-size:11px}
+nav [aria-current=page]{background:#225151;color:white}
+nav [aria-current=page] span{color:#7eebcb}
+#live{font-size:12px;color:#bed1d9;padding:14px 10px 0;border-top:1px solid #ffffff25}
+#live:before,.mark:before{content:"";display:inline-block;border-radius:100%;width:7px;height:7px;background:currentColor;margin-right:7px;vertical-align:2px}
+#live.ok:before{background:#59e0b2}
+#live.bad{color:#ffc486}
+main{margin-left:208px}
+header,.flex,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{background:white;padding:15px clamp(16px,3vw,46px);border-bottom:1px solid var(--line)}
+header strong{font-size:17px}
+header .tag{margin-left:8px}
+#sources{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 12px}
+#sources button{flex:1 1 160px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:white}
+#sources button[aria-pressed=true]{border-color:var(--green);background:var(--tint);color:var(--green);box-shadow:inset 0 0 0 1px}
+#sources small{display:block;margin-top:4px}
+#sources button:hover,.panel button:hover{color:var(--blue)}
+.wrap{max-width:1570px;margin:auto;padding:22px clamp(16px,3vw,46px) 54px}
+#meta{font-size:13px;color:var(--muted)}
+#notice:not(:empty){padding:10px 16px;background:#fff1d6;border-radius:8px;color:var(--amber);margin-top:16px}
+.panel,.metrics{border-radius:12px;background:white;border:1px solid var(--line);margin-top:16px;padding:18px 20px}
+.panel>h2,.panel>.flex{margin-bottom:10px}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);padding:16px 0}
+.metrics button{display:flex;align-items:flex-start;flex-direction:column;padding:0 20px;gap:4px;border-left:1px solid var(--line)}
+.metrics button:first-child{border-left:0}
+.metrics strong{font-weight:630;font-size:27px;line-height:1.4}
+.metrics button:hover strong{color:var(--blue)}
+.tools{justify-content:flex-start;gap:10px;margin:16px 0}
+.btn,input,select{background:white;border:1px solid #c8d4da;border-radius:8px;padding:7px 12px;max-width:100%}
+.btn:hover{background:var(--tint)}
+.btn.primary,.panel button.primary:hover{background:var(--green);color:white;border-color:var(--green)}
+input[type=search]{flex:1;min-width:min(100%,200px)}
+.tag{background:#edf1f5;color:#4a6072;font-size:12px;padding:3px 8px;border-radius:6px;display:inline-block;line-height:1.5}
+.ok,.tag.ok{color:var(--green)}
+.tag.ok{background:var(--tint)}
+.tag.go{color:var(--blue);background:#e8f0ff}
+.tag.wait{color:var(--amber);background:#fff1d8}
+.tag.stop{color:var(--red);background:#ffefee}
+.empty{padding:23px 5px;color:var(--muted);font-size:13px}
+.row{padding:11px 0;border-top:1px solid #edf1f4}
+.row:first-child{border-top:0}
+.row p{margin-top:5px}
+.bars{display:flex;align-items:flex-end;gap:4px;margin-top:13px;height:142px;border-bottom:1px solid var(--line);background:linear-gradient(#ebf0f3 1px,transparent 1px) 0 0 /100% 25%}
+.bars button{flex:1;display:flex;align-items:flex-end;height:100%;justify-content:center}
+.bars button:hover,.bars [aria-pressed=true]{background:var(--tint)}
+.bars i{border-radius:4px 4px 0 0;background:#70bdaf;width:100%;max-width:36px}
+.bars [aria-pressed=true] i{background:var(--green)}
+#point{font:12px/1.6 Consolas,"Microsoft YaHei",sans-serif;color:var(--muted);margin:14px 0 4px}
+.progress{height:10px;background:#edf2f5;border-radius:9px;overflow:hidden;margin:18px 0 13px}
+.progress div{height:100%;background:#279588}
+.stack{display:flex;flex-wrap:wrap;gap:8px}
+.review{border-left:3px solid #e8a346;padding-left:12px}
+table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:12px 8px;text-align:left;vertical-align:top;border-bottom:1px solid #edf1f4}
+th{font-weight:500;color:var(--muted);background:#f6f8f9}
+tbody tr:hover{background:#f7fafb}
+tr:last-child td{border:0}
+td:first-child,th:first-child{width:32%}
+dt{color:var(--muted);font-size:13px}
+dd{margin:3px 0 13px}
+dialog{border:0;border-radius:16px;color:var(--ink);max-height:85vh;width:min(600px,92vw);padding:22px;box-shadow:0 18px 60px #10253522}
+dialog::backdrop{background:#10253578}
+dialog .flex{margin-bottom:16px}
+pre{white-space:pre-wrap;font:inherit}
+@media(max-width:1120px){.grid{display:block}.metrics button{padding:0 12px}}
+@media(max-width:940px){
+ aside{position:static;width:100%;padding:13px 16px 7px;display:grid;grid-template-columns:1fr auto;align-items:center}
+ .logo{font-size:16px;padding:0}.logo svg{width:24px;height:24px}
+ nav{grid-column:1/-1;grid-row:2;display:flex;gap:5px;overflow:auto;margin:9px -8px 0}
+ nav button{width:auto;min-width:max-content;gap:6px;padding:8px 10px}
+ nav b{display:none}#live{border:0;padding:0}
+ main{margin:0}.wrap{padding-top:15px}
+}
+@media(max-width:680px){
+ header{gap:3px;padding-block:10px}h1{font-size:20px}h2{font-size:15px}
+ .panel{padding:14px;margin-top:12px}
+ #sources{gap:5px;margin-top:12px}#sources button{padding:8px;flex:1;font-size:13px}#sources small{font-size:11px}
+ .metrics{grid-template-columns:repeat(2,1fr);gap:14px 0;padding:12px 0}
+ .metrics button:nth-child(odd){border:0}.metrics strong{font-size:23px}.metrics button:last-child{grid-column:1/-1}
+ table,tbody,td,tr{display:block}thead{position:absolute;clip-path:inset(100%);height:1px;overflow:hidden}
+ td,td:first-child{width:100%;padding:4px 0;display:grid;gap:12px;grid-template-columns:80px minmax(0,1fr);border:0}
+ td:before{content:attr(data-label);color:var(--muted);font-size:12px}
+ tr{border-top:1px solid var(--line);padding:10px 0}
+ .bars{gap:2px}
+}
+</style>
+</head>
+<body>
+<aside>
+ <b class="logo">
+  <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="#6adfbe" d="M3 11 15 4 27 11 15 18Z"/>
+   <path stroke="#c9fff2" d="M3 18 15 25 28 18"/>
+  </svg>
+  研发全景
+ </b>
+ <nav aria-label="专题"></nav>
+ <span id="live"></span>
+</aside>
+<main>
+ <header><div><strong id="name"></strong><span id="mode" class="tag"></span></div><small id="time"></small></header>
+ <div class="wrap">
+  <div class="flex"><h1 id="heading" tabindex="-1"></h1><button class="btn" data-go="8">导出报告 ↗</button></div>
+  <div id="sources" aria-label="数据视角"></div>
+  <p id="meta"></p>
+  <div id="notice" role="status"></div>
+  <div id="page"></div>
+ </div>
+</main>
+<dialog aria-labelledby="detail-title">
+ <div class="flex"><h2 id="detail-title"></h2><button class="btn" id="close">关闭</button></div>
+ <div id="detail"></div>
+</dialog>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const D=JSON.parse($('#data').textContent);
+const pages=['项目总览','数据自检','分支交付','Wave 看板','功能地图','验收证据','版本发布','文件影响','日报与周报','决策与阻断','UI 设计中心'];
+const scopes={local:'当前研发',develop:'集成分支',main:'发布分支'};
+const labels={DONE:'已完成',IN_PROGRESS:'进行中',REVIEW:'待评审',IN_REVIEW:'评审中',READY:'可开工',BLOCKED:'受阻',BACKLOG:'待排期',SUPERSEDED:'已替代',OPEN:'待决策',CLOSED:'已关闭',PARTIAL:'部分解决'};
+const tint={DONE:'ok',CLOSED:'ok',IN_PROGRESS:'go',READY:'go',BLOCKED:'stop',REVIEW:'wait',IN_REVIEW:'wait',OPEN:'wait',PARTIAL:'wait'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const own=(obj,key)=>Object.hasOwn(obj,key)?obj[key]:null;
+const label=s=>own(labels,s)||s||'未知';
+const tag=(s,c)=>'<span class="tag '+(c||own(tint,s)||'')+'">'+esc(label(s))+'</span>';
+const empty=s=>'<p class="empty">'+esc(s)+'</p>';
+const panel=(t,body)=>'<section class="panel"><h2>'+esc(t)+'</h2>'+body+'</section>';
+const go=(n,text)=>'<button class="link" data-go="'+n+'">'+esc(text)+'</button>';
+const seen=(xs)=>[...new Set(xs.filter(Boolean))];
+const pair=(k,val)=>'<dt>'+esc(k)+'</dt><dd>'+(val||'未登记')+'</dd>';
+const list=(items,msg)=>items.map(x=>'<div class="row">'+x+'</div>').join('')||empty(msg);
+const short=v=>v.head ? v.head.slice(0,8) : '暂无提交';
+const table=(cols,rows,msg='没有符合条件的记录')=>!rows.length?empty(msg):
+ '<table><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(row=>'<tr>'+row.map((val,i)=>'<td data-label="'+esc(cols[i])+'"><div>'+val+'</div></td>').join('')+'</tr>').join('')+'</tbody></table>';
+
+const online=location.protocol!=='file:';
+const key='canvas:'+location.pathname+':'+D.name;
+let state={view:'local',page:0,filters:{},scroll:0};
+try{Object.assign(state,JSON.parse(sessionStorage.getItem(key)||'{}'))}catch{}
+if(!own(scopes,state.view)) state.view='local';
+if(!Number.isInteger(state.page)||!pages[state.page]) state.page=0;
+let v,paths,f,reportText;
+function remember(){
+ try{sessionStorage.setItem(key,JSON.stringify({...state,scroll:scrollY}))}catch{}
+}
+function file(path){
+ if(!path)return '未登记';
+ const parts=path.split('/');
+ if(state.view!=='local'||!paths.has(path)||parts.some(x=>!x||x==='.'||x==='..'||/[\\:\x00-\x1f]/.test(x)))return esc(path);
+ const url=(online?'/file/':'../../')+parts.map(encodeURIComponent).join('/');
+ return '<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(path)+'</a>';
+}
+function showDetail(name,body){
+ $('#detail-title').textContent=name;
+ $('#detail').innerHTML=body;
+ $('dialog').showModal();
+ $('dialog').scrollTop=0;
+}
+function taskButton(t){
+ return '<button class="link" data-task="'+esc(t.id)+'">'+esc(t.id)+'</button> '+esc(t.title);
+}
+function taskDetail(t){
+ showDetail(t.id+' · '+t.title,'<dl>'+pair('正式任务',tag(t.status))+
+ pair('批次与负责人',esc([t.wave,t.owner].filter(Boolean).join(' · ')))+
+ pair('依赖项',esc(t.deps))+pair('功能',esc(t.feature))+pair('需求依据',file(t.source))+
+ pair('任务卡',file(t.card))+pair('验收记录',file(t.evidence))+'</dl>');
+}
+function filters(options={}){
+ const select=Object.entries(options).map(([k,[title,values]])=>
+  '<select data-filter="'+k+'" aria-label="'+title+'"><option value="">全部'+title+'</option>'+
+  seen(values).map(a=>'<option value="'+esc(a)+'"'+(f[k]===a?' selected':'')+'>'+esc(label(a))+'</option>').join('')+'</select>');
+ return '<div class="tools"><input type="search" aria-label="搜索" placeholder="输入关键词筛选" data-filter="q" value="'+esc(f.q)+'">'+select.join('')+
+  '<button class="btn" data-reset>清除筛选</button></div><div id="result"></div>';
+}
+const matches=x=>!f.q||JSON.stringify(x).toLowerCase().includes(f.q.trim().toLowerCase());
+function branchTable(){
+ const sorted=D.branches.slice().sort((a,b)=>Number(b.current)-Number(a.current)||Number(!!b.dirty)-Number(!!a.dirty)||Number(!!b.ahead)-Number(!!a.ahead));
+ const rows=sorted.filter(matches).map(b=>{
+  const pr=D.prs?.filter(p=>p.branch===b.branch);
+  const activity=b.dirty?tag('有改动','go'):b.ahead?tag('独有提交','go'):
+   !b.head?tag('待首次提交'):b.checked&&b.dirty==null?tag('状态未知','wait'):tag(b.branch==='HEAD'?'分离 HEAD':'已建分支');
+  return ['<b>'+esc(b.branch)+'</b> '+(b.current?tag('当前','ok'):'')+'<br><code>'+esc(short(b))+'</code>',
+    activity+' '+(b.checked?'已检出':'未检出'),b.checked?esc(b.dirty??'未知'):'—',
+    esc(b.ahead??'未知')+(b.merged?' · 已包含':''),
+    pr?.length?esc(pr.map(p=>'#'+p.number).join(' ')):pr?'未发现':'未查询'];
+ });
+ return table(['本地分支','活动','改动文件','领先 '+D.base,'开放 PR'],rows,'暂无匹配的本地分支');
+}
+function dayStamp(d){
+ return d.date+'　提交 '+(d.commits??'—')+'　文件 '+(d.files??'—')+'　+'+(d.added??'—')+' / −'+(d.deleted??'—')+'　已完成存量 '+(d.done??'—');
+}
+function activityChart(){
+ if(!v.head||!v.days.length)return empty('暂无可核对的提交历史。首次提交后可查看按日统计。');
+ const max=Math.max(1,...v.days.map(d=>d.commits||0));
+ return '<div class="bars">'+v.days.map((d,i)=>{
+  const h=d.commits?Math.max(3,d.commits/max*100):0;
+  return '<button data-day="'+i+'" title="'+esc(dayStamp(d))+'" aria-label="'+esc(dayStamp(d))+'" aria-pressed="'+(i===v.days.length-1)+'"><i style="height:'+h+'%"></i></button>';
+ }).join('')+'</div><div class="flex small"><span>'+esc(v.days[0].date)+'</span><span>'+esc(v.days.at(-1).date)+'</span></div><p id="point">'+esc(dayStamp(v.days.at(-1)))+'</p>';
+}
+function overview(){
+ const tasks=v.tasks;
+ const n=tasks.length;
+ const done=tasks.filter(t=>t.status==='DONE').length;
+ const active=tasks.filter(t=>t.status==='IN_PROGRESS').length;
+ const stops=tasks.filter(t=>t.status==='BLOCKED').length;
+ const open=v.decisions.filter(d=>['OPEN','PARTIAL'].includes(d.status)).length;
+ const today=v.head&&v.days.at(-1);
+ const metrics=[
+  ['台账完成',n?done+' / '+n:'—',n?'正式任务':'未收录正式任务',3],
+  ['进行中',n?active:'—','按任务状态统计',3,'IN_PROGRESS'],
+  ['受阻任务',n?stops:'—','查看任务依赖',3,'BLOCKED'],
+  ['待裁决',paths.has('planning/OPEN_DECISIONS.md')?open:'—','含部分解决',9],
+  ['当日提交',today?.commits??'—',today?.date||'无历史记录',8]
+ ];
+ const progress=n?'<div class="progress"><div style="width:'+done/n*100+'%"></div></div><div class="stack">'+
+  seen(tasks.map(t=>t.status)).map(s=>'<button data-go="3" data-status="'+esc(s)+'">'+tag(s)+' '+tasks.filter(t=>t.status===s).length+'</button>').join('')+'</div>':
+  empty('暂无正式任务。可先核对工作状态与候选计划。');
+ const here=state.view==='local';
+ const activity=here?'<div class="flex"><h2>本地研发动态</h2>'+go(2,'分支详情 →')+'</div>'+
+  '<div class="row"><b>'+D.branches.filter(b=>b.checked).length+'</b> 个检出分支　<b>'+D.branches.filter(b=>b.dirty).length+
+  '</b> 个有改动　'+(D.prs==null?'PR 未查询':D.prs.length+' 个开放 PR')+'</div>':
+  '<div class="flex"><h2>可达标签</h2>'+go(6,'版本记录 →')+'</div>'+esc(v.tags.slice(0,3).join(' · ')||'暂无标签');
+ return '<div class="metrics">'+metrics.map(([k,a,s,i,z])=>'<button data-go="'+i+'" data-status="'+(z||'')+'">'+
+  esc(k)+'<strong>'+esc(a)+'</strong><small>'+esc(s)+'</small></button>').join('')+'</div>'+
+  '<div class="grid"><section class="panel"><div class="flex"><h2>每日提交</h2><small>选取日期查看详情</small></div>'+activityChart()+
+  '</section><section class="panel"><div class="flex"><h2>任务进度</h2>'+go(3,'查看看板 →')+'</div>'+progress+
+  '<div class="row"><p>另有 '+v.candidates.length+' 项候选</p><small>候选和分支活动不计入台账完成数。</small></div>'+
+  '<div class="row">'+go(1,'数据自检')+'　'+v.issues.length+' 条提示</div></section></div>'+
+  '<div class="grid"><section class="panel"><div class="flex"><h2>最近提交</h2>'+go(8,'查看报告 →')+'</div>'+
+  list(v.recent.slice(0,5).map(r=>'<small>'+esc(r.date)+'　<code>'+esc(short(r))+'</code></small><p>'+esc(r.title)+'</p>'),'暂无提交记录。')+
+  '</section><div>'+panel('工作状态','<div class="row">'+tag(v.phase)+' '+esc(v.status||'未登记')+'</div><div class="row"><small>下一步</small><p>'+esc(v.next||'未登记')+'</p></div>')+
+  '<section class="panel">'+activity+'</section></div></div>';
+}
+function checks(){
+ return panel('自检提示',list(v.issues.map(x=>'<div class="review">'+esc(x)+'</div>'),'本轮没有自检提示，验收仍以记录为准。'))+
+ panel('核对依据','<dl>'+pair('状态',file('WORK_STATE.md'))+pair('任务台账',file('planning/ISSUE_CATALOG.csv'))+
+ pair('持续集成',esc(v.ci||'运行状态未知'))+pair('来源',esc(v.origin)+' · '+esc(v.branch)+' · '+esc(v.head||'暂无提交'))+'</dl>');
+}
+function branches(){
+ const branches=Object.keys(scopes).map(k=>D.views[k]);
+ const ids=seen(branches.flatMap(x=>x?.tasks.map(t=>t.id)||[]));
+ const indexes=branches.map(x=>x&&new Map(x.tasks.map(t=>[t.id,t.status])));
+ const diff=ids.flatMap(id=>{
+  const values=indexes.map(idx=>idx?idx.get(id)||'未登记':'无快照');
+  return new Set(values.filter(s=>s!=='无快照')).size>1&&matches(id)?[[esc(id),...values.map(s=>tag(s))]]:[];
+ });
+ const count=branches.filter(Boolean).length;
+ const taskDiff=count>1?table(['任务编号',...Object.values(scopes)],diff,'可对比快照中没有符合条件的状态差异。'):empty('需要至少两个快照才能对照任务。');
+ const prs=D.prs?list(D.prs.filter(matches).map(p=>'<b>#'+esc(p.number)+'</b> '+esc(p.title)+' <small>'+esc(p.branch)+'</small>'),'未发现匹配的开放 PR。'):empty('未取得 PR 数据。');
+ return panel('本地分支动态','<p class="small">领先数以本地 '+esc(D.base)+' 为基准。同一基线也会显示已包含。实际合入与验收需核对 PR 和台账。</p>'+branchTable())+
+ panel('开放 PR',prs)+panel('三视角任务差异',taskDiff);
+}
+function wave(){
+ const hit=t=>matches(t)&&['status','owner','wave'].every(k=>!f[k]||f[k]===t[k]);
+ const ts=v.tasks.filter(hit);
+ return panel('正式任务 · '+ts.length+' / '+v.tasks.length,
+ table(['任务','批次','负责人','状态','依赖项'],ts.map(t=>[taskButton(t),esc(t.wave||'—'),esc(t.owner||'—'),tag(t.status),esc(t.deps||'—')]),v.tasks.length?'没有符合条件的正式任务。':'当前快照未收录正式任务。'))+
+ panel('候选计划 · 单独统计',list(v.candidates.filter(hit).map(t=>'<b>'+esc(t.id)+'</b> '+esc(t.title)+'　'+esc(t.wave)+' · '+file(t.card)),'暂无符合条件的候选任务。'));
+}
+function features(){
+ const groups=new Map();
+ for(const t of v.tasks.filter(matches)){
+  const k=t.feature||'待关联';
+  if(!groups.has(k))groups.set(k,[]);
+  groups.get(k).push(t);
+ }
+ return [...groups].map(([k,ts])=>panel(k+' · '+ts.length+' 项',list(ts.map(t=>tag(t.status)+' '+taskButton(t)+
+ '<p class="small">依据　'+file(t.source)+'　验收　'+file(t.evidence)+'</p>')))).join('')||empty('暂无匹配的功能。任务可通过 feature_id 归组。');
+}
+function quality(){
+ const rows=v.evidence.filter(x=>matches(x)&&(!f.kind||f.kind===x.kind));
+ return panel('验收资料 · '+rows.length,'<p class="small">分类仅供查找。请打开原始记录核实模拟、集成与真实验收范围。</p>'+
+ list(rows.map(e=>tag(e.kind)+' '+file(e.path)),'没有匹配的验收记录。'));
+}
+function versions(){
+ return panel('提交与持续集成','<dl>'+pair('分支',esc(v.branch))+pair('提交',esc(v.head))+pair('CI',esc(v.ci||'未取得运行记录'))+'</dl>')+
+ panel('可达标签',list(v.tags.map(esc),'没有收录可达标签。'))+
+ panel('项目 Release 记录',D.releases?list(D.releases.map(esc),'未发现 Release。'):empty('尚未查询，不能据标签判断已发布。'));
+}
+function impact(){
+ const rows=v.files.filter(matches);
+ return panel('文件索引 · '+rows.length,'<p class="small">显示本快照解析到的直接引用，动态依赖需另行核对。</p>'+
+ list(rows.slice(0,f.limit||120).map(p=>'<div class="flex">'+file(p)+'<button data-impact="'+esc(p)+'" class="link">查看引用</button></div>'),'没有匹配文件。')+
+ (rows.length>(f.limit||120)?'<button data-more class="btn">再显示 120 项</button>':''));
+}
+function refs(path){
+ const find=i=>list(v.links.filter(pair=>pair[i]===path).map(pair=>file(pair[1-i])),'未发现直接引用。');
+ showDetail(path,'<h3>该文件引用</h3>'+find(0)+'<h3>引用该文件</h3>'+find(1));
+}
+function reports(){
+ const day=v.days.find(d=>d.date===f.date)||v.days.at(-1);
+ if(!v.head||!day)return panel('报告范围',empty('暂无可核对的提交历史，无法生成报告。'));
+ const end=day.date;
+ const date=new Date(end+'T00:00:00Z');
+ if(f.week)date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
+ const start=date.toISOString().slice(0,10);
+ const rows=v.days.filter(d=>d.date>=start&&d.date<=end);
+ const items=v.recent.filter(r=>r.date>=start&&r.date<=end);
+ reportText=['# '+D.name+' · '+(f.week?'周报':'日报'),'','视角　'+scopes[state.view]+' / '+v.branch+' / '+short(v),
+  '日期　'+start+' 至 '+end,'','## 已收录日期','',...rows.map(d=>'- '+dayStamp(d)),
+  '','## 提交摘录','',...items.map(r=>'- '+r.date+' · '+short(r)+' · '+r.title),
+  ...(!items.length?['暂无近期提交摘录。']:[]),
+  '','## 当前快照附注（不回溯历史日期）','','自检提示 '+v.issues.length+' 条，受阻任务 '+v.tasks.filter(t=>t.status==='BLOCKED').length+' 项。',
+  '下一步　'+(v.next||'未登记'),'','仅统计已收录日期，已完成为当日存量。'].join('\n');
+ return '<div class="tools"><select aria-label="截止日期" data-filter="date">'+v.days.map(d=>'<option '+(d===day?'selected':'')+'>'+esc(d.date)+'</option>').join('')+'</select>'+
+  '<select data-filter="week" aria-label="报告类型"><option value="">日报</option><option value="week" '+(f.week?'selected':'')+'>周报 · 自周一</option></select>'+
+  '<button class="btn primary" data-download>下载 Markdown</button></div><div class="panel"><pre>'+esc(reportText)+'</pre></div>';
+}
+function decisions(){
+ return panel('决策记录',list(v.decisions.filter(matches).map(x=>tag(x.status)+'　<b>'+esc(x.id)+'</b> '+esc(x.title)),'暂无匹配的决策。'))+
+  panel('阻断队列',list(v.blocks.filter(matches).map(esc),'暂无匹配的阻断记录。'))+
+  panel('下一步',esc(v.next||'未登记')+'<p class="small">裁决、开工、合入和发布授权分别核对。</p>');
+}
+function design(){
+ const rows=v.ui.filter(x=>matches(x)&&(!f.platform||f.platform===x.platform)).map(x=>{
+  const task=v.tasks.find(t=>t.id===x.task);
+  return ['<b>'+esc(x.feature||x.id)+'</b><br>'+esc(x.platform)+' · '+esc(x.flow),
+  tag(x.stage)+'<p>'+file(x.entry)+'</p>',(task?taskButton(task)+' '+tag(task.status):esc(x.task||'未关联'))+
+  '<p>'+file(x.code)+'</p>',file(x.evidence)];
+ });
+ return panel('设计交付 · '+rows.length,'<p class="small">设计阶段、研发台账和验收分别核对。</p>'+
+  table(['模块与工作流','设计稿或原型','关联任务与实现','验收记录'],rows,'当前快照没有符合条件的 UI 交付记录。'));
+}
+function render(){
+ const {view,page}=state;
+ v=D.views[view];
+ paths=new Set(v?.files);
+ f=state.filters[view+page]??={};
+ $('nav').innerHTML=pages.map((title,i)=>({0:'概览',3:'执行与验证',7:'追溯与交接'}[i]?'<b>'+({0:'概览',3:'执行与验证',7:'追溯与交接'}[i])+'</b>':'')+
+  '<button data-go="'+i+'" '+(i===page?'aria-current="page"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span>'+title+'</button>').join('');
+ $('#heading').textContent=pages[page];
+ $('#sources').innerHTML=Object.entries(scopes).map(([k,name])=>{
+  const x=D.views[k];
+  return '<button data-view="'+k+'" aria-pressed="'+(k===view)+'"><b>'+name+'</b><small>'+
+   esc(x?x.branch+' · '+short(x):(k==='main'?D.release:D.base)+' · 无快照')+'</small></button>';
+ }).join('');
+ $('#meta').textContent=v?[view==='local'?'启动工作区台账 · 汇总本地分支动态':v.origin,v.phase,'CI '+(v.ci&&v.ci!=='unknown'?v.ci:'未知')].filter(Boolean).join('　/　'):'当前视角没有快照';
+ if(!v){$('#page').innerHTML=panel(scopes[view],empty('尚未取得该分支的快照。默认仅读取本地分支，请核对分支是否已创建及同步来源。'));return}
+ const options=page===3?Object.fromEntries([['wave','批次'],['owner','负责人'],['status','状态']].map(([k,title])=>[k,[title,v.tasks.concat(v.candidates).map(t=>t[k])]])):
+  page===5?{kind:['分类',v.evidence.map(x=>x.kind)]}:page===10?{platform:['终端',v.ui.map(x=>x.platform)]}:{};
+ $('#page').innerHTML=[2,3,4,5,7,9,10].includes(page)?filters(options):'';
+ results();
+}
+function results(){
+ const fn=[overview,checks,branches,wave,features,quality,versions,impact,reports,decisions,design][state.page];
+ ($('#result')||$('#page')).innerHTML=fn();
+}
+function download(){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([reportText],{type:'text/markdown;charset=utf-8'}));
+ a.download=(f.week?'周报':'日报')+'.md';
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(!b)return;
+ const d=b.dataset;
+ if(b.id==='close')$('dialog').close();
+ else if('go' in d||d.view){
+  if(d.view)state.view=d.view;
+  if('go' in d)state.page=Number(d.go);
+  if('status' in d)state.filters[state.view+state.page]={status:d.status};
+  render();
+  $('#heading').focus({preventScroll:true});
+  scrollTo(0,0);
+  const nav=$('nav'),active=$('nav [aria-current]');
+  if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft=active.offsetLeft-nav.clientWidth/2;
+ }else if('reset' in d){state.filters[state.view+state.page]={};render()}
+ else if('day' in d){
+  $('.bars [aria-pressed=true]').setAttribute('aria-pressed','false');
+  b.setAttribute('aria-pressed','true');
+  $('#point').textContent=dayStamp(v.days[Number(d.day)]);
+ }else if(d.task)taskDetail(v.tasks.find(t=>t.id===d.task));
+ else if(d.impact)refs(d.impact);
+ else if('more' in d){f.limit=(f.limit||120)+120;results()}
+ else if('download' in d)download();
+ remember();
+});
+document.addEventListener('input',e=>{
+ const k=e.target.dataset.filter;
+ if(!k)return;
+ f[k]=e.target.value;
+ f.limit=120;
+ results();
+ remember();
+});
+$('#name').textContent=D.name;
+$('#mode').textContent=D.mode;
+$('#time').textContent='快照时间　'+D.time;
+document.title=D.name+' · 研发全景';
+render();
+scrollTo(0,state.scroll);
+window.addEventListener('pagehide',remember);
+function syncLabel(msg,status){
+ $('#live').textContent=msg;
+ $('#live').className=status;
+}
+let checking=false,pending=false;
+function whenIdle(){
+ if(!pending||document.hidden||$('dialog').open||document.activeElement.matches('input,textarea,select'))return;
+ remember();
+ location.reload();
+}
+async function check(){
+ if(checking||document.hidden)return;
+ checking=true;
+ try{
+  const res=await fetch('/revision.json',{cache:'no-store',signal:AbortSignal.timeout(3500)});
+  if(!res.ok)throw Error();
+  const x=await res.json();
+  $('#notice').textContent=[x.error,x.remoteError].filter(Boolean).join('　');
+  pending=!!x.rev&&x.rev!==D.rev;
+  if(x.error||x.remoteError)syncLabel('同步异常','bad');
+  else if(pending)syncLabel('待刷新','');
+  else syncLabel('已连接','ok');
+  whenIdle();
+ }catch{syncLabel('连接中断 · 稍后重试','bad')}
+ finally{checking=false}
+}
+if(online){
+ syncLabel('检查连接','');
+ check();
+ setInterval(check,4000);
+ document.addEventListener('visibilitychange',check);
+ $('dialog').addEventListener('close',whenIdle);
+ document.addEventListener('focusout',()=>setTimeout(whenIdle,150));
+}else syncLabel('离线快照','');
+</script>
+</body>
+</html>

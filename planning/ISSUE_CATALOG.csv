@@ -1,0 +1,61 @@
+issue_id,title,owner_role,wave,priority,status,dependencies,source,pr_or_evidence,notes,feature_id,phase,estimate_days,acceptance
+T01,绘制两条业务流程并梳理术语、角色和越权边界,产品,Wave 01,P0,BACKLOG,,docs/02-roadmap.md,,issues/T01.md,F01 业务边界与环境预检,P0,1,业务词典、角色矩阵，能指出每个决定由谁负责
+T02,逐行手算 OP-001，签认折扣阈值、税费、审批和交付定义,产品,Wave 01,P0,BACKLOG,T01,docs/02-roadmap.md,,issues/T02.md,F01 业务边界与环境预检,P0,1,样例 C01–C10 各有输入、预期和负责人
+T03,核对开发环境、飞书应用、模型配额、GraphDB 许可、S3 与沙箱宿主,工程,Wave 01,P0,BACKLOG,T01,docs/02-roadmap.md,,issues/T03.md,F01 业务边界与环境预检,P0,1,依赖表列出已验证、待申请、替身和重试日期
+T04,冻结 V0.1 范围，给技术选型和降级方式写决策记录,架构,Wave 01,P0,BACKLOG,"T02,T03",docs/02-roadmap.md,,issues/T04.md,F01 业务边界与环境预检,P0,1,业务流程图、验收清单、环境记录可供下一阶段使用
+T05,初始化 uv 包、开发依赖、质量检查、CI 和健康接口,工程,Wave 02,P0,BACKLOG,T04,docs/02-roadmap.md,,issues/T05.md,F02 工程底座与租户隔离,P1,1,仓库含锁文件和示例配置，离线单测在 CI 通过
+T06,启动 PostgreSQL，配置连接池、迁移和演示种子,后端,Wave 02,P0,BACKLOG,T05,docs/02-roadmap.md,,issues/T06.md,F02 工程底座与租户隔离,P1,1,空库升级到最新版本，重复播种无重复记录
+T07,实现 JWT 校验、成员关系、资源归属及任务受派人范围,后端,Wave 02,P0,BACKLOG,T06,docs/02-roadmap.md,,issues/T07.md,F02 工程底座与租户隔离,P1,2,同租户越权和跨租户测试均通过，C07 返回零条
+T08,统一异常、trace_id、请求幂等记录和事务审计,后端,Wave 02,P0,BACKLOG,T07,docs/02-roadmap.md,,issues/T08.md,F02 工程底座与租户隔离,P1,1,同键异参冲突，失败响应可追踪且不含敏感原文
+T09,跑隔离集成测试与迁移回归，写 Windows 启动说明,QA,Wave 02,P0,BACKLOG,T08,docs/02-roadmap.md,,issues/T09.md,F02 工程底座与租户隔离,P1,1,新建测试数据库能从头重跑，健康与就绪探针分开
+T10,实现商机和需求表单、确认版本、缺项检测及客户历史页,全栈,Wave 03,P0,BACKLOG,T09,docs/02-roadmap.md,,issues/P2.md,F03 本地销售闭环,P2,2,销售能完成 E01–E03，C03 缺园区分布时没有报价
+T11,实现固定产品目录、容量计算、模板方案、价表与 Decimal 定价,后端,Wave 03,P0,BACKLOG,T10,docs/02-roadmap.md,,issues/P2.md,F03 本地销售闭环,P2,2,覆盖 E04–E06，C01、C02 金额一致，20 和 21 台边界正确
+T12,加入报价修订、预算阻断、快照摘要和逐行比较,后端,Wave 03,P0,BACKLOG,T11,docs/02-roadmap.md,,issues/P2.md,F03 本地销售闭环,P2,1,E07 展示差异，旧版变为不可提交，新版重置为草稿
+T13,做本地待办、双人决定、驳回与权限校验，审批逻辑独立成用例,全栈,Wave 03,P0,BACKLOG,T12,docs/02-roadmap.md,,issues/P2.md,F03 本地销售闭环,P2,2,E08 按阈值派单，未审、驳回、自审均不能交付
+T14,按批准快照渲染 HTML 报价、引用和文件清单，提供授权下载,全栈,Wave 03,P0,BACKLOG,T13,docs/02-roadmap.md,,issues/P2.md,F03 本地销售闭环,P2,1,E09 生成一个正式版本，回放 C01–C04 并保存演示记录
+T15,定义 graph state、七项契约、两类运行 ID 及事件格式,架构,Wave 04,P0,BACKLOG,T14,docs/02-roadmap.md,,issues/P3.md,F04 工作流与可靠恢复,P3,1,状态迁移表覆盖超时、撤销、驳回、重试
+T16,实现 jobs、inbox、outbox、租约、失败重试和死信回放,后端,Wave 04,P0,BACKLOG,T15,docs/02-roadmap.md,,issues/P3.md,F04 工作流与可靠恢复,P3,2,模拟领取后退出，租约到期能重新领取同一任务
+T17,接入持久化 saver，封装运行启动、中断、恢复和运行详情查询,后端,Wave 04,P0,BACKLOG,T16,docs/02-roadmap.md,,issues/P3.md,F04 工作流与可靠恢复,P3,2,重启进程后原 thread_id 的待办仍可处理
+T18,用 Send 准备多角色表单，汇合后设置单一等待点,后端,Wave 04,P0,BACKLOG,T17,docs/02-roadmap.md,,issues/P3.md,F04 工作流与可靠恢复,P3,1,相同 task_id 重跑无重复，技术表和财务表字段相互隔离
+T19,完成回调去重、轮次锁、唯一恢复事件和状态对账,后端,Wave 04,P0,BACKLOG,T18,docs/02-roadmap.md,,issues/P3.md,F04 工作流与可靠恢复,P3,2,C05、C06 与并发相反决定、超时竞态都不越过审批
+T20,SSE 断线续传、过程时间线、检查点兼容性回归,全栈,Wave 04,P0,BACKLOG,T19,docs/02-roadmap.md,,issues/P3.md,F04 工作流与可靠恢复,P3,1,Last-Event-ID 可补发，进程故障演示留存运行记录
+T21,接 LiteLLM、模型别名、请求限额和脱敏追踪，添加 FakeModel,平台,Wave 05,P1,BACKLOG,T20,docs/02-roadmap.md,,issues/P4.md,F05 结构化 Agent 原型,P4,1,同一 schema 分别验证模拟与真实模型，记录使用量
+T22,实现 A1、A2 的客户匹配、字段抽取、澄清和人工确认,Agent,Wave 05,P1,BACKLOG,T21,docs/02-roadmap.md,,issues/P4.md,F05 结构化 Agent 原型,P4,2,固定口语案例中不臆造缺失园区数量，保留原话证据
+T23,接 A3 与 A4，用样例证据起草方案、建议行项、解释差价,Agent,Wave 05,P1,BACKLOG,T22,docs/02-roadmap.md,,issues/P4.md,F05 结构化 Agent 原型,P4,2,最终价由定价程序重算，伪造单价和未知 SKU 均被拦截
+T24,注册 A5 变更建议的结构化协议，先对模拟差异进行预览,Agent,Wave 05,P1,BACKLOG,T23,docs/02-roadmap.md,,issues/P4.md,F05 结构化 Agent 原型,P4,1,E10 可以草拟申请，真实发布待 P6
+T25,完成按入口路由、预算控制、异常降级和五角色离线评测,QA,Wave 05,P1,BACKLOG,T24,docs/02-roadmap.md,,issues/P4.md,F05 结构化 Agent 原型,P4,2,每角色至少 10 个用例，实接记录与模拟结果分开
+T26,准备 30 份可授权资料和 50 道标注题，冻结留出集,知识工程,Wave 06,P1,BACKLOG,T25,docs/02-roadmap.md,,issues/P5.md,F06 可追溯的文档检索,P5,2,每题有租户、有效版本、证据集合或无答案标记
+T27,解析 Markdown 和文本 PDF，按父子章节、页码和表格切片,知识工程,Wave 06,P1,BACKLOG,T26,docs/02-roadmap.md,,issues/P5.md,F06 可追溯的文档检索,P5,2,重复导入无冗余，扫描页有明确待处理状态
+T28,创建文档 ACL、中文全文索引与 pgvector 检索，限制版本,知识工程,Wave 06,P1,BACKLOG,T27,docs/02-roadmap.md,,issues/P5.md,F06 可追溯的文档检索,P5,2,关键词、向量独立有基线，旧版与无权文档均不可见
+T29,实现 RRF、重排、证据校验、父段展开与拒答逻辑,知识工程,Wave 06,P1,BACKLOG,T28,docs/02-roadmap.md,,issues/P5.md,F06 可追溯的文档检索,P5,2,C10 引用可定位，重排器故障可回到融合结果
+T30,实现索引并行构建和切换，跑迁移、回滚及对照评测,QA,Wave 06,P1,BACKLOG,T29,docs/02-roadmap.md,,issues/P5.md,F06 可追溯的文档检索,P5,2,40 题中至少 36 题前五命中，10 个无答案至少 9 个正确拒答或澄清
+T31,定义 20 个能力问题、产品词表、稳定 IRI 和推理范围,产品,Wave 07,P1,BACKLOG,T30,docs/02-roadmap.md,,issues/P6.md,F07 产品本体与知识审批,P6,1,列出每题预期和证据路径，包括未知与冲突
+T32,编写 TTL、SHACL、显式边清单和本地推理回归,知识工程,Wave 07,P1,BACKLOG,T31,docs/02-roadmap.md,,issues/P6.md,F07 产品本体与知识审批,P6,2,C08、C09 通过，环和非法 SKU 被拦截
+T33,接入 GraphDB 仓库与受限 SPARQL 查询模板,知识工程,Wave 07,P1,BACKLOG,T32,docs/02-roadmap.md,,issues/P6.md,F07 产品本体与知识审批,P6,2,同一批问题比对本地结果，未经实测标记待接入
+T34,实现 A5 变更差异、影响预览和双账号审批,全栈,Wave 07,P0,BACKLOG,T33,docs/02-roadmap.md,,issues/P6.md,F07 产品本体与知识审批,P6,2,申请人无法自审，驳回不改变当前发布号
+T35,实现 Schema 同步、隔离构建、回归后切换与回退,知识工程,Wave 07,P0,BACKLOG,T34,docs/02-roadmap.md,,issues/P6.md,F07 产品本体与知识审批,P6,2,构建失败保留旧版，过期基线不能覆盖新的发布
+T36,将图推理与段落证据接入 A3，演示未知时追问,Agent,Wave 07,P1,BACKLOG,T35,docs/02-roadmap.md,,issues/P6.md,F07 产品本体与知识审批,P6,1,20 题预期一致，证据路径可读，历史报价不漂移
+T37,完成应用配置、测试账号映射和回调校验,平台,Wave 08,P1,BACKLOG,"T20,T03",docs/02-roadmap.md,,issues/P7.md,F08 飞书协作与多角色表单,P7,1,未绑定或已停用账号不能审批，应用验证通过
+T38,接入技术与财务卡片、发送记录、表单控件和理由校验,全栈,Wave 08,P1,BACKLOG,T37,docs/02-roadmap.md,,issues/P7.md,F08 飞书协作与多角色表单,P7,2,技术看选型证据，财务看税费与折扣，双方仅操作本人任务
+T39,将平台事件映射到审批用例，做快速回执、节流更新与补偿,后端,Wave 08,P0,BACKLOG,T38,docs/02-roadmap.md,,issues/P7.md,F08 飞书协作与多角色表单,P7,2,平台重复或延迟送达只生效一次，旧卡片不能覆盖新版
+T40,真实双人联调并处理渠道掉线，演练本地待办接管,QA,Wave 08,P1,BACKLOG,T39,docs/02-roadmap.md,,issues/P7.md,F08 飞书协作与多角色表单,P7,1,归档脱敏回执，卡片终态、工作台、决议表三方一致
+T41,实现原始消息 Store 和用户、商机两级命名空间,后端,Wave 09,P1,BACKLOG,T25,docs/02-roadmap.md,,issues/P8.md,F09 长期记忆与隐私,P8,1,同一用户不同商机上下文不互相污染
+T42,按来源异步提取、去重、冲突标记，生成可追溯分层 Wiki,Agent,Wave 09,P1,BACKLOG,T41,docs/02-roadmap.md,,issues/P8.md,F09 长期记忆与隐私,P8,2,相同事件重复消费无重复记忆，冲突项可由用户确认
+T43,接入上下文预算、过期、删除传播与缓存失效,后端,Wave 09,P0,BACKLOG,T42,docs/02-roadmap.md,,issues/P8.md,F09 长期记忆与隐私,P8,1,原始消息撤销后重跑旧任务也不会恢复已删偏好
+T44,构造 20 组跨会话用例，核对提取准确性与权限,QA,Wave 09,P1,BACKLOG,T43,docs/02-roadmap.md,,issues/P8.md,F09 长期记忆与隐私,P8,1,隔离和删除用例全部通过，记录记忆命中与 token 用量
+T45,制作方案、报价、引用清单与归档模板，锁定中文字体,全栈,Wave 10,P1,BACKLOG,"T36,T14",docs/02-roadmap.md,,issues/P9.md,F10 正式文件与受限执行,P9,2,完整行金额与审批快照一致，无内部审批备注
+T46,实现私有 S3 适配器、文件清单和授权下载,后端,Wave 10,P0,BACKLOG,T45,docs/02-roadmap.md,,issues/P9.md,F10 正式文件与受限执行,P9,2,本地与 S3 契约一致，其他租户不能读取，撤权后下载失效
+T47,验证 OpenSandbox 宿主并接入有资源上限的模板渲染任务,平台,Wave 10,P1,BACKLOG,T46,docs/02-roadmap.md,,issues/P9.md,F10 正式文件与受限执行,P9,2,超时后清理，沙箱内无宿主凭据，异常保留失败状态
+T48,实现渲染去重、暂存转正式、失败重试与孤立文件回收,后端,Wave 10,P0,BACKLOG,T47,docs/02-roadmap.md,,issues/P9.md,F10 正式文件与受限执行,P9,1,上传完成后进程中断，重试不产生第二份正式交付件
+T49,接 Nacos 做版本化配置，定义热更新与重启边界,平台,Wave 11,P1,BACKLOG,"T36,T40,T44,T48",docs/02-roadmap.md,,issues/P10.md,F11 配置、观测与评测,P10,1,无效配置拒绝生效，运行中的图固定策略和模板版本
+T50,接 Langfuse，关联 trace、节点、模型、费用和反馈,平台,Wave 11,P1,BACKLOG,T49,docs/02-roadmap.md,,issues/P10.md,F11 配置、观测与评测,P10,2,可从 run_id 找到脱敏调用链，观测中断不阻断审批
+T51,汇总角色、检索、知识、记忆和端到端数据集并建立基线,QA,Wave 11,P1,BACKLOG,T50,docs/02-roadmap.md,,issues/P10.md,F11 配置、观测与评测,P10,2,固定数据、模型、提示和评测代码，能复现实验差异
+T52,编写回归门槛和发布报告，设置每日与单次费用上限,QA,Wave 11,P1,BACKLOG,T51,docs/02-roadmap.md,,issues/P10.md,F11 配置、观测与评测,P10,1,硬性违规直接阻止发布，缺价格数据标未知
+T53,编写 Compose profiles、就绪检查、配置模板和版本清单,工程,Wave 11,P1,BACKLOG,T52,docs/02-roadmap.md,,issues/P10.md,F11 配置、观测与评测,P10,2,分别验证最小与完整组合，记录实际容器数及性能峰值
+T54,验证断网、限流、存储超时与观测故障的降级,QA,Wave 11,P1,BACKLOG,T53,docs/02-roadmap.md,,issues/P10.md,F11 配置、观测与评测,P10,1,明确每个依赖不可用时用户看到什么、如何恢复
+T55,运行十入口端到端与权限矩阵，补跨租户和多角色回归,QA,Wave 12,P0,BACKLOG,T54,docs/02-roadmap.md,,issues/P11.md,F12 全链路验收与交接,P11,2,业务关键用例全通过，每项能定位测试记录
+T56,执行并发、任务积压和故障恢复演练,QA,Wave 12,P1,BACKLOG,T55,docs/02-roadmap.md,,issues/P11.md,F12 全链路验收与交接,P11,1,提供 p50、p95、错误率、重试与资源峰值报告
+T57,异地目录还原数据库、发布清单、对象和检查点,工程,Wave 12,P0,BACKLOG,T56,docs/02-roadmap.md,,issues/P11.md,F12 全链路验收与交接,P11,1,恢复环境不触发现网通知，暂停任务可人工核对后继续
+T58,复查外部服务与数据授权、隐私和开源清单,产品,Wave 12,P0,BACKLOG,T57,docs/02-roadmap.md,,issues/P11.md,F12 全链路验收与交接,P11,1,未获许可或未实接的项有明确标记，不宣称通过
+T59,整理安装、升级、排障、演示脚本及已知问题,工程,Wave 12,P1,BACKLOG,T58,docs/02-roadmap.md,,issues/P11.md,F12 全链路验收与交接,P11,2,在新环境按文档重跑，保存缺陷与修复记录
+T60,评审是否具备交付条件并打版本标签,主控,Wave 12,P1,BACKLOG,T59,docs/02-roadmap.md,,issues/P11.md,F12 全链路验收与交接,P11,1,签署验收矩阵，未通过关键项时保留候选版本

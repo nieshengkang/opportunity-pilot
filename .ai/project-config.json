@@ -1,0 +1,42 @@
+{
+  "name": "商机智航",
+  "mode": "FULL",
+  "platforms": [
+    "admin-web",
+    "backend"
+  ],
+  "templateRevision": "3b2b78ae906ff1795ebea47f423aea8ac498bbd1",
+  "design": {
+    "admin-web": {
+      "skill": "b2b-desktop-ui-flow",
+      "steps": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08"
+      ]
+    }
+  },
+  "architecture": {
+    "backend": "Python 3.12 + FastAPI + Pydantic v2 + SQLAlchemy 2",
+    "frontend": "Jinja2 + 原生 JavaScript + SSE",
+    "storage": "PostgreSQL 16 + pgvector"
+  },
+  "development": {
+    "integrationBranch": "develop",
+    "releaseBranch": "main"
+  },
+  "canvas": {
+    "enabled": true,
+    "template": "cockpit",
+    "localIntervalSeconds": 5,
+    "remoteIntervalSeconds": 120,
+    "fetchRemote": false,
+    "githubMetadata": false,
+    "lanSharing": false
+  }
+}

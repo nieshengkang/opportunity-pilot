@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>研发全景 · 2.0</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:80px}body{margin:0;min-width:1152px;background:#f5f8fd;color:#101e38;font:13px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;--blue:#2957ee;--line:#dae5f6;--sub:#526889;--ink:#142643}
+h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:.2px}h2{font-size:18px}h3{font-size:14px}b,strong{font-weight:650}
+a,button{color:var(--blue);text-decoration:none;background:none;cursor:pointer;border:0;font:inherit;padding:0;text-align:inherit}
+a:hover,button:hover{color:#1432be;text-decoration:underline}button:disabled{cursor:default;color:var(--sub);text-decoration:none}
+input,select{padding:8px 12px;font:inherit;border:1px solid #c7d6ef;border-radius:8px;background:white;color:var(--ink)}
+:focus-visible{outline:3px solid #789aff;outline-offset:2px}svg{flex:none;vertical-align:middle}
+small,.muted,.note{color:var(--sub);font-size:12px}.note{line-height:1.9}.grow{flex:1;min-width:0}.clip{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}.wrap{overflow-wrap:anywhere}.row,.between,.stack,.tile,.pill,.btn,.brand,nav,.bar{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.row{flex-wrap:wrap}.stack{flex-direction:column;align-items:stretch;gap:12px}.grid{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:14px}.three{--n:3}.four{--n:4}.five{--n:5}
+header{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--line);background:#fff}.bar{height:67px;max-width:1376px;margin:auto;padding:0 18px;gap:18px;white-space:nowrap}
+.brand{font-weight:700;font-size:16px;letter-spacing:-.3px;color:var(--ink);min-width:0}.brand .clip{max-width:240px}.logo{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:10px;background:linear-gradient(140deg,#64cffd,#415afa 87%);color:white;box-shadow:0 4px 12px #347bf53b}
+nav{height:100%;flex:1;justify-content:space-between;gap:12px}nav a{height:100%;position:relative;display:grid;place-items:center;color:#324969}nav .on{color:var(--blue);font-weight:600}nav .on:after{position:absolute;bottom:0;content:"";height:3px;left:0;right:0;background:#3958ff;border-radius:6px 6px 0 0}
+.find,#stamp{display:flex;align-items:center;gap:10px;background:#f5f8fe;border:1px solid var(--line);border-radius:10px;padding:7px 10px;color:var(--sub)}kbd{font:12px system-ui;border:1px solid #c7d6ef;padding:0 6px;border-radius:5px;background:white}#stamp{font-size:11px;background:#f8fafe;border-radius:7px}
+main{width:min(1260px,96%);margin:22px auto 44px}.box,.hero{border:1px solid var(--line);background:white;border-radius:16px;padding:20px;min-width:0}.box{box-shadow:0 2px 6px #14346304}.hero{position:relative;overflow:hidden;padding:16px 26px 18px;background:linear-gradient(115deg,#eff5ff 23%,#dee7ff 67%,#e6e6ff);border-radius:20px;border-color:#d7e4ff}
+.hero .art{height:100%;position:absolute;top:0;right:0;pointer-events:none}.hero>div{position:relative}.hero .row:first-of-type{gap:8px;margin-bottom:6px;max-width:calc(100% - 260px);flex-wrap:nowrap}.hero .pill{min-width:0}.hero h1{white-space:nowrap}.hero h1{margin-right:8px}
+.pill{font-size:12px;font-weight:550;white-space:nowrap;width:fit-content;max-width:330px;display:inline-flex;gap:5px;padding:1px 9px;border-radius:18px;border:1px solid color-mix(in srgb,var(--c) 20%,white);color:var(--c);background:var(--p)}.tile{justify-content:center;flex:none;width:40px;height:40px;border-radius:12px;color:var(--c);background:var(--p)}
+.blue{--c:#245cff;--p:#edf5ff}.violet{--c:#6158f7;--p:#eff0ff}.green{--c:#008e82;--p:#e4f8f5}.amber{--c:#bc5308;--p:#fff6eb}.purple{--c:#7c40f1;--p:#f5f0ff}.grey{--c:#526889;--p:#f2f6fa}.dot{display:inline-block;width:7px;height:7px;flex:none;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;justify-content:center;white-space:nowrap;gap:7px;padding:5px 12px;font-size:12px;font-weight:550;background:white;border-radius:10px;border:1px solid #c6d5eb;color:var(--ink)}.btn:hover,.btn.on{color:var(--blue);border-color:#7ca0ff;background:#f5f8ff;text-decoration:none}.btn.primary{color:white;border-color:transparent;background:linear-gradient(120deg,#265ff4,#4948ec);box-shadow:0 4px 10px #355cdb29}
+.feed{padding:14px 20px;grid-template-columns:1fr 1.1fr 1fr 1fr}.feed h3{font-size:12px;color:#3d5072;margin-bottom:4px}.feed a{font-weight:400}.feed>div{min-width:0}
+.source{display:flex;align-items:center;gap:12px;padding:12px 18px;text-align:left;color:var(--ink);min-height:84px}.source:hover,.source.active{border-color:#315dff;box-shadow:inset 0 0 0 1px #315dff;background:#f6f9ff;text-decoration:none}.source.active:disabled{color:var(--ink)}.source .num{color:var(--c);font-size:23px;font-weight:700}.right{text-align:right}.track{height:4px;border-radius:5px;background:#e5ebf5;overflow:hidden;margin-top:8px}.track i{display:block;height:100%;background:var(--c,#2e5bff);border-radius:inherit}
+.sync{margin:-4px 4px;font-size:12px;color:var(--sub)}.sync b{color:#2355ed;padding:2px 9px;background:#e4edff;border-radius:6px;font-size:11px}.sync .btn{border-radius:20px}
+.short{padding:12px 16px;background:linear-gradient(100deg,var(--p),white);border-color:#d1dfff;color:var(--c);border-radius:13px}.short:hover{border-color:#8da9ff;text-decoration:none}.short span{font-weight:650}.strip{padding:0 16px;border-radius:13px}.strip a{color:#264571;font-weight:600;padding:16px 9px;white-space:nowrap}.strip a:hover,.strip a.on{color:var(--blue)}.strip small{font-size:11px;margin-right:6px;letter-spacing:.5px}
+.stat{gap:12px;padding:13px 16px;display:flex;align-items:center;color:var(--sub);border-radius:14px}.stat strong{font-size:25px;color:var(--ink);margin-right:6px;line-height:1.35}.stat .green,.stat .amber{color:var(--c)}.stat:hover{border-color:#8da9ff;text-decoration:none}.trend{padding:21px 24px 16px}.plot{width:100%;height:142px;overflow:visible}.plot text{fill:var(--sub);font:11px "Segoe UI"}.title{margin-bottom:12px}.detail{color:var(--sub);font-size:12px;line-height:1.9}.entry{padding:11px 0;border-bottom:1px solid #e8eff9}.entry:last-child{border:none}.blank{padding:24px;text-align:center;color:var(--sub);background:#f6f9fe;border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:11px 13px;border-bottom:1px solid #e6ecf7;overflow-wrap:anywhere;max-width:440px}th{font-size:12px;color:var(--sub);background:#f5f8fd}tbody tr:hover{background:#f8fbff}td .pill{max-width:190px}code,pre{font:12px/1.8 Consolas,"Microsoft YaHei",monospace;background:#f3f6fc;border-radius:6px;padding:3px 6px;overflow-wrap:anywhere}pre{white-space:pre-wrap;padding:14px}
+.lanes{align-items:start;gap:12px}.lane{background:#edf2fa;padding:10px;border-radius:12px}.card{display:block;margin-top:10px;background:white;border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--ink);width:100%;text-align:left}.card:hover{border-color:#7495ff;text-decoration:none}.card strong{display:block;margin:6px 0}.frame{background:linear-gradient(135deg,#eff5ff,#e1eaff);display:grid;place-items:center;aspect-ratio:2;border-radius:12px;overflow:hidden;color:#395fdd}.frame img{width:100%;height:100%;object-fit:contain;min-height:0}.frame svg{width:54%;height:88%}.shelf{border-left:2px solid #d7e4ff;padding-left:17px}.shelf h3{position:relative}.shelf h3:before{content:'';position:absolute;left:-23px;top:6px;border-radius:50%;width:10px;height:10px;background:#3162ff}
+dialog{width:min(780px,84vw);max-height:80vh;background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 90px #11265538;padding:24px;color:inherit}dialog::backdrop{background:#16284950}dialog input{width:100%}#results{overflow:auto;max-height:49vh;margin-top:14px}.result{width:100%;text-align:left;display:block;padding:8px 10px;border-radius:6px;overflow-wrap:anywhere}.result:hover{background:#f3f7ff}footer{margin-top:6px;color:var(--sub);font-size:12px}
+@media(max-width:1350px){.bar{gap:12px}nav{gap:8px}.find span{display:none}.brand .clip{max-width:175px}.strip{padding:0 8px}.strip a{padding:14px 5px}.stat{padding:13px 12px;gap:9px}.stat strong{font-size:22px}.stat .tile{width:34px;height:34px}}
+@media print{header,.strip,.sync,.short,.btn{display:none}body{background:white}.box{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="bar"></div></header>
+<main class="stack"></main>
+<dialog id="modal" aria-labelledby="heading"><div class="between title"><h2 id="heading"></h2><button class="btn" id="close">关闭 · Esc</button></div><div id="content"></div></dialog>
+<template id="art">
+<svg class="art" viewBox="0 0 780 114" fill="none" aria-hidden="true">
+ <defs>
+  <linearGradient id="wave"><stop stop-color="#6588fc" stop-opacity="0"/><stop offset=".65" stop-color="#7594fc" stop-opacity=".17"/><stop offset="1" stop-color="#7794f8" stop-opacity=".09"/></linearGradient>
+  <linearGradient id="top" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b3caff"/></linearGradient>
+  <linearGradient id="edge" x2="1" y2=".2"><stop stop-color="#63ccff"/><stop offset="1" stop-color="#756bff"/></linearGradient>
+  <pattern id="grid" width="88" height="40" patternUnits="userSpaceOnUse"><path d="M0 0h88v40" stroke="white" opacity=".42"/></pattern>
+ </defs>
+ <path d="M0 99Q200 33 390 68T780 48V114H0Z" fill="url(#wave)"/>
+ <path d="M0 100Q230 83 332 92T780 75V114H0Z" fill="url(#wave)"/>
+ <path d="M32 101C282 114 414 69 780 71M183 113Q520 104 780 83" stroke="#809eff" opacity=".22"/>
+ <path d="M230 0h550v114H230z" fill="url(#grid)"/>
+ <g transform="translate(610 41)">
+  <path d="M-187 11h73l32 17H99l35-18h52M-131 69l64-31H71l52 30" stroke="#829ffc" stroke-dasharray="4 4"/>
+  <ellipse cy="42" rx="79" ry="22" fill="#708afc" opacity=".12"/>
+  <g stroke="#fff" stroke-linejoin="round">
+   <path d="M-63 29l63-29 63 29v8L0 67l-63-30Z" fill="url(#edge)"/>
+   <path d="M-63 29L0 0l63 29L0 59Z" fill="url(#top)"/>
+   <path d="M-63 12L0-17l63 29v8L0 50l-63-30Z" fill="url(#edge)"/>
+   <path d="M-63 12L0-17l63 29L0 42Z" fill="url(#top)"/>
+   <path d="M-63-5L0-34 63-5v8L0 33-63 3Z" fill="url(#edge)"/>
+   <path d="M-63-5L0-34 63-5 0 25Z" fill="url(#top)"/>
+   <path d="M-43-5L0-25 43-5 0 15Z" fill="url(#edge)"/>
+   <path d="M-10-10l-11 5 11 5M10-10l11 5-11 5M5-14L-5 4" stroke-width="3" stroke-linecap="round"/>
+   <g transform="translate(79 -19) skewY(10)"><rect width="50" height="39" rx="7" fill="url(#top)"/><path d="M10 10h29M11 29v-6m8 6V18m8 11V15m8 14v-9" stroke="#6e93fb" stroke-width="3" stroke-linecap="round"/></g>
+   <g transform="translate(-116 -2) skewY(-10)"><rect width="43" height="32" rx="6" fill="url(#top)"/><circle cx="11" cy="11" r="4" fill="#679dfa"/><path d="M19 11h15M9 21h23" stroke="#7294fa" stroke-width="3" stroke-linecap="round"/></g>
+   <circle cx="-145" cy="11" r="4" fill="#66bcff"/><circle cx="103" cy="58" r="4" fill="#9a91ff"/><circle cx="-70" cy="-21" r="6" fill="url(#top)"/>
+  </g>
+ </g>
+</svg>
+</template>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),D=JSON.parse($('#data').textContent),live=location.protocol==='http:',modal=$('#modal');
+const icons={
+ layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',flag:'M4 22V3m0 1c5-5 11 5 16 0v11c-6 5-11-5-16 0',
+ screen:'M2 4h20v14H2zM8 22h8m-4-4v4',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2',
+ file:'M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h5',code:'M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18',
+ risk:'M10 4Q12 1 14 4l8 14q1 3-2 3H4q-3 0-2-3zM12 9v5m0 3v.1',check:'M20 12v8H3V3h13M8 11l4 4L22 4',
+ shield:'M12 2L3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6',search:'M17 10a7.5 7.5 0 1 0-15 0 7.5 7.5 0 1 0 15 0M16 16l6 6',
+ book:'M12 5Q7 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 1v15',arrow:'M9 5l7 7-7 7',branch:'M6 3v13m12-8q0 7-12 8m3 3a3 3 0 1 0-6 0 3 3 0 0 0 6 0M21 5a3 3 0 1 0-6 0 3 3 0 0 0 6 0'
+};
+const icon=(id,size=17)=>`<svg aria-hidden="true" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[id]}"/></svg>`;
+const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=x=>x==null?'—':x.toLocaleString('zh-CN'),cut=x=>x?e(x.slice(0,7)):'暂无提交';
+const pill=(x,c='blue')=>`<span class="pill ${c}"><span class="clip" title="${e(x)}">${e(x)}</span></span>`;
+const empty=x=>`<div class="blank">${x}</div>`,done=v=>v.tasks.filter(t=>t.status==='DONE').length;
+const group=(items,key)=>{const m=new Map();for(const t of items){const k=key(t);if(!m.has(k))m.set(k,[]);m.get(k).push(t)}return [...m]};
+const nav={home:'项目总览',studio:'研发中心',board:'Wave 看板',progress:'Wave 进度',flow:'研发流程',deps:'任务依赖',map:'文件地图',links:'文件关系',ci:'持续集成',files:'文件清单'};
+const areas={features:'功能地图',quality:'质量验收',versions:'版本发布',impact:'代码影响',report:'日报周报',decisions:'CTO 决策',branches:'分支动态',design:'UI 设计中心',audit:'台账核对'};
+const labels={...nav,...areas,health:'数据自检中心',diff:'分支交付对比',timeline:'项目时间轴',sync:'同步与快照',spec:'产品说明'};
+const platforms={desktop:'桌面端',backend:'后端',mobile:'移动端','admin-web':'管理后台',web:'Web 端'};
+const sources={local:['当前研发','screen','blue'],develop:['已合并版本','layers','violet'],main:['正式版本','flag','green']};
+const statusNames={DONE:'已完成',BLOCKED:'已阻塞',IN_PROGRESS:'进行中',TODO:'待开始',READY:'已就绪',CANDIDATE:'候选',REVIEW:'待评审',PENDING:'待确认'};
+const badge=s=>pill(statusNames[s]||s||'未登记',s==='DONE'?'green':s==='BLOCKED'?'amber':s==='IN_PROGRESS'?'blue':'grey');
+let key='local',v=D.views.local,page='home',q='',filter='',state={},queued=false;
+const route=id=>id in areas||['health','diff','sync'].includes(id)?'#studio/'+id:'#'+id;
+const link=(id,text,cls='')=>`<a href="${route(id)}" class="${cls}">${text||labels[id]}</a>`;
+const btn=(id,ico,text)=>link(id,icon(ico)+e(text||labels[id]),'btn'+(id==='spec'?' primary':''));
+const panel=(title,body,aside='')=>`<section class="box"><div class="between title"><h2>${title}</h2>${aside}</div>${body}</section>`;
+const table=(headers,rows,msg='当前视角暂无记录')=>rows.length?`<table><thead><tr>${headers.map(h=>'<th>'+e(h)+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table>`:empty(msg);
+// Only files supported by the local viewer have a link. Snapshots stay read-only.
+const localFiles=new Set(D.views.local.files);
+const viewable=/\.(?:png|jpe?g|webp|gif|svg|woff2|mp4|html|css|js|py|tsx?|md|csv|txt|json|vue|ya?ml|go|rs|java|dart|kt|swift|sql)$/i;
+const isLocal=()=>key==='local',pathUrl=p=>isLocal()&&p&&localFiles.has(p)&&viewable.test(p)&&!p.split('/').some(s=>!s||s==='.'||s==='..'||/[\\:]/.test(s))?(live?'/file/':'../../')+p.split('/').map(encodeURIComponent).join('/'):'';
+function file(p,label){
+ const path=(p||'').split('#')[0],url=pathUrl(path);
+ return url?`<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(label||p)} ↗</a>`:e(p||'—')
+}
+const task=(t,full=false)=>`<button class="wrap" data-task="${e(t.id)}">${e(t.id)}${full?' · '+e(t.title):''}</button>`;
+const deps=t=>t.deps.split(/[,;、，\s]+/).filter(id=>!['','-','无','None'].includes(id));
+const taskRef=id=>{const t=v.tasks.find(x=>x.id===id);return t?task(t):e(id)||'—'};
+const track=(count,total)=>`<div class="track"><i style="width:${total?100*count/total:0}%"></i></div>`;
+const hints=()=>[...v.issues,...v.blocks,...v.tasks.filter(t=>t.status==='BLOCKED').map(t=>t.id+' · '+t.title+' 已阻塞')];
+const pending=()=>v.tasks.filter(t=>t.status==='DONE'&&(!t.evidence||!v.files.includes(t.evidence.split('#')[0])));
+const auditText=a=>a?.total?(a.ok?`${a.total} 项一致`:`${a.total-a.passed} 项差异`):'暂无资料';
+function header(){
+ document.title=D.name+' · 研发全景';
+ $('.bar').innerHTML=`<a class="brand" href="#home"><span class="logo">${icon('layers',23)}</span><span class="clip" title="${e(D.name)}">${e(D.name)} · 研发全景</span></a>
+ <nav>${Object.keys(nav).map(id=>link(id,null,id===(page in nav?page:'studio')?'on':'')).join('')}</nav>
+ <button class="find" aria-label="搜索">${icon('search')}<span>搜功能、文件、任务</span><kbd>/</kbd></button>
+ <span id="stamp">${sources[key][0]} · ${e(D.time.slice(5,16))}</span>`;
+}
+function hero(){
+ const phase=v.phase.startsWith('W0')?'W0 · 初始化核验':v.phase||'阶段待登记';
+ return `<section class="hero">${$('#art').innerHTML}
+ <div class="row"><h1>研发驾驶舱</h1>${pill(phase)}${pill([D.mode,...D.platforms.map(p=>platforms[p]||p)].join(' · '),'violet')}${pill(v.status==='AWAITING_BOOTSTRAP_VALIDATION'?'待确认基线':v.status||'状态待登记','green')}</div>
+ <div class="row">${btn('spec','book')}${btn('board','layers')}${btn('progress','flag')}${btn('timeline','clock')}${btn('deps','branch')}${btn('sync','shield')}</div></section>`;
+}
+function feed(){
+ const b=D.views.develop,last=b?.recent[0],pr=D.prs?D.prs.length+' 个待合并 PR':'PR 未接入';
+ return `<div class="box feed grid">
+ <div><h3>研发动态　${link('branches',D.branches.length+' 个本地分支 ›')}</h3>${link('branches',D.branches.filter(x=>x.checked).length+' 个已检出工作区 · '+pr+'　›','clip')}</div>
+ <div><h3>${e(D.base)} 最新提交</h3>${b?`<button class="clip" data-go="develop" data-next="timeline" title="${e(last?.title||b.head)}">${cut(b.head)}　${e(last?.title||'查看历史')} ↗</button>`:link('sync','暂无集成快照 · 查看来源')}</div>
+ <div><h3>${e(D.base)} 任务台账</h3>${b?`<button data-go="develop" data-next="board">${b.tasks.length?'已完成 '+done(b)+' / '+b.tasks.length:'暂无登记'}　查看看板 ›</button>`:link('progress','先查看当前进度 ›')}</div>
+ <div><h3>UI 预览　${link('design','全部 '+v.ui.length+' 项 ›')}</h3><div class="clip">${v.ui.length?v.ui.slice(0,3).map(r=>{const label=r.feature||platforms[r.platform]||r.id;return pathUrl(r.entry)?file(r.entry,label):link('design',e(label)+' ›')}).join('　'):link('design','查看设计流程 ›')}</div></div>
+ </div>`;
+}
+function sourceCards(){
+ return '<div class="grid three">'+Object.entries(sources).map(([id,[label,ico,color]])=>{
+  const x=D.views[id],branch=x?.branch||(id==='develop'?D.base:D.release);
+  return `<button data-source="${id}" aria-pressed="${key===id}" class="box source ${color} ${key===id?'active':''}" ${x?'':'disabled'}>
+  <span class="tile">${icon(ico,21)}</span><div class="grow"><h3 class="clip">${label} <small>${e(x?.tags[0]||'')}</small></h3>
+  <small class="clip" title="${e(branch)}">${e(branch)} · ${x?e(x.origin)+' · '+cut(x.head):'暂无快照'}</small>${track(x?done(x):0,x?.tasks.length)}</div>
+  <div class="right"><span class="num">${x?.tasks.length?done(x):'—'}</span><small> / ${x?.tasks.length??'—'}<br>已完成 / 登记</small></div></button>`;
+ }).join('')+'</div>'
+}
+function syncText(){
+ const offline=!live?'离线快照':state.error||state.remoteError||(!state.checked?'正在检查同步状态':`本地 ${D.localIntervalSeconds}s · ${D.fetchRemote?'远端 '+D.remoteIntervalSeconds+'s':'远端未开启'} · 最近检查 ${state.checked.slice(11,19)}`);
+ return `<span class="dot" style="color:${state.error||state.remoteError?'#db6731':state.checked?'#00b584':'#7890b4'}"></span>　${e(offline)}${queued?' · 有新数据，操作结束后更新':''}`;
+}
+function sync(){
+ return `<div class="between sync"><div class="row"><b>研发全景 2.0</b><span id="live" aria-live="polite">${syncText()}</span></div>
+ <div class="row">${link('audit','台账核对 · '+auditText(D.audit))}<span>｜</span>${link('sync','快照 '+e(D.time))}${link('sync','同步控制台','btn')}</div></div>`;
+}
+function diff(a,b){
+ if(!a||!b)return null;
+ const byId=v=>new Map(v.tasks.map(t=>[t.id,t])),l=byId(a),r=byId(b);
+ return [...new Set([...l.keys(),...r.keys()])].filter(id=>JSON.stringify(l.get(id))!==JSON.stringify(r.get(id))).map(id=>[id,l.get(id),r.get(id)])
+}
+function shortcuts(){
+ const count=(a,b)=>{const rows=diff(a,b);return rows?rows.length+' 项':'无快照'};
+ return `<div class="grid">
+ ${link('health',`<span class="row">${icon('shield')} 数据自检中心</span><small>${hints().length} 条提示 · ${pending().length} 项证据待核　${icon('arrow',14)}</small>`,'box short between blue')}
+ ${link('diff',`<span class="row">${icon('layers')} 分支交付对比</span><small>当前 ↔ ${e(D.base)} ${count(D.views.local,D.views.develop)}　${e(D.base)} ↔ ${e(D.release)} ${count(D.views.develop,D.views.main)}　${icon('arrow',14)}</small>`,'box short between violet')}
+ </div>`;
+}
+function strip(){return `<div class="box between strip">${Object.keys(areas).map((id,i)=>link(id,`<small>${String(5+i).padStart(2,'0')}</small>${areas[id]}`,(page===id||page==='home'&&i>5)?'on':'')).join('')}</div>`}
+function metrics(){
+ const today=v.days.at(-1),known=!!v.head;
+ return '<div class="grid five">'+[
+  ['layers','blue','今日提交',known?n(today.commits):'—','次','timeline'],
+  ['file','violet','修改文件',known?n(today.files):'—','份','timeline'],
+  ['code','green','新增代码',known?'+'+n(today.added):'—',known?'−'+n(today.deleted)+' 行':'行','impact'],
+  ['risk','amber','当前风险',n(hints().length),'条','health'],
+  ['check','purple','待核验任务',n(pending().length),'项','quality']
+ ].map(([ico,color,name,val,unit,id])=>link(id,`<span class="tile ${color}">${icon(ico,21)}</span><div>${name}<div><strong style="${ico==='code'?'color:#008780':ico==='risk'?'color:#bf5100':''}">${val}</strong><small>${unit}</small></div></div>`,'box stat')).join('')+'</div>'
+}
+function plot(field){
+ const days=v.days,bar=field==='commits',color=bar?'#527ef7':'#009a8b';
+ if(!v.head||!days.some(d=>d[field]!=null))return empty(bar?'完成首次 Git 提交后生成趋势':'有可读任务台账的日期才会进入曲线');
+ const step=Math.max(1,Math.ceil(Math.max(...days.map(d=>d[field]||0))/4)),x=i=>40+18*i,y=n=>120-n*26/step;
+ let lines='',marks='',axis='',segment=[];
+ function flush(){
+  if(!segment.length)return;
+  const points=segment.map(p=>p.join(',')).join(' ');
+  lines+=`<polygon points="${segment[0][0]},120 ${points} ${segment.at(-1)[0]},120" fill="url(#shade)"/><polyline points="${points}" fill="none" stroke="${color}" stroke-width="2.6"/>`;segment=[]
+ }
+ for(let j=0;j<5;j++)axis+=`<text x="23" y="${124-j*26}" text-anchor="end">${j*step}</text><path d="M30 ${120-j*26}h543" stroke="#dde7f6" stroke-dasharray="4 3"/>`;
+ days.forEach((d,i)=>{
+  const val=d[field],px=x(i),py=y(val),tip=`<title>${e(d.date)} · ${val} ${bar?'次提交':'项完成'}</title>`;
+  if([0,6,12,18,24,29].includes(i))axis+=`<text x="${px}" y="142" text-anchor="middle">${d.date.slice(5).replace('-','/')}</text>`;
+  if(val==null){flush();return}
+  if(bar)marks+=`<rect x="${px-5.5}" y="${py}" width="11" height="${120-py}" rx="3" fill="${i===29?'#2254e6':'#6993ff'}">${tip}</rect>`;
+  else {segment.push([px,py]);marks+=`<circle cx="${px}" cy="${py}" r="${val===days[i-1]?.done?1.4:3.2}" fill="${color}" stroke="white">${tip}</circle>`}
+ });
+ flush();
+ return `<svg class="plot" viewBox="0 0 582 148" role="img" aria-label="${bar?'提交数':'完成任务数'}">${bar?'':'<defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#91dcd5" stop-opacity=".6"/><stop offset="1" stop-color="#91dcd5" stop-opacity=".05"/></linearGradient></defs>'}${axis}${lines}${marks}</svg>`
+}
+function trends(){
+ return `<section class="box trend"><div class="between title"><div class="row"><h2>近 30 天研发趋势</h2><small>北京时间 · ${e(v.days[0].date)} 至 ${e(v.days.at(-1).date)}</small></div><button data-info="stats">统计口径 ›</button></div>
+ <div class="grid" style="gap:36px">${['commits','done'].map((k,i)=>`<div><div class="between"><b><span style="color:${i?'#00998b':'#507ef7'}">◼</span>　${i?'已完成任务':'代码提交'}</b><small>${i?'当前 '+done(v)+' 项':'累计 '+n(total('commits',30))+' 次'}</small></div>${plot(k)}</div>`).join('')}</div></section>`;
+}
+const total=(k,num)=>v.days.slice(-num).reduce((s,d)=>s+d[k],0);
+const list=rows=>rows.map(text=>`<div class="entry wrap">${text}</div>`).join('');
+const queue=()=>v.tasks.filter(t=>t.status!=='DONE');
+function home(){
+ const w0=v.phase.startsWith('W0')?panel('W0 · 首次核验',`<div class="grid three">
+ <div><h3>01　核对项目边界</h3>${file('FIRST-PROMPT.md','阅读首次提示词')}　${link('spec','检查需求和技术基线')}</div>
+ <div><h3>02　确定审核人和首批任务</h3>${file('AGENTS.md')}　${link('flow','检查当前阶段')}</div>
+ <div><h3>03　获批后建立基线</h3><span class="muted">首次提交后再建立 ${e(D.base)} 分支</span>　${link('health','查看提示')}</div></div>`):'';
+ return hero()+feed()+sourceCards()+sync()+shortcuts()+strip()+metrics()+w0+trends()+`<div class="grid">${panel('近期提交',recent(6),link('timeline','查看时间轴 ›'))}${panel('待交付任务',list(queue().slice(0,6).map(t=>`<div class="between">${task(t,true)}${badge(t.status)}</div>`))||empty('暂无在途任务'),link('board','进入看板 ›'))}</div>`;
+}
+function recent(limit){
+ return list(v.recent.slice(0,limit).map(r=>`<div class="between"><small>${e(r.date)}</small><code>${cut(r.head)}</code><span class="grow clip" title="${e(r.title)}">${e(r.title)}</span></div>`))||empty('该视角近 30 天暂无提交')
+}
+const match=(...xs)=>xs.join(' ').toLowerCase().includes(q.toLowerCase());
+const matches=t=>match(t.id,t.title,t.status,t.wave,t.owner,t.feature,t.deps,t.source);
+const selection=items=>[...new Set(items.filter(Boolean))].map(x=>`<option ${filter===x?'selected':''} value="${e(x)}">${e(x)}</option>`).join('');
+function searchBar(values=[]){
+ return `<div class="row"><input id="textFilter" type="search" placeholder="筛选本页记录" aria-label="筛选本页记录" value="${e(q)}">${values.length?`<select id="groupFilter" aria-label="分组"><option value="">全部分组</option>${selection(values)}</select>`:''}</div>`
+}
+function rows(tasks){
+ return table(['任务','标题','Wave','状态','负责人','验收资料'],tasks.map(t=>[task(t),e(t.title),e(t.wave),badge(t.status),e(t.owner)||'—',file(t.evidence)]),'暂无匹配任务')
+}
+function board(){
+ const selected=v.tasks.filter(t=>matches(t)&&(!filter||t.wave===filter));
+ const groups=[['待开始',['READY','TODO'],'grey'],['进行中',[],'blue'],['已阻塞',['BLOCKED'],'amber'],['已完成',['DONE'],'green']];
+ const lanes=groups.map(([label,states,color])=>{
+  const ts=selected.filter(t=>states.length?states.includes(t.status):!groups.some(g=>g[1].includes(t.status)));
+  return `<div class="lane"><div class="between"><h3>${label==='进行中'?'进行中及其他':label}</h3>${pill(ts.length,color)}</div>${ts.map(t=>`<button class="card wrap" data-task="${e(t.id)}"><div class="between"><small>${e(t.id)}</small>${badge(t.status)}</div><strong>${e(t.title)}</strong><small>${e(t.wave)}　${e(t.owner)}</small></button>`).join('')}</div>`
+ }).join('');
+ return panel(nav.board,v.tasks.length?`<div class="grid four lanes">${lanes}</div>`:empty('暂无登记任务。'+file('planning/ISSUE_CATALOG.csv','查看主台账')),searchBar([...v.tasks,...v.candidates].map(t=>t.wave)))+
+ (v.candidates.length?panel('候选任务 · 尚未进入主台账',rows(v.candidates.filter(t=>matches(t)&&(!filter||t.wave===filter)))):'')
+}
+function progress(feature=false){
+ const groups=group(v.tasks,t=>(feature?t.feature:t.wave)||'未分组');
+ return panel(feature?areas.features:nav.progress,groups.length?groups.map(([name,ts])=>{
+  const d=done({tasks:ts});
+  return `<details class="entry" ${q?'open':''}><summary style="cursor:pointer"><b>${e(name)}</b>　${d} / ${ts.length} 项完成　${pill(Math.round(100*d/ts.length)+'%',d===ts.length?'green':'blue')}${track(d,ts.length)}</summary>${rows(ts)}</details>`
+ }).join(''):empty('尚未登记任务分组'),link('board','进入看板 ›'))
+}
+function flow(){
+ const stages=[['当前阶段',v.phase],['当前状态',v.status],['下一阶段',v.next]];
+ return panel(nav.flow,`<div class="grid three">${stages.map(([name,value],i)=>`<div class="box wrap">${pill('0'+(i+1)+' · '+name,['blue','violet','green'][i])}<h3 style="margin-top:10px">${e(value)||'待登记'}</h3></div>`).join('')}</div>`,file('WORK_STATE.md'))+panel('协作入口',list(['FIRST-PROMPT.md','AGENTS.md','WORK_EXECUTION_PROTOCOL.md','planning/ISSUE_CATALOG.csv','planning/UI_ROUTES.csv'].filter(p=>v.files.includes(p)).map(p=>file(p))))+panel('平台与设计流程',designPlan())
+}
+function dependency(){
+ const found=v.tasks.filter(t=>matches(t)&&deps(t).length);
+ return panel(nav.deps,table(['任务','依赖关系','前置状态'],found.map(t=>[task(t,true),deps(t).map(taskRef).join(' · '),deps(t).map(id=>badge(v.tasks.find(x=>x.id===id)?.status||'外部待核对')).join(' ')]),'暂无已登记的依赖关系'),searchBar())
+}
+function files(){
+ const items=v.files.filter(p=>match(p)&&(!filter||dir(p)===filter)),degree=new Map();
+ for(const [a,b] of v.links)degree.set(b,(degree.get(b)||0)+1);
+ return panel(nav.files+' · '+n(items.length),table(['路径','被引用次数'],items.map(p=>[file(p),degree.get(p)||0])),searchBar(v.files.map(dir)))
+}
+const dir=p=>p.includes('/')?p.split('/')[0]:'根目录';
+function fileMap(){
+ const dirs=group(v.files,dir).sort((a,b)=>b[1].length-a[1].length);
+ return panel(nav.map,`<div class="grid three">${dirs.map(([name,items])=>`<button class="card wrap" data-dir="${e(name)}"><div class="between"><h3>${icon('layers')}　${e(name)}</h3>${pill(items.length+' 份')}</div>${track(items.length,v.files.length)}<small class="clip">${e(items[0])}</small></button>`).join('')}</div>`,link('files','全部文件 ›'))
+}
+function relations(){
+ const links=v.links.filter(([a,b])=>match(a,b));
+ return panel(nav.links+' · '+links.length,table(['来源','引用方向','目标文件'],links.map(([a,b])=>[file(a),'→',file(b)]),'暂无文件引用。支持 Markdown 相对链接、主台账和 UI 路线中的路径。'),searchBar())
+}
+function ci(){
+ return panel(nav.ci,table(['分支','提交','数据来源','CI'],Object.values(D.views).filter(Boolean).map(a=>[e(a.branch),cut(a.head),e(a.origin),pill(a.ci||'未接入',a.ci==='success'?'green':'grey')]))+
+ '<p class="note">CI 仅读取已启用的 GitHub 元数据。未接入或结果未知时，请在实际工作流中确认。</p>')+
+ panel('待合并 PR',table(['编号','分支','标题'],(D.prs||[]).map(p=>[e(p.number),e(p.branch),e(p.title)]),D.prs?'当前无待合并 PR':'暂无 PR 数据'))
+}
+function health(){
+ const notes=hints();
+ return panel('数据自检中心 · '+notes.length+' 条提示',list(notes.map(t=>pill('待核对','amber')+'　'+e(t)))||empty('当前检查范围内未发现异常'),link('audit','查看台账核对 ›'))+
+ panel('已完成但缺少本视角内可定位证据的任务',rows(pending()),link('quality','质量验收 ›'))
+}
+function compare(){
+ return [['local','develop'],['develop','main']].map(([l,r])=>{
+  const rows=diff(D.views[l],D.views[r]),names=[l,r].map(id=>id==='local'?'当前研发':id==='develop'?D.base:D.release);
+  return panel(e(names.join(' ↔ '))+(rows?' · '+rows.length+' 项差异':''),rows?table(['编号',...names,'差异字段'],rows.map(([id,a,b])=>[taskRef(id),a?badge(a.status):'无此任务',b?badge(b.status):'无此任务',a&&b?e(Object.keys(a).filter(k=>a[k]!==b[k]).join(' · ')):e(a?.title||b?.title)]),'两侧台账一致'):empty('缺少分支快照。'+link('sync','检查同步来源')))
+ }).join('')
+}
+function quality(){
+ return panel('验收证据 · '+v.evidence.length,table(['文件','内容线索','正文摘要 SHA-256'],v.evidence.filter(x=>match(x.path,x.kind)).map(x=>[file(x.path),e(x.kind),e(x.sha256.slice(0,12))||'未读取']),'暂无匹配的验收资料')+'<p class="note">类型来自文件名和正文关键词。验收结论以实际证据和人工审查为准。</p>',searchBar())+panel('待核验任务',rows(pending()))
+}
+function versions(){
+ return panel('当前视角可达标签',v.tags.length?v.tags.map(t=>pill(t,'green')).join(' '):empty('暂无标签'))+
+ panel('仓库正式发布',D.releases?.length?list(D.releases.map(t=>e(t))):empty(D.releases?'暂无正式发布':'未获取远端发布记录'))
+}
+function impact(){
+ return panel('近 30 天代码影响',table(['日期','提交次数','当日修改文件数','新增代码行','删除代码行'],v.days.filter(d=>d.commits).reverse().map(d=>[d.date,d.commits,n(d.files),'+'+n(d.added),'−'+n(d.deleted)])),'<button data-info="stats">统计口径 ›</button>')+
+ panel('已登记的设计实现路径',table(['功能','实现路径','任务'],v.ui.filter(u=>u.code).map(u=>[e(u.feature||u.id),file(u.code),taskRef(u.task)])))
+}
+function reportText(days){
+ const start=v.days.at(-days).date,commits=v.recent.filter(r=>r.date>=start),lines=[
+  '# '+D.name+' · '+(days===1?'日报':'周报'),'',v.branch+' · '+start+' 至 '+v.days.at(-1).date+'（北京时间）',
+  `共提交 ${total('commits',days)} 次，代码 +${total('added',days)} / -${total('deleted',days)} 行。`,
+  `当前已完成 ${done(v)} / ${v.tasks.length} 项，风险提示 ${hints().length} 条。`,'','## 区间提交',
+  ...commits.map(r=>'- '+r.date+' '+r.head.slice(0,7)+' '+r.title),'','## 当前待交付',
+  ...queue().map(t=>'- '+t.id+' '+t.title+' · '+t.status),'','## 待核对',...hints().map(s=>'- '+s)];
+ return lines.join('\n')
+}
+function report(){
+ const days=filter==='7'?7:1;
+ return panel('研发'+(days===7?'周报':'日报'),'<pre>'+e(reportText(days))+'</pre>',`<div class="row"><button data-span="1" class="btn ${days===1?'on':''}">今天</button><button data-span="7" class="btn ${days===7?'on':''}">近 7 天</button><button class="btn primary" data-export="${days}">下载文本</button></div>`)
+}
+function decisions(){
+ return panel('CTO 决策',table(['编号','议题','状态'],v.decisions.map(d=>[e(d.id),e(d.title),badge(d.status)])),file('planning/OPEN_DECISIONS.md'))+
+ panel('阻塞队列',list(v.blocks.map(e))||empty('未读取到阻塞记录'),file('planning/BLOCKED_QUEUE.md'))
+}
+function branches(){
+ const items=D.branches.filter(x=>match(x.branch,...x.tasks)&&(!filter||(filter==='已检出'?x.checked:x.dirty>0)));
+ return panel('本地分支动态 · '+items.length,table(['分支 / 提交','工作区','最新提交时间','最近改动','领先 '+D.base,'改动 / 共改','任务线索'],items.map(b=>[
+  `<b>${e(b.branch)}</b><br><small>${cut(b.head)}</small>`,b.current?pill('当前','green'):b.checked?pill('已检出'):pill('未检出','grey'),
+  e(b.commitTime)||'—',e(b.changedAt)||'—',n(b.ahead),n(b.dirty)+' / '+n(b.conflicts),b.tasks.map(taskRef).join(' ')||'—'
+ ]))+'<p class="note">仅显示本机 Git 工作树。共改表示多个工作树修改了同一路径，任务线索来自分支名或改动路径中的显式编号。两者均不会修改任务状态。</p>',searchBar(['已检出','有改动']))+ci()
+}
+function designPlan(){
+ const plans=Object.entries(D.design);
+ return plans.length?table(['平台','设计流程','选定步骤'],plans.map(([k,o])=>[e(platforms[k]||k),e(o.skill)||'按项目约定',o.steps.map(s=>pill(s)).join(' ')||'待规划'])):empty('当前项目没有指定界面设计流程')
+}
+function design(){
+ const items=v.ui.filter(u=>match(...Object.values(u))&&(!filter||filter===u.platform));
+ const fallback=`<svg viewBox="0 0 180 96" fill="none" aria-label="尚无可渲染的缩略图"><rect x="1" y="1" width="178" height="94" rx="9" fill="#fff" stroke="#aec5ef"/><path d="M1 17h178M43 17v78" stroke="#cdddf7"/><circle cx="11" cy="9" r="3" fill="#537cf6"/><path d="M10 28h24M10 38h16M10 48h20M10 58h14M56 70h106m-106 9h66" stroke="#d2dff5" stroke-width="4"/><rect x="55" y="27" width="110" height="32" rx="5" fill="#e7efff"/><path d="M60 50l22-12 17 5 16-8 20 7 22-10" stroke="#688cff" stroke-width="3"/></svg>`;
+ const cards=items.map(u=>{
+  const image=/\.(png|jpe?g|webp|gif|svg)$/i.test(u.entry)&&pathUrl(u.entry);
+  return `<article class="box stack wrap"><div class="between">${pill(platforms[u.platform]||u.platform||'未登记')}${badge(u.stage)}</div>
+  <div class="frame">${image?`<img src="${e(image)}" alt="${e(u.feature||u.id)} 预览">`:fallback}</div>
+  <h3>${e(u.feature||u.id)}</h3><small>${e(u.flow||'流程待选')}　${taskRef(u.task)}</small>
+  <div>${file(u.entry,'浏览设计稿')}　${file(u.code,'实现代码')}　${file(u.evidence,'验收证据')}</div>${image?'':'<small>示意占位 · 尚无可用的本地缩略图</small>'}</article>`
+ }).join('');
+ return panel('UI 设计中心 · '+items.length,cards?'<div class="grid three">'+cards+'</div>':empty('未登记匹配的 UI 路线'),searchBar(v.ui.map(u=>u.platform)))+
+ panel('按项目平台选择设计流程',designPlan(),file('planning/UI_ROUTES.csv'))
+}
+function audit(){
+ const a=D.audit.views[key],checks=Object.values(a.checks);
+ return panel('台账核对 · '+auditText(a),table(['核对范围','来源','全景','结果'],checks.map(k=>[e(k.label),e(k.source),e(k.view),k.ok?pill('一致','green'):pill('差异','amber')]),'当前视角没有可核对的资料')+
+ '<p class="note">按任务编号和字段内容核对原始台账与当前视角。数量显示非空项，指纹为摘要前 12 位。核对一致只说明展示与资料相符，验收结果请查看证据。</p>',pill(v.phase||v.origin))+
+ panel('各视角核对结果',table(['来源','分支','结果'],Object.entries(sources).map(([id,[label]])=>[label,e(D.views[id]?.branch)||'暂无快照',auditText(D.audit.views[id])])))
+}
+function syncDetails(){
+ return panel('同步与快照',table(['视角','分支','来源','提交'],Object.entries(sources).map(([id,[label]])=>{
+  const x=D.views[id];return [label,e(x?.branch||(id==='develop'?D.base:D.release)),e(x?.origin)||'暂无快照',cut(x?.head)]
+ }))+
+ `<p class="note">本地间隔 ${D.localIntervalSeconds} 秒　远端 ${D.fetchRemote?D.remoteIntervalSeconds+' 秒':'未启用'}　GitHub 元数据 ${D.githubMetadata?'已启用':'未启用'}　当前快照 ${e(D.time)}</p>
+ <p class="note">快照视角仅展示本次读取的分支资料，切回当前研发可打开工作区文件。远端同步失败时保留上次可用数据。</p>`)+
+ panel('Windows 本机控制台',`<p>在项目根目录用 PowerShell 执行。双击 scripts/启动研发全景控制台.bat 也可以打开本机页面。</p>
+ <pre>${['start','status','stop','install','uninstall'].map((a,i)=>'.\\scripts\\Manage-CanvasSync.ps1 -Action '+a+'    # '+['启动并打开页面','查询网址和自启','停止当前项目','注册当前用户登录自启并启动','取消登录自启'][i]).join('\n')}</pre>
+ <p class="note">首次初始化只生成离线快照。登录自启与局域网分享需要另行开启。局域网只分享五类状态计数。</p>`)
+}
+function spec(){
+ return panel('产品说明',list(v.files.filter(p=>/^docs\/0[012]-/.test(p)).map(p=>file(p)))||empty('暂无产品与架构资料'),file('README.md'))
+}
+function studio(){
+ return panel('研发中心',`<div class="grid three">${[
+ ['交付跟踪',['board','progress','features','deps','diff','branches','timeline']],
+ ['质量与发布',['health','quality','ci','audit','versions','impact','report']],
+ ['设计与协作',['design','decisions','spec','flow','map','links','files','sync']]
+ ].map(([name,ids])=>`<section class="box"><h3>${name}</h3>${list(ids.map(id=>link(id,labels[id]+'　›')))}</section>`).join('')}</div>`)
+}
+const renderers={home,studio,board,progress,flow,deps:dependency,map:fileMap,links:relations,ci,files,features:()=>progress(true),quality,versions,impact,report,decisions,branches,design,audit,health,diff:compare,timeline:()=>panel('项目时间轴 · 近 30 天',recent(v.recent.length))+trends(),sync:syncDetails,spec};
+function render(){
+ header();
+ $('main').dataset.page=page;
+ $('main').innerHTML=(page==='home'?home():`<div class="between"><div class="row">${link('home','项目总览')} › <h2>${labels[page]}</h2></div><small>${e(v.origin)} · ${e(v.branch)}　${e(v.phase)}</small></div>`+
+ sourceCards()+sync()+(page in areas||['diff','health','studio'].includes(page)?shortcuts()+strip():'')+
+ '<div class="stack" id="view">'+renderers[page]()+'</div>')+
+ `<footer class="between"><span>${e(D.name)} · 研发全景 2.0　${e(v.origin)} / ${e(v.branch)}</span>${link('sync','快照生成于 '+e(D.time))}</footer>`;
+}
+function repaint(){
+ const input=$('#textFilter'),focus=document.activeElement===input,offset=input?.selectionStart;
+ $('#view').innerHTML=renderers[page]();
+ if(focus){$('#textFilter').focus({preventScroll:true});$('#textFilter').setSelectionRange(offset,offset)}
+}
+const modalBody=(title,body)=>{
+ $('#heading').textContent=title;$('#content').innerHTML=body;if(!modal.open)modal.showModal()
+};
+function showTask(id){
+ const t=[...v.tasks,...v.candidates].find(t=>t.id===id);if(!t)return;
+ modalBody(t.id+' · '+t.title,table(['字段','登记内容'],[
+ ['状态',badge(t.status)],['负责人',e(t.owner)||'—'],['Wave',e(t.wave)||'—'],['功能',e(t.feature)||'—'],['前置任务',deps(t).map(taskRef).join(' · ')||'—'],
+ ['任务卡',file(t.card)],['来源',file(t.source)],['验收证据',file(t.evidence)]
+ ]))
+}
+function results(term){
+ const hit=x=>x.toLowerCase().includes(term.toLowerCase());
+ const items=[
+ ...[...v.tasks,...v.candidates].filter(t=>hit([t.id,t.title,t.feature,t.wave].join(' '))).slice(0,30).map(t=>task(t,true)),
+ ...Object.entries(labels).filter(([,title])=>hit(title)).map(([id,title])=>link(id,'前往 · '+title)),
+ ...v.ui.filter(u=>hit([u.id,u.feature,u.flow].join(' '))).slice(0,20).map(u=>link('design','设计 · '+e(u.feature||u.id))),
+ ...v.files.filter(hit).slice(0,40).map(p=>file(p))];
+ $('#results').innerHTML=items.map(x=>'<div class="result">'+x+'</div>').join('')||empty('暂无匹配结果')
+}
+function search(){
+ modalBody('搜索当前视角','<input id="query" type="search" placeholder="输入任务编号、功能名称或文件名"><div id="results"></div>');
+ results('');$('#query').focus()
+}
+const stats=()=>modalBody('统计口径',list([
+ '日期按北京时间计算，图表显示当前视角可达的近 30 天提交，含合并提交。',
+ '当日文件按路径去重。代码增减按支持的代码扩展名统计。文件和行数均排除合并提交。',
+ '已完成任务仅统计主台账中的 DONE，按当日最后一份可读台账统计，当前研发今天取工作区。没有可用快照时不补零。',
+ '风险提示汇集资料自检、阻塞队列及 BLOCKED 任务，可能涉及同一事项。待核验表示 DONE 任务缺少可定位的本地证据。'
+]));
+function navigate(id){
+ const hash=route(id);
+ if(location.hash===hash){render();window.scrollTo(0,0)}else location.hash=hash
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button,a');if(!b)return;
+ const a=b.dataset;
+ if(b.id==='close'||(modal.open&&b.tagName==='A'))modal.close();
+ if(b.matches('.find'))search();
+ if(a.info)stats();
+ if(a.task)showTask(a.task);
+ if((a.source||a.go)&&D.views[a.source||a.go]){
+  key=a.source||a.go;v=D.views[key];q=filter='';
+  if(a.next)navigate(a.next);else render()
+ }
+ if(a.dir){q='';filter=a.dir;page='files';history.pushState(null,'','#files');render();window.scrollTo(0,0)}
+ if(a.span){filter=a.span;repaint()}
+ if(a.export){
+  const url=URL.createObjectURL(new Blob(['\ufeff'+reportText(Number(a.export))],{type:'text/plain;charset=utf-8'}));
+  const anchor=document.createElement('a');anchor.download='研发'+(a.export==='7'?'周':'日')+'报-'+v.days.at(-1).date+'.txt';anchor.href=url;anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+ }
+});
+document.addEventListener('input',ev=>{
+ if(ev.target.id==='query')results(ev.target.value);
+ if(ev.target.id==='textFilter'){q=ev.target.value;repaint()}
+});
+document.addEventListener('change',ev=>{if(ev.target.id==='groupFilter'){filter=ev.target.value;repaint()}});
+document.addEventListener('keydown',ev=>{
+ if(ev.key==='/'&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey&&!modal.open&&!ev.target.matches('input,select,textarea')){ev.preventDefault();search()}
+});
+function resolvePage(){
+ const id=location.hash.slice(1).replace(/^studio\//,'');
+ return Object.hasOwn(renderers,id)?id:'home'
+}
+addEventListener('hashchange',()=>{page=resolvePage();q=filter='';render();window.scrollTo(0,0)});
+const storageKey='starter-cockpit:'+D.name+location.pathname;
+page=resolvePage();
+try{
+ const saved=JSON.parse(sessionStorage.getItem(storageKey));sessionStorage.removeItem(storageKey);
+ if(saved&&saved.page===page&&Object.hasOwn(sources,saved.key)&&D.views[saved.key]){
+  key=saved.key;v=D.views[key];filter=saved.filter;q=saved.q;requestAnimationFrame(()=>scrollTo(0,saved.y))
+ }
+}catch{}
+render();
+async function poll(){
+ try{
+  const response=await fetch('/revision.json',{cache:'no-store'});
+  if(!response.ok)throw Error();
+  state=await response.json();
+  queued=!!state.rev&&state.rev!==D.rev;
+  if(queued&&!modal.open&&!document.activeElement.matches('input,select,textarea')&&!document.hidden){
+   try{sessionStorage.setItem(storageKey,JSON.stringify({key,page,q,filter,y:scrollY}))}catch{}
+   location.reload();return
+  }
+ }catch{state={error:'同步连接中断 · 保留已有快照'}}
+ $('#live').innerHTML=syncText();
+ setTimeout(poll,4000)
+}
+if(live)poll()
+</script>
+</body>
+</html>

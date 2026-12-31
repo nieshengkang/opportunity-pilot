@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "deliver",
+  "type": "architecture",
+  "input": "F:\\study\\opportunity-pilot\\docs\\figures\\architecture.json",
+  "output": "F:\\study\\opportunity-pilot\\docs\\figures\\architecture.html",
+  "specification": {
+    "sha256": "124cb8e431985fcb13a852f6806226c0166783d9104ffc27cfc40f7107b081ff",
+    "bytes": 5994
+  },
+  "artifact": {
+    "sha256": "a5da86f3ec6a05e64edeb56359b3e4301dbe9fa12aedbf38f76ecd8cc5708c71",
+    "bytes": 718867
+  },
+  "validation": {
+    "checksPassed": 9,
+    "checkCount": 9,
+    "compositionProfile": "showcase",
+    "compositionStatus": "pass",
+    "errors": 0,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,2089 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>商机智航 · 技术方案与开发计划</title>
+<style>
+:root{--nav:#122d37;--ink:#152f39;--muted:#587079;--edge:#dce5e7;--accent:#006e64;--aside:266px;--pale:#edf6f3;--mono:'Cascadia Mono',Consolas,monospace;--sans:'Segoe UI','Microsoft Yahei UI','PingFang SC',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:white;font:16px/1.85 var(--sans)}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}button,select{font:inherit;color:inherit;cursor:pointer}button{background:none;border:0}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #edac4e;outline-offset:3px}
+aside{width:var(--aside);position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;background:var(--nav);color:white;z-index:20}
+.logo{display:flex;gap:14px;align-items:center;padding:29px 24px 22px;color:white}.logo:hover{text-decoration:none}.logo svg{width:37px;height:37px}.logo b{display:block;font-size:20px;line-height:1.3;letter-spacing:2px}.logo small{font-size:11px;color:#a7c1c6;letter-spacing:2.5px;display:block;margin-top:3px}
+nav{flex:1;overflow:auto;padding:8px 15px 28px;scrollbar-width:thin;scrollbar-color:#456269 transparent}
+.navmain,.navsub a{display:flex;align-items:center;gap:12px;padding:9px 13px;color:#eef9f6;font-size:15px;border-radius:6px}.navmain{font-weight:600}.navmain i{font:13px var(--mono);color:#86b5b9}.navsub a{font-size:13px;line-height:1.55;padding:6px 7px 6px 41px;color:#b8cfd3}.navsub{margin:4px 0 12px}.navgroup:has(.now) .navmain{background:#25464f}.navsub a.now,.navmain.now i{color:#78e3c9}.navsub a:hover,.navmain:hover{background:#244651;color:white;text-decoration:none}
+.tracker{padding:17px 23px 20px;border-top:1px solid #33505b;background:var(--nav);font-size:13px}.tracker p{margin:0;display:flex;justify-content:space-between}.tracker p b{font:600 14px var(--mono);color:#9be5d1}progress{width:100%;height:6px;border:0;appearance:none;vertical-align:middle}progress::-webkit-progress-bar{background:#36505a;border-radius:10px}progress::-webkit-progress-value{background:#72ddbc;border-radius:10px}progress::-moz-progress-bar{background:#72ddbc}.tracker button{color:#b9d6d6;padding:0;font-size:13px}.tracker small{display:block;font-size:12px;color:#afd1cb}
+main{margin-left:var(--aside)}header{position:sticky;top:0;display:flex;align-items:center;gap:12px;height:64px;padding:0 clamp(24px,4.2vw,85px);border-bottom:1px solid var(--edge);background:#fffffffa;z-index:5;color:var(--muted);font-size:14px}
+header div{margin-right:auto;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}header button,#close{border:1px solid var(--edge);padding:4px 12px;border-radius:6px;white-space:nowrap}#menu{display:none}header button:hover,.buttons a:not(.primary):hover{background:var(--pale)}
+.book{max-width:1130px;margin:auto;padding:46px clamp(25px,5vw,92px) 20vh}
+.kicker{font-size:13px;font-weight:650;letter-spacing:1.6px;color:var(--accent)}.kicker span{color:#abc4c0;padding:0 6px}
+h1,h2,h3{line-height:1.45;letter-spacing:.02em}h1{font-size:36px;letter-spacing:1px;margin:10px 0 28px}h2{margin:52px 0 19px;padding-top:22px;border-top:1px solid var(--edge);font-size:25px}h3{margin:33px 0 12px;font-size:19px}p,ul,ol{margin:13px 0}li{margin:6px 0}li::marker{color:var(--accent);font-weight:bold}h1,h2,[id],tr{scroll-margin-top:86px}strong{font-weight:650}p,li{overflow-wrap:anywhere}.doc+.doc{margin-top:88px}.doc>h1+h2{margin-top:12px}.doc>h2+p strong:first-child{color:var(--accent)}
+.intro h1{font-size:clamp(40px,3.65vw,60px);margin:8px 0 0;letter-spacing:.07em}.desc{font-size:23px;font-weight:550;color:#3b5661;letter-spacing:.05em}.intro p{color:var(--muted);max-width:750px;line-height:1.8}
+.buttons,.row1,.hours{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.buttons{margin:22px 0 32px}.buttons a,.tip button{border:1px solid #cbdad9;border-radius:7px;font-size:14px;font-weight:600;color:var(--ink);padding:7px 16px}.buttons a:hover{text-decoration:none}.buttons .primary{background:var(--accent);border-color:var(--accent);color:white}.buttons .primary:hover{background:#015c55}.primary span{margin-left:10px}
+.planner{background:#f1f7f5;padding:21px 26px 20px;border:1px solid #dbe9e5;border-radius:12px}.row1{justify-content:space-between}.row1 a,.hint{font-size:13px}.label{font-size:17px;font-weight:bold;margin-right:10px}.hint{color:#54746f}.goals{display:flex;padding:28px 0 21px;gap:6px}.goal{flex:var(--s);position:relative;border-top:3px solid #92c8ba;padding:13px 0 0;color:#164c48}.goal:hover{border-top-color:#047b6e;text-decoration:none}.goal i{display:block;width:11px;height:11px;background:var(--accent);border-radius:50%;position:absolute;top:-7px}.goal small{color:var(--accent);font:600 13px var(--mono)}.goal b{display:block;font-size:15px;font-weight:600}.hours{border-top:1px solid #d6e6de;padding-top:15px;font-size:14px}.hours select{background:white;border:1px solid #c4dad2;border-radius:5px;padding:4px 10px;margin:0 5px}.hours strong{font-size:18px;font-variant-numeric:tabular-nums;color:var(--accent)}
+.tablewrap{overflow:auto;margin:18px 0 23px;border:1px solid var(--edge);border-radius:9px}
+table{border-collapse:collapse;text-align:left;width:100%;font-size:14.5px;line-height:1.72}th,td{padding:11px 14px;vertical-align:top;border-bottom:1px solid #e4ebec;overflow-wrap:anywhere}th{color:#415c62;background:#eff4f5;white-space:nowrap;font-weight:600}tbody tr:last-child td{border:0}tr:nth-child(even){background:#fafcfc}td:first-child{color:#183e47;font-weight:600;min-width:100px}tr:hover{background:#f1f8f6}td p{margin:0}tr:target{background:#fff5d9}
+.tasks{min-width:680px}.tasks td:nth-child(1){width:96px;white-space:nowrap}.tasks td:nth-child(2){width:36%}.tasks td:nth-child(3){width:77px}.tasks td:nth-child(4){width:60px}.tasks label{cursor:pointer;font:600 14px var(--mono)}.tasks input{accent-color:var(--accent);vertical-align:-3px;width:17px;height:17px;margin:0 5px 0 0}.dep{font:14px var(--mono);display:block;margin:4px 0}.tasks tr:has(:checked){background:#eef7ee;color:#4b7367}.phasegrid td:first-child{min-width:55px}.phasegrid td:nth-child(2){white-space:nowrap;font:14px var(--mono);padding-top:16px}.phasegrid td:nth-child(3){width:24%}.api td:first-child{width:44%;font:14px/1.6 var(--mono)}code,pre{font-family:var(--mono);font-size:.92em}code{background:#edf3f4;padding:2px 4px;border-radius:4px}pre{background:#122e38;color:#e1f2ed;padding:19px 23px;border-radius:9px;line-height:1.65;overflow:auto}pre code{background:none;padding:0;font-size:14px}blockquote,.tip{background:var(--pale);border-left:3px solid #118579;color:#275959;padding:14px 18px;margin:18px 0}blockquote p{margin:0}.tip{font-size:14px}.tip button{font-size:13px;padding:3px 8px;margin-left:6px;background:white}
+dialog{width:min(700px,94vw);padding:0;border:1px solid var(--edge);border-radius:14px;box-shadow:0 24px 100px #08263339;position:fixed;top:10vh;margin:0 auto;color:var(--ink)}dialog::backdrop{background:#142b3b66}.query{display:flex;padding:14px;gap:12px;border-bottom:1px solid var(--edge)}.query input{font:inherit;width:100%;border:0;padding:3px 8px}#results{max-height:62vh;overflow:auto;padding:12px 19px;font-size:14px}#results a{display:block;padding:10px;border-bottom:1px solid var(--edge);color:var(--ink)}#results a:hover{background:var(--pale);text-decoration:none}#results small{color:var(--accent);display:block}
+@media(max-width:1060px){:root{--aside:236px}.book{padding:30px 29px 110px}.navsub a{padding-left:24px}td,th{padding:10px}.goal b{font-size:13px}}
+@media(max-width:850px){aside{transform:translateX(-100%);width:266px}body.open aside{transform:none;box-shadow:0 0 0 100vw #0005}main{margin-left:0}#menu{display:block}.book{padding:26px 18px 110px}header{padding:0 15px;height:55px;gap:7px}header button{font-size:13px;padding:4px 8px}.planner{padding:17px}.tablewrap table{min-width:620px}.intro p{font-size:15px}.buttons a{padding:7px 10px;font-size:13px}h2{font-size:22px}.desc{font-size:20px}}
+@media(max-width:565px){.goals{display:grid;grid-template-columns:1fr 1fr;gap:15px 18px}.goal{padding-top:7px}.goal b{display:inline;margin-left:7px}.hours .hint{display:block;width:100%}.label{font-size:15px}.hint{font-size:12px}.intro h1{font-size:39px}.buttons{gap:7px}.row1 a{display:none}}
+@media print{aside,header,dialog,.buttons,.tip,.hours,.row1 a{display:none!important}main{margin:0}.book{max-width:none;padding:0}body{font-size:10pt}table{font-size:8.5pt!important;min-width:0!important}td,th{padding:6px}tr,pre,h2,h3,.planner{break-inside:avoid}h2,h3{break-after:avoid}.tablewrap{overflow:visible}pre,pre code{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f2f2;color:#172e37;font-size:8pt}.doc+.doc{break-before:page;margin-top:0}.api td:first-child{font-size:8pt}.phasegrid td:nth-child(2){font-size:8pt}.task{width:11px!important;height:11px!important}}
+</style></head><body>
+<aside><a class="logo" href="#start"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none"><circle cx="20" cy="20" r="18" stroke="#79d7c4" stroke-width="1.4"/><path d="M30 9 23 31l-4-10-10-4z" fill="#9beddb"/><path d="m19 21 11-12" stroke="#173f40" stroke-width="1.4"/></svg><div><b>商机智航</b><small>项目复现手册</small></div></a>
+<nav><div class="navgroup"><a class="navmain" href="#start"><i>01</i>项目概览</a><div class="navsub"><a href="#start-1">先选一个可交付版本</a><a href="#start-2">复现口径</a></div></div><div class="navgroup"><a class="navmain" href="#design"><i>02</i>技术方案</a><div class="navsub"><a href="#design-1">业务范围与样例</a><a href="#design-2">运行架构与技术选型</a><a href="#design-3">业务数据与版本</a><a href="#design-4">五个 Agent 与十个业务入口</a><a href="#design-5">工作流、暂停和故障恢复</a><a href="#design-6">知识、检索和记忆</a><a href="#design-7">接口与调用约定</a></div></div><div class="navgroup"><a class="navmain" href="#roadmap"><i>03</i>开发计划</a><div class="navsub"><a href="#roadmap-1">如何安排 90 人日</a><a href="#week">第一周每天做什么</a><a href="#P0">P0 业务边界与环境预检</a><a href="#P1">P1 工程底座与租户隔离</a><a href="#P2">P2 本地销售闭环</a><a href="#P3">P3 工作流与可靠恢复</a><a href="#P4">P4 结构化 Agent 原型</a><a href="#P5">P5 可追溯的文档检索</a><a href="#P6">P6 产品本体与知识审批</a><a href="#P7">P7 飞书协作与多角色表单</a><a href="#P8">P8 长期记忆与隐私</a><a href="#P9">P9 正式文件与受限执行</a><a href="#P10">P10 配置、观测与评测</a><a href="#P11">P11 全链路验收与交接</a><a href="#roadmap-15">如果时间不足</a></div></div><div class="navgroup"><a class="navmain" href="#test"><i>04</i>验收与部署</a><div class="navsub"><a href="#test-1">首批可复现用例</a><a href="#test-2">测试与评测门槛</a><a href="#test-3">本地运行与服务分组</a><a href="#test-4">安全、许可与运维</a><a href="#test-5">交付判定与参考资料</a></div></div></nav>
+<div class="tracker"><p>任务进度 <b id="progressText">0 / 60</b></p><progress value="0" max="90" aria-label="已完成人日"></progress><p><button id="next">下个任务 →</button><button class="export">导出 CSV ↓</button></p><small id="warning"></small></div></aside>
+<main><header><button id="menu">目录</button><div id="crumb">项目概览</div><button id="find">搜索文档</button><button id="print">打印 / PDF</button></header><div class="book"><section class="intro" id="start">
+<div class="kicker">项目方案 <span>/</span> 01 &nbsp;·&nbsp; 独立复现</div>
+<h1>商机智航</h1><div class="desc">技术方案与分阶段开发计划</div>
+<p>从一笔三园区门禁订单开始，跑通需求确认、方案匹配、报价、多人审批与文件交付，再验证企业知识的更新和回退。</p>
+<div class="buttons"><a class="primary" href="#week">从第一周开始 <span>→</span></a><a href="docs/diagram/研发全景.html" target="_blank" rel="noopener">研发全景 ↗</a><a href="docs/figures/architecture.html" target="_blank" rel="noopener">交互架构图 ↗</a><a href="fixtures/park.json" target="_blank" rel="noopener">验收样例 ↗</a></div>
+<div class="planner">
+<div class="row1"><div><span class="label">开发里程碑</span> <span class="hint">12 个阶段 · 90 人日</span></div><a href="#roadmap">查看计划 →</a></div>
+<div class="goals"><a href="#P2" class="goal" style="--s:18"><i></i><small>D18</small><b>本地报价</b></a><a href="#P4" class="goal" style="--s:17"><i></i><small>D35</small><b>Agent 原型</b></a><a href="#P6" class="goal" style="--s:20"><i></i><small>D55</small><b>知识治理</b></a><a href="#P9" class="goal" style="--s:18"><i></i><small>D73</small><b>协作交付</b></a><a href="#P11" class="goal" style="--s:17"><i></i><small>D90</small><b>全链路验收</b></a></div>
+<div class="hours"><label>每周投入 <select id="hours"><option value="5">5 小时</option><option value="10">10 小时</option><option value="12">12 小时</option><option value="15">15 小时</option><option value="20">20 小时</option><option value="25">25 小时</option><option value="30" selected>30 小时</option><option value="35">35 小时</option><option value="40">40 小时</option></select></label><strong id="eta" aria-live="polite">约 22 周</strong><span class="hint">按剩余人日估算，含 20% 缓冲</span></div>
+</div>
+</section><article class="doc start"><h2 id="start-1">先选一个可交付版本</h2>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>版本</th>
+<th style="text-align: right;">累计人日</th>
+<th>可以现场演示的结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#P2">V0.1 本地闭环</a></td>
+<td style="text-align: right;">18</td>
+<td>手工录入三园区需求，确定性计价，审批后下载报价</td>
+</tr>
+<tr>
+<td><a href="#P4">V0.2 Agent 原型</a></td>
+<td style="text-align: right;">35</td>
+<td>口语提取、缺项追问、多人审批，停掉 Worker 后仍可继续</td>
+</tr>
+<tr>
+<td><a href="#P6">V0.3 企业知识版</a></td>
+<td style="text-align: right;">55</td>
+<td>文档可定位、产品依赖可推理，本体变更经过审批且可回退</td>
+</tr>
+<tr>
+<td><a href="#P9">V0.4 协作版</a></td>
+<td style="text-align: right;">73</td>
+<td>飞书多人反馈、分层记忆、受控文件交付</td>
+</tr>
+<tr>
+<td><a href="#P11">V1.0 联调版</a></td>
+<td style="text-align: right;">90</td>
+<td>两条业务线、十个入口、故障演练与评测报告，列出所有模拟与实接差异</td>
+</tr>
+</tbody>
+</table>
+</div><p>按一名熟悉 Python、SQL 与基本容器操作的开发者估算。每人日计 6 小时有效投入，每周 5 人日。基础排期 18 周，另留 18 人日联调和返工，建议预留 <strong>108 个工作日，约 22 周</strong>。若每周只投入 15 小时，含缓冲约 44 周。账号审批等待、从头学习基础技术和上线合规另计。</p>
+<h2 id="start-2">复现口径</h2>
+<p>依据用户提供的《商机智航 · 企业数据资产价值重塑》海报和上一轮讨论。目标是独立实现同类能力。海报列出的业务链、技术名和数量是参考事实。角色分工、入口定义、七项契约、技术版本、表结构、报价规则、验收阈值和工期均为本方案设计。W0 已建立本地工程、数据库迁移和运行探针。业务接口、模型与验收目标按开发计划逐项实现。</p>
+<p>先按一家公司试点，另建一个虚拟租户专测隔离。使用虚构的园区门禁产品和价格。大模型、飞书和外部服务在各自阶段实接。未取得必要账号或授权时可用替身推进开发，在验收记录中保留“未实接”状态。生产高可用、真实客户数据接入、正式合同签署、向外部收件人发送文件均需另行设计和授权。</p></article><article class="doc design"><div class="kicker">项目方案 <span>/</span> 02</div><h1 id="design">技术方案</h1>
+<h2 id="design-1">01　用一笔真实形态的订单界定范围</h2>
+<p><strong>业务主线</strong>　销售录入客户原话，系统梳理需求、匹配产品、给出有出处的方案和可复算的报价。技术和财务在各自职责范围内给意见。销售只能领取与已批准版本一致的交付包。</p>
+<p><strong>知识治理线</strong>　产品经理提出关系或规则变更。系统校验结构、推演影响并列出受影响方案。知识管理员审批后发布新版本，历史报价仍能还原当时的依据。</p>
+<h3>需求访谈与建模</h3>
+<p>按 FDE 的工作方式，先跟一次销售、售前和财务的真实操作，收集脱敏后的询价单、价目表、被驳回的报价和一次知识变更。没有真实客户时，用<a href="fixtures/park.json" target="_blank" rel="noopener">园区合成样例</a>扮演各角色，每条未确认规则标记为假设。用业务方能核对的例子记录“谁能在什么条件下执行什么操作，产生什么凭证”。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>访谈对象</th>
+<th>需要确认的具体问题</th>
+<th>输出与验收人</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>销售</td>
+<td>哪些字段缺失必须追问，预算含税吗，什么叫已交付</td>
+<td>销售负责人确认字段字典和完成条件</td>
+</tr>
+<tr>
+<td>售前</td>
+<td>一台控制器接几个读头，平台能否复用，哪些材料可给客户</td>
+<td>售前确认产品依赖、容量表、引用白名单</td>
+</tr>
+<tr>
+<td>财务</td>
+<td>折扣边界、舍入位置、价格有效期、是否允许超预算</td>
+<td>财务用样例签认逐行金额和审批矩阵</td>
+</tr>
+<tr>
+<td>知识管理员</td>
+<td>谁能改关系，撤销后如何解释历史结论</td>
+<td>管理员签认变更清单、影响报告和回退样例</td>
+</tr>
+</tbody>
+</table>
+</div><h3>样例 OP-001</h3>
+<blockquote>
+<p>三个园区共装 240 个读头，各园区 80 个，预算 36 万元含税。全新部署，需要统一平台和安装服务，申请打九二折。</p>
+</blockquote>
+<p>演示假设为每台控制器最多接 20 个读头，按园区分别向上取整，共 12 台。整单使用人民币，统一模拟税率 13%，折扣 8%。实际业务必须由财务确定税目和舍入政策。模型不得从原话推断未提供的容量、价格或税率。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>SKU</th>
+<th style="text-align: right;">数量与未税单价</th>
+<th style="text-align: right;">原价</th>
+<th style="text-align: right;">折后未税</th>
+<th style="text-align: right;">税额</th>
+<th style="text-align: right;">含税</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>READER 读头</td>
+<td style="text-align: right;">240 × 800</td>
+<td style="text-align: right;">192,000</td>
+<td style="text-align: right;">176,640</td>
+<td style="text-align: right;">22,963.20</td>
+<td style="text-align: right;">199,603.20</td>
+</tr>
+<tr>
+<td>CTRL 控制器</td>
+<td style="text-align: right;">12 × 4,600</td>
+<td style="text-align: right;">55,200</td>
+<td style="text-align: right;">50,784</td>
+<td style="text-align: right;">6,601.92</td>
+<td style="text-align: right;">57,385.92</td>
+</tr>
+<tr>
+<td>PLATFORM 平台</td>
+<td style="text-align: right;">1 × 68,000</td>
+<td style="text-align: right;">68,000</td>
+<td style="text-align: right;">62,560</td>
+<td style="text-align: right;">8,132.80</td>
+<td style="text-align: right;">70,692.80</td>
+</tr>
+<tr>
+<td>INSTALL 安装</td>
+<td style="text-align: right;">1 × 24,800</td>
+<td style="text-align: right;">24,800</td>
+<td style="text-align: right;">22,816</td>
+<td style="text-align: right;">2,966.08</td>
+<td style="text-align: right;">25,782.08</td>
+</tr>
+<tr>
+<td><strong>全单</strong></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"><strong>340,000</strong></td>
+<td style="text-align: right;"><strong>312,800</strong></td>
+<td style="text-align: right;"><strong>40,664</strong></td>
+<td style="text-align: right;"><strong>353,464</strong></td>
+</tr>
+</tbody>
+</table>
+</div><ul>
+<li>数量或分园区分布缺失时，只保存需求草稿并列出待确认问题。不可假定三个园区均分。20、21 个读头的边界分别要 1、2 台控制器。</li>
+<li>折扣范围为 0 至 10%，技术必须审，超过 5% 再由财务审。不能自审，两个岗位由不同账号承担。无人可审时阻断并提示管理员。</li>
+<li>报价超过预算时禁止送审。按 5% 折扣计算为 364,990 元，超出 4,990 元，系统提示调整范围或申请新预算，不自行加大折扣。10% 时为 345,780 元，按双人审批。</li>
+<li>生成交付包时同时冻结方案、报价、客户可见的引用清单和文件清单。内部审批意见、用户记忆和成本数据只对授权人员可见。V1 的交付完成指已生成且授权可取，客户签收另建事件。</li>
+</ul>
+<h2 id="design-2">02　运行架构与技术选型</h2>
+<p><a href="docs/figures/architecture.html" target="_blank" rel="noopener">打开交互架构图</a>　图中按业务职责拆分。审批和本体变更也经过公共鉴权与应用服务。箭头描述主要调用或数据方向，后台任务、审计和观测由各模块复用。</p>
+<p><strong>采用模块化单体，启动 API 和 Worker 两个进程。</strong> 二者共用 Python 包、领域对象、迁移和配置。API 处理权限、短事务与查询，Worker 处理图执行、模型调用、索引、发卡、交付和重试。审批等待不长期占用 HTTP 连接、数据库事务或 Worker。先用 PostgreSQL 任务表，积压指标证明有必要时再引入消息中间件。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>责任</th>
+<th>首选实现</th>
+<th>选择依据与替换边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>开发环境</td>
+<td>Python 3.12、uv、Ruff、mypy、pytest</td>
+<td>独立虚拟环境，兼容性验证后提交 uv.lock，避免与学习仓库共用环境</td>
+</tr>
+<tr>
+<td>HTTP 与工作台</td>
+<td>FastAPI、Pydantic v2、Jinja2、少量原生 JS、SSE</td>
+<td>P2 本地同步执行，P3 增加队列、轮询与事件流，飞书复用相同用例</td>
+</tr>
+<tr>
+<td>事务与迁移</td>
+<td>PostgreSQL 16、SQLAlchemy 2、Alembic、psycopg 3</td>
+<td>业务表、任务表、文档索引同库分 schema，检查点独立 schema 和连接池</td>
+</tr>
+<tr>
+<td>编排与持久化</td>
+<td>LangGraph 1.x、langgraph-checkpoint-postgres</td>
+<td>验证 interrupt、Command、Send、持久化及升级回放，异步路径配 AsyncPostgresSaver</td>
+</tr>
+<tr>
+<td>推理调用</td>
+<td>LiteLLM Proxy、结构化输出、Pydantic 二次校验</td>
+<td>配置 chat、embedding、rerank 别名，先提供本地 FakeModel；重排接口单独适配</td>
+</tr>
+<tr>
+<td>检索与图谱</td>
+<td>pgvector、中文分词、全文索引、RDFLib、owlrl、pySHACL、GraphDB</td>
+<td>先做本地回归，再用相同查询验证 GraphDB 的 OWL 2 RL 支持范围</td>
+</tr>
+<tr>
+<td>人工介入</td>
+<td>本地待办、飞书开放平台应用、官方 SDK</td>
+<td>两种渠道提交同一条决定命令，身份和审批轮次由服务端核验</td>
+</tr>
+<tr>
+<td>成果</td>
+<td>Jinja2 渲染 HTML、PDF 渲染器、S3 兼容接口、OpenSandbox</td>
+<td>固定模板可在本地运行。用受限沙箱执行已登记的渲染任务，按授权查看或下载</td>
+</tr>
+<tr>
+<td>治理</td>
+<td>Nacos、标准结构化日志、Langfuse、Docker Compose</td>
+<td>本地配置先行，后接配置中心、追踪、数据集回归与分组部署</td>
+</tr>
+</tbody>
+</table>
+</div><h3>建议的代码目录</h3>
+<pre><code class="language-text">opportunity-pilot/
+  pyproject.toml   uv.lock   compose.yaml   .env.example
+  src/pilot/
+    api/               HTTP、JWT 依赖、飞书回调、SSE
+    web/               商机列表、需求编辑、报价差异、待审批、知识发布页
+    domain/            纯 Python 的定价、审批策略、状态迁移、值对象
+    application/       用例、事务边界、权限、端口协议
+    workflows/         sales_graph、release_graph、状态、恢复与迁移
+    agents/            五种角色、提示词版本、工具白名单、输出模型
+    knowledge/         解析切片、检索、图查询模板、发布清单
+    memory/            消息、提取、合并、撤销、上下文预算
+    adapters/          数据库、模型、飞书、对象存储、沙箱、观测
+    worker/            任务租约、发件箱、对账、重试与死信
+  migrations/  ontology/  templates/  fixtures/  evals/  deploy/
+  tests/{unit,contract,integration,e2e,evals}/
+  docs/                方案、接口、决策记录、运行手册、演示脚本
+</code></pre>
+<p>领域层只依赖标准库和值对象。应用层依赖 <code>PricingPolicy</code>、<code>ModelPort</code>、<code>KnowledgePort</code>、<code>ReviewChannel</code>、<code>ArtifactStore</code> 等协议。FastAPI 路由与图节点调用同一用例，禁止分别实现权限和金额算法。所有外部适配器必须能替换为离线实现，并跑同一套契约用例。</p>
+<h3>页面与交互</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>页面</th>
+<th>用户操作</th>
+<th>关键反馈</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>商机列表与详情</td>
+<td>新建线索，按负责人、状态和日期过滤</td>
+<td>显示当前版本、下一步和最近失败原因</td>
+</tr>
+<tr>
+<td>需求与方案</td>
+<td>原话与提取字段对照，逐条补充，点击引用</td>
+<td>缺项、高亮证据、知识版本、无法确定的依赖</td>
+</tr>
+<tr>
+<td>报价与差异</td>
+<td>调整数量或折扣，对比前后单价、税额、总价</td>
+<td>超预算差额、审批人、新版重审原因</td>
+</tr>
+<tr>
+<td>待办与交付</td>
+<td>按角色填表、退回、下载，查看时间线</td>
+<td>过期表单只读、等待对象、失败后安全重试</td>
+</tr>
+<tr>
+<td>知识发布</td>
+<td>查看关系增删、受影响商机、校验和回归结果</td>
+<td>当前生效版本、变更审批人、一键回退条件</td>
+</tr>
+</tbody>
+</table>
+</div><h2 id="design-3">03　业务数据与版本</h2>
+<h3>数据归属</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>存储</th>
+<th>保存的内容</th>
+<th>冲突时怎么处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PostgreSQL 业务表</td>
+<td>客户授权、确认需求、已核价清单、审批决定、发布指针</td>
+<td>当前交易事实的唯一依据。模型和记忆只能提出变更建议</td>
+</tr>
+<tr>
+<td>图谱</td>
+<td>可共享的产品语义、依赖、能力和场景</td>
+<td>只认已发布快照，无法判定时返回未知。客户隐私和成交价不入共享图</td>
+</tr>
+<tr>
+<td>文档索引</td>
+<td>授权文本、表格、出处和嵌入向量</td>
+<td>从版本化原件重建。与图谱或已确认要求冲突时生成待核实项</td>
+</tr>
+<tr>
+<td>记忆</td>
+<td>带来源的用户偏好与商机摘要</td>
+<td>可过期、可撤销，不能决定折扣、权限或审批</td>
+</tr>
+<tr>
+<td>LangGraph 检查点</td>
+<td>运行中的进度、引用 ID、等待点</td>
+<td>重启和恢复使用，不能代替审批账或审计日志</td>
+</tr>
+<tr>
+<td>文件存储</td>
+<td>原件、渲染包、清单与摘要</td>
+<td>PostgreSQL 决定访问权限与正式版本，存储路径不直接对外暴露</td>
+</tr>
+</tbody>
+</table>
+</div><h3>核心表及约束</h3>
+<p>所有业务表至少带 <code>id / tenant_id / created_at</code>，时间使用 UTC。租户相关外键一并约束 tenant_id。可变聚合带 <code>row_version</code>，更新校验旧版本。敏感查询走统一的作用域过滤，可加 PostgreSQL RLS 作第二层防线。金额用 <code>numeric(18,2)</code>，比率用 <code>numeric(9,6)</code>，API 用十进制字符串。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>表或聚合</th>
+<th>关键字段</th>
+<th>约束和索引</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>users / memberships / channel_identities</td>
+<td>user_id、role、tenant_key、app_id、open_id</td>
+<td>外部身份按平台、应用与企业绑定，停用即时失效</td>
+</tr>
+<tr>
+<td>accounts / opportunities</td>
+<td>owner_id、account_id、budget、currency、status、current_revision</td>
+<td>索引 (tenant_id, owner_id, status, updated_at)，预算含税口径必填</td>
+</tr>
+<tr>
+<td>requirements / proposals</td>
+<td>opportunity_id、rev、fields、missing、source_refs、confirmed_by</td>
+<td>版本只追加；提取和人工确认分字段保存</td>
+</tr>
+<tr>
+<td>products / price_books / price_items</td>
+<td>sku、version、unit_price、effective_from/to、tax_rate</td>
+<td>价表版本与 SKU 唯一。相同生效区间冲突时停止定价</td>
+</tr>
+<tr>
+<td>quotes / quote_lines</td>
+<td>rev、requirement_rev、proposal_rev、price_version、release_id、amounts、content_hash、valid_until</td>
+<td>商机与版本唯一，提交后快照不可改；仅迁移审批状态</td>
+</tr>
+<tr>
+<td>workflow_runs / run_events</td>
+<td>graph_version、thread_id、checkpoint_ref、interrupt_id、status、seq</td>
+<td>thread_id 唯一，(run_id,seq) 唯一，按序恢复 SSE</td>
+</tr>
+<tr>
+<td>review_rounds / review_tasks / decisions</td>
+<td>subject_type、subject_id、subject_rev、round_no、assignee、digest、deadline、verdict</td>
+<td>轮次保存 outcome、resolved_at，每对象版本每轮唯一，每轮每岗位一项任务，每任务一条最终决定</td>
+</tr>
+<tr>
+<td>inbox / outbox / jobs</td>
+<td>event_key、kind、payload_ref、attempt、lease_until、available_at</td>
+<td>对作用域内事件键去重，待处理时间建部分索引，超限转死信</td>
+</tr>
+<tr>
+<td>documents / doc_versions / chunks</td>
+<td>acl、checksum、section、page、parent_id、embedding、tsvector</td>
+<td>原件版本和切片路径唯一，GIN 全文索引，向量按模型与维度隔离</td>
+</tr>
+<tr>
+<td>knowledge_releases / change_requests</td>
+<td>ontology_ref、index_ref、schema_rev、base_release、validation_ref、status</td>
+<td>发布时校验基线未变；每个知识空间一个当前指针</td>
+</tr>
+<tr>
+<td>message_store / memory_items / memory_sources</td>
+<td>owner、namespace、source_id、confidence、expires_at、revoked_at</td>
+<td>按租户和用户过滤，保留衍生关系，支持级联失效</td>
+</tr>
+<tr>
+<td>artifacts / audit_events</td>
+<td>quote_rev、kind、object_key、digest、actor、trace_id</td>
+<td>(tenant_id,quote_id,rev,kind,format) 唯一，方案和报价可分别出 PDF；审计追加写，敏感字段脱敏</td>
+</tr>
+</tbody>
+</table>
+</div><p>实施时先建用户、商机、报价和审计，其他表按阶段迁移。LangGraph 自带检查点表由匹配版本的 saver 在部署迁移步骤初始化，业务代码不直接改这些表。迁移前保留上个版本样本，验证旧任务可读，无法兼容时保留旧 Worker 处理到结束。</p>
+<h3>定价和审批快照</h3>
+<pre><code class="language-python">from decimal import Decimal as D, ROUND_HALF_UP
+
+def money(x: D) -&gt; D:
+    return x.quantize(D("0.01"), rounding=ROUND_HALF_UP)
+
+def price_line(qty: int, unit: D, discount: D, tax_rate: D):
+    if type(qty) is not int or qty &lt;= 0 or unit &lt; 0:
+        raise ValueError("数量或单价非法")
+    if not (D("0") &lt;= discount &lt;= D("0.10") and D("0") &lt;= tax_rate &lt;= D("1")):
+        raise ValueError("折扣或税率越界")
+    net = money(unit * qty * (D("1") - discount))
+    tax = money(net * tax_rate)
+    return net, tax, net + tax
+</code></pre>
+<p>输入层只接受有限十进制数，数量需满足产品单位和库存约束。逐行舍入后求和，价格、税率和有效期只从冻结价表取。审批快照覆盖需求与方案版本、分行金额、折扣、税费、币种、预算、知识发布号、审批策略版本、交付模板版本。以规范化序列化后的摘要绑定每项决定。审批后修改任一项都要新建版本，旧文件保留审计只读权限，禁止当作当前版本发送。</p>
+<h2 id="design-4">04　五个 Agent 与十个业务入口</h2>
+<p>这里把“入口”定义为用户可单独发起的业务动作。同一动作可经工作台、HTTP 或飞书发起，渠道和基础查询接口不重复计数。先实现十个用例的路由和显式权限，再按需调用角色。一次流程可只调用一个 Agent。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>编号及动作</th>
+<th>调用方</th>
+<th>执行者与输出</th>
+<th>硬性边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E01 录入线索</td>
+<td>销售</td>
+<td>A1 商机助手 → LeadDraft</td>
+<td>仅建议合并重复客户，不自动覆盖</td>
+</tr>
+<tr>
+<td>E02 提取需求</td>
+<td>销售</td>
+<td>A2 需求分析 → RequirementDraft</td>
+<td>每项附原文位置，缺失用 null</td>
+</tr>
+<tr>
+<td>E03 澄清并确认</td>
+<td>销售、售前</td>
+<td>A2 生成 QuestionList，人工确认新需求版本</td>
+<td>关键字段缺失时禁止进入报价</td>
+</tr>
+<tr>
+<td>E04 匹配产品</td>
+<td>售前</td>
+<td>A3 方案设计 → ProductMatch</td>
+<td>SKU 必须存在，依赖、冲突和容量再由程序核对</td>
+</tr>
+<tr>
+<td>E05 起草方案</td>
+<td>售前</td>
+<td>A3 → ProposalDraft</td>
+<td>引用必须来自当次授权证据集合</td>
+</tr>
+<tr>
+<td>E06 编制报价</td>
+<td>销售</td>
+<td>A4 报价助手 → LineSuggestion，定价服务返回 QuoteSnapshot</td>
+<td>只建议 SKU 和数量，价格、折扣审批规则归服务端</td>
+</tr>
+<tr>
+<td>E07 修订与比较</td>
+<td>销售、财务</td>
+<td>版本服务计算差异，A4 → DiffExplanation</td>
+<td>引用旧版与新版，金额变更须重审</td>
+</tr>
+<tr>
+<td>E08 送审与反馈</td>
+<td>提交人、受派审批人</td>
+<td>审批用例 → ReviewRound / Decision</td>
+<td>决定必须由有权限的人提交，禁止模型代签</td>
+</tr>
+<tr>
+<td>E09 生成交付包</td>
+<td>销售</td>
+<td>渲染与存储服务 → ArtifactManifest</td>
+<td>当前版本全审通过且有效，下载再次鉴权</td>
+</tr>
+<tr>
+<td>E10 申请本体变更</td>
+<td>产品经理、知识管理员</td>
+<td>A5 知识治理 → ChangeProposal，复用审批引擎</td>
+<td>模型只提交差异建议，人工批准后发布服务切换版本</td>
+</tr>
+</tbody>
+</table>
+</div><h3>工具、输入和输出</h3>
+<p>A1 只读受权客户摘要。A2 只读该商机原话和字段字典。A3 可查产品依赖和文档段落。A4 可调只读试算和版本比较。A5 可预览三元组差异、影响范围及校验报告。每个工具都接收应用注入的身份上下文，模型提供的参数只包含业务选择，禁止直接接受 SQL、SPARQL、文件路径或权限声明。</p>
+<pre><code class="language-json">{
+  "schema_version": "1",
+  "role": "A2",
+  "result": {
+    "site_readers": [80, 80, 80],
+    "budget_gross": "360000.00",
+    "discount_requested": "0.08",
+    "existing_platform": false
+  },
+  "missing": [],
+  "evidence": [
+    {"id": "m-001", "field": "site_readers", "span": "各园区 80 个"},
+    {"id": "m-001", "field": "budget_gross", "span": "预算 36 万元含税"},
+    {"id": "m-001", "field": "discount_requested", "span": "申请打九二折"},
+    {"id": "m-001", "field": "existing_platform", "span": "全新部署"}
+  ],
+  "needs_human": true
+}
+</code></pre>
+<p>样例中的 technical 兼任售前，pm_1 申请变更，curator_1 审批。导入时把明确均分的 <code>readers_per_site</code> 按园区数展开成 <code>site_readers</code> 数组。未明确分布时该数组为 null。若同时给了总数则校验合计一致。79、80、81 三个园区分别需要 4、4、5 台，共 13 台。<code>budget_incl_tax</code> 与确认的 <code>discount_rate</code> 分别对应草稿中预算与折扣申请字段。</p>
+<p>输出模型拒绝额外字段。校验来源、数值边界和当前实体归属后才写成草稿。无证据字段为空，矛盾内容保留双方来源交人处理。模型结构错误仅带校验错误修复一次，仍失败则转手工。单节点最多 2 次模型请求、每次最多 3 个只读工具调用，单次超时起点 30 秒。整次运行另设 token 和金额预算，网关与业务层仅一处负责重试。超预算保留进度并提示人工接管。</p>
+<h2 id="design-5">05　工作流、暂停和故障恢复</h2>
+<h3>状态如何推进</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>对象</th>
+<th>正常路径</th>
+<th>分支与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>商机</td>
+<td>NEW → DISCOVERY → READY → QUOTED → WON</td>
+<td>可标记 LOST。文件生成不等于成交，WON 需销售另行确认</td>
+</tr>
+<tr>
+<td>报价</td>
+<td>DRAFT → IN_REVIEW → APPROVED → DELIVERED</td>
+<td>REJECTED、EXPIRED、SUPERSEDED、CANCELLED 都禁止新交付。返工新建草稿版本</td>
+</tr>
+<tr>
+<td>运行</td>
+<td>QUEUED → RUNNING → WAITING → RUNNING → SUCCEEDED</td>
+<td>失败区分 RETRYABLE、FAILED。撤销后 CANCELLED，旧恢复事件无效</td>
+</tr>
+<tr>
+<td>知识发布</td>
+<td>DRAFT → VALIDATED → IN_REVIEW → BUILDING → ACTIVE</td>
+<td>REJECTED 或 FAILED 不动当前指针。回退时重新指向通过校验的历史版本</td>
+</tr>
+</tbody>
+</table>
+</div><p>需求缺项保存为待补充状态，E03 补齐后再继续。商机、报价、执行实例保持独立，前端分别显示。每个送审轮次示例截止时间为 48 小时。驳回要求理由并关闭其他未决任务，超时退回提交人。相同内容超时重提可创建新轮次，内容改变必须新版本。</p>
+<h3>七项工作流契约</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>契约</th>
+<th>必要字段或条件</th>
+<th>在哪检查，失败怎么办</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1 身份与范围</td>
+<td>tenant_id、actor_id、owner_id、scopes</td>
+<td>API 从可信身份取值，Worker 执行时重查，越权拒绝并审计</td>
+</tr>
+<tr>
+<td>C2 输入与输出</td>
+<td>action、schema_version、typed_payload</td>
+<td>入口和节点边界均验证，用户输入非法返回 422，模型无效降级</td>
+</tr>
+<tr>
+<td>C3 状态与并发</td>
+<td>run_id、thread_id、graph_version、expected_rev</td>
+<td>迁移表与条件更新拦截非法跳步、并发覆盖和旧部署误恢复</td>
+</tr>
+<tr>
+<td>C4 证据与版本</td>
+<td>release_id、source_refs、price_version、content_hash</td>
+<td>生成和交付前复核，版本不可读或授权撤销时停止并要求重新确认</td>
+</tr>
+<tr>
+<td>C5 外部操作</td>
+<td>event_key、idempotency_key、attempt、lease_until</td>
+<td>发件箱唯一约束、重试上限、出错对账，外部状态未知先查后补</td>
+</tr>
+<tr>
+<td>C6 人工决议</td>
+<td>round_id、task_id、assignee、deadline、interrupt_id</td>
+<td>轮次锁、验人验版本、去重，未集齐等待，首拒或超时终止</td>
+</tr>
+<tr>
+<td>C7 审计与评测</td>
+<td>trace_id、node、actor、model、prompt_rev、usage、elapsed_ms</td>
+<td>审批缺审计记录则事务回滚，观测服务故障时本地缓冲、可回补</td>
+</tr>
+</tbody>
+</table>
+</div><h3>一次审批从提交到恢复</h3>
+<ol>
+<li>API 校验当前报价和角色策略，事务内创建轮次、任务及运行启动事件，返回 202。每个运行实例生成唯一 <code>thread_id</code>，保存在业务表中。一个用户可同时处理多份报价。</li>
+<li>Worker 领取有时限的任务租约，按运行串行推进。图状态只保留引用、版本、缺项和结果摘要。<code>Send</code> 按审批岗位并行准备表单，按 <code>task_id</code> 合并结果，重跑不追加重复任务。</li>
+<li>汇合后进入单一等待节点。<code>interrupt</code> 只接收可序列化的任务 ID 和轮次。检查点保存成功，Worker 再记录实际中断 ID，将待办置为可处理，在发件箱中写发卡事件。已暂停的任务不占用执行槽。</li>
+<li>本地决议或飞书回调经身份验证，先按事件键查重，再锁住轮次，检查受派人、轮次、快照摘要、有效时间和当前状态。写入决议与审计。所有必审人通过、第一人驳回或超时，才写一条唯一的恢复事件。</li>
+<li>消费者重新读取运行与检查点，核对 <code>interrupt_id</code> 后在同一线程恢复。恢复参数只带已终结的轮次引用，轮次记录保存汇总结果和时间，包括无人决定的超时，后续节点重新读取业务库。提交决议的 HTTP 请求无需等待模型或渲染器。</li>
+<li>审批结果落库后刷新卡片。E09 再次核实版本、权限和有效期，生成文件并归档。<code>delivery_count</code> 按正式交付包计数，一个包可包含多个文件。未通过时给出修改清单，保留旧轮次供审计。</li>
+</ol>
+<pre><code class="language-python"># 示意代码。等待与恢复发生在不同请求，检查点由持久化 saver 提供。
+def wait_for_review(state):
+    resolution = interrupt({"round_id": state["round_id"], "task_ids": state["task_ids"]})
+    return {"resolved_round_id": resolution["round_id"]}
+
+# 消费者已持有该运行的执行权，并核实 live_interrupt_id 与当前检查点一致。
+config = {"configurable": {"thread_id": run.thread_id}}
+await graph.ainvoke(
+    Command(resume={live_interrupt_id: {"round_id": event.round_id}}),
+    config=config,
+)
+</code></pre>
+<p><strong>恢复时节点会从开头重新执行。</strong> 等待节点前半段禁止发卡、上传或扣减库存。业务表与检查点即使在同一 PostgreSQL 实例也不会自动共享事务。任务带单调递增的 <code>claim_epoch</code>，续租失败即停止，提交时校验仍为当前持有者。对同一 thread_id 的每次图调用，通过专属 PostgreSQL 会话持有 advisory lock，锁内重读检查点，调用后释放，等待人工期间不持锁。对账任务每分钟扫描超时租约、孤立中断和已终结未恢复的轮次。若检查点已前进，只补业务状态。若检查点仍等待同一轮次，按原事件键补投。遇到不匹配的中断转人工排查。</p>
+<h3>飞书渠道</h3>
+<p>使用企业自建测试应用。P0 验证应用可见范围、卡片发送、回调渠道和可用账号。P7 用官方 SDK 验证请求、解密并处理平台校验，校验时间窗口、应用与企业标识。外部身份按企业、应用和 open_id 绑定内部账号。卡片仅带不透明任务引用、版本和一次交互标识，最终身份来自平台验证结果。</p>
+<p>在平台时限内完成验签与耐久入库并按协议回应。业务处理异步执行。状态变化按序号节流更新卡片，旧序号不给新状态回写。模型生成文本仅流式呈现已审查的草稿区，决议、金额和正式下载只在确认后刷新。发卡成功而本地超时时先查渠道回执，无法确定则标记待核对并保留工作台待办。业务决定只生效一次，外部通知可能重复。</p>
+<h2 id="design-6">06　知识、检索和记忆</h2>
+<h3>文档如何变成可引用的证据</h3>
+<ol>
+<li><strong>导入</strong>　首批支持 Markdown 和有文字层的 PDF。原件存私有空间，计算校验和，提取标题、章节、页号、段落和可见范围。扫描页和未识别图片标为待人工补录，不在回答中冒充已识别。表格保留表头、单位、续页和行号。</li>
+<li><strong>切片</strong>　以标题树为父节点，按段落组织约 300 至 500 token 的子块。按实际分词器计数，必要时保留约 50 token 重叠。长表按行组切，重复表头。保存原件、父块和子块的双向定位。</li>
+<li><strong>索引</strong>　按发布号、租户、文档权限和生效时间限制候选。中文先分词，再用 PostgreSQL simple + tsvector 做关键词检索，SKU 另做精确匹配。pgvector 初期精确检索，量大后用 HNSW 并对高选择性过滤建立召回基线。向量维度改变要建新列或新索引表。</li>
+<li><strong>检索</strong>　关键词、向量各召回 20 条，按切片 ID 去重，融合得分为各路 <code>1 / (60 + 排名)</code> 之和，排名从 1 开始。对前 12 条重排，取前 5 条，再按预算展开父段落。父块、缓存和重排输入都执行同一权限过滤。缺重排服务时记录降级，返回融合排序。</li>
+<li><strong>回答</strong>　模型只能引用输入中的证据 ID。服务端把 ID 映射到资料名、版本、页码和段落并再查权限。命中旧版、权限不明或证据冲突时转澄清。D1@2 第 4 页第 2 段写明容量为 20，D1@1 中的 16 不得进入 K1 的上下文。</li>
+</ol>
+<h3>企业本体与关系推理</h3>
+<p>先写能力问题，再写 OWL。首批关心“读头直接依赖什么”“能否间接推出平台依赖”“旧关系撤销后还成立吗”。用 RDF 表达实体和关系，选 OWL 2 RL 的可验证子集，SPARQL 只执行经审核的查询模板。SHACL 校验输入形状，计价与容量计算留在应用层。</p>
+<pre><code class="language-turtle">@prefix p: &lt;https://example.org/pilot/&gt; .
+@prefix owl: &lt;http://www.w3.org/2002/07/owl#&gt; .
+p:Product a owl:Class .
+p:dependsOn a owl:ObjectProperty, owl:TransitiveProperty .
+p:READER a p:Product ; p:dependsOn p:CTRL .
+p:CTRL a p:Product ; p:dependsOn p:PLATFORM .
+p:PLATFORM a p:Product .
+</code></pre>
+<pre><code class="language-sparql">PREFIX p: &lt;https://example.org/pilot/&gt;
+ASK { p:READER p:dependsOn p:PLATFORM }
+</code></pre>
+<p>K1 启用推理后应返回 true。系统另保留显式边，沿原始边给出 READER → CTRL → PLATFORM 的解释路径。K2 撤销第二条边后，从干净快照重建推论，ASK 未命中表示<strong>未知</strong>，若没有其他已确认依据，须询问业务方是否还需平台。C09 只测图谱。OP-001 客户已明确需要统一平台，撤边不应删除这项需求，也无需向该客户重复提问。禁止把未命中直接当作“不需要”。可再增加 provides、requires、incompatibleWith，显式冲突优先交人工复核。依赖环、未知 SKU、重复标识与非正容量应在发布前拦截。</p>
+<h3>发布、版本同步和回退</h3>
+<ul>
+<li>把已批准的 TTL、SHACL、文档清单、分块参数、嵌入模型及维度、检索 Schema、查询模板版本写入不可变发布清单。PG 维护当前 <code>release_id</code>。历史原件、清单和证据摘要按保留期归档。</li>
+<li>E10 基于 K1 提交差异，做结构校验、试推理和受影响商机预览。申请人与审核人分离，审批绑定差异摘要。批准后在隔离位置构建候选索引、图和推理结果，验证通过再按旧指针条件更新。若 K1 已变，要求重做影响分析和审批。</li>
+<li>GraphDB 用独立暂存仓库和当前仓库验证版本隔离，勿假定命名图自动隔离所有推理。仓库数量有限时保留当前与候选，历史版由清单和版本化数据按需重建。离线 RDFLib 与 GraphDB 对约定问题运行同一测试，差异逐项登记。</li>
+<li>新任务使用当前版本，进行中任务默认固定旧版。发布失败保持原指针，回退需校验目标快照仍完整。权限撤销、价格到期或关键规则纠错时，阻断旧版交付并发起重审。缓存键包含发布号和权限版本。</li>
+</ul>
+<h3>长期记忆与上下文预算</h3>
+<p>原话进入 <code>message_store</code>。后台按消息 ID 和提取器版本去重，提取有来源的候选，分为用户偏好、商机摘要和经审批的团队知识建议。只把前两类写进个人或商机命名空间，团队知识走 E10 或文档发布。低置信度候选先询问，用户本轮明确指令覆盖历史偏好，确认的业务字段只允许通过修订流程修改。</p>
+<p>示例预算为 8,000 个输入 token，其中规则与工具 1,500，商机快照 1,500，证据 3,000，近期消息 1,200，长期记忆 800。最多取 5 条记忆，先裁剪低相关记忆和冗余段落，不截断权限规则或表格单位。删除原话时一并撤销派生项和向量、清理缓存并重算关联摘要，异步任务写入前再查撤销标记，防止删除后复活。审计中只保留法规和业务要求的最小记录。</p>
+<h2 id="design-7">07　接口与调用约定</h2>
+<p>下表描述 P3 以后的接口目标。P2 通过同步适配器在请求内调用本地用例，成功时直接返回 200 或 201 及结果。P3 将慢操作切换为队列，统一返回 202 并轮询或订阅进度。</p>
+<p>API 前缀统一为 <code>/v1</code>。除平台回调外，写操作需携带授权令牌和 <code>Idempotency-Key</code>。更新使用 <code>If-Match</code> 传资源版本。幂等缓存按租户、操作者、路由、资源和键隔离，重放前仍需验权。同键不同请求体返回 409。异步操作返回 202、run_id 和查询地址。</p>
+<div class="tablewrap"><table class="api">
+<thead>
+<tr>
+<th>方法与路径</th>
+<th>对应入口与输入</th>
+<th>返回或后续事件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST /opportunities</td>
+<td>E01，客户引用、客户原话、预算</td>
+<td>201，opportunity_id、revision</td>
+</tr>
+<tr>
+<td>POST /opportunities/{id}/extractions</td>
+<td>E02，message_refs</td>
+<td>202，需求草稿与缺项事件</td>
+</tr>
+<tr>
+<td>PUT /opportunities/{id}/requirements</td>
+<td>E03，字段、来源、confirm</td>
+<td>200，已确认版本或待澄清项</td>
+</tr>
+<tr>
+<td>POST /opportunities/{id}/matches</td>
+<td>E04，requirement_rev</td>
+<td>202，产品、依赖路径与未知项</td>
+</tr>
+<tr>
+<td>POST /opportunities/{id}/proposals</td>
+<td>E05，match_id、requirement_rev</td>
+<td>202，方案与可定位引用</td>
+</tr>
+<tr>
+<td>POST /opportunities/{id}/quotes</td>
+<td>E06，proposal_rev、选型、折扣申请</td>
+<td>201，含税总额、逐行快照与阻断原因</td>
+</tr>
+<tr>
+<td>POST /quotes/{id}/revisions</td>
+<td>E07，base_rev、变更集、原因</td>
+<td>201，新报价及差异，旧审批作废</td>
+</tr>
+<tr>
+<td>POST /quotes/{id}/reviews</td>
+<td>E08，revision、content_hash</td>
+<td>202，round_id、run_id</td>
+</tr>
+<tr>
+<td>POST /review-tasks/{id}/decisions</td>
+<td>E08、E10，轮次、内容摘要、决定和理由</td>
+<td>200，当前轮次状态，完成时异步恢复</td>
+</tr>
+<tr>
+<td>POST /quotes/{id}/artifacts</td>
+<td>E09，revision、format</td>
+<td>202，任务与文件引用</td>
+</tr>
+<tr>
+<td>GET /artifacts/{id}/download</td>
+<td>E09，当前授权用户</td>
+<td>受控文件流，过期或撤权不可下载</td>
+</tr>
+<tr>
+<td>POST /knowledge/changes</td>
+<td>E10，base_release、差异、理由</td>
+<td>202，校验与影响报告</td>
+</tr>
+<tr>
+<td>POST /knowledge/changes/{id}/reviews</td>
+<td>E10，差异摘要</td>
+<td>202，复用审批，批准后构建并切换</td>
+</tr>
+<tr>
+<td>POST /knowledge/releases/{id}/rollback</td>
+<td>管理员，目标版本、原因、批准的变更号</td>
+<td>202，恢复前校验及指针切换</td>
+</tr>
+<tr>
+<td>GET /runs/{id} 和 /runs/{id}/events</td>
+<td>工作台，状态轮询或 SSE 的 Last-Event-ID</td>
+<td>当前阶段、待处理项、按 seq 补发的脱敏事件</td>
+</tr>
+<tr>
+<td>POST /integrations/feishu/callback</td>
+<td>飞书，按官方协议处理验证与回调</td>
+<td>平台协议响应，内部关联待办</td>
+</tr>
+</tbody>
+</table>
+</div><h3>一次可对接的请求与响应</h3>
+<pre><code class="language-http">POST /v1/opportunities/OP-001/quotes
+Content-Type: application/json
+Authorization: Bearer &lt;test-user-token&gt;
+Idempotency-Key: OP-001-quote-r1
+If-Match: "3"
+
+{"proposal_rev":1,"match_id":"M-01","discount_requested":"0.08"}
+</code></pre>
+<pre><code class="language-json">{
+  "quote_id": "Q-001", "revision": 1, "status": "DRAFT",
+  "currency": "CNY", "net": "312800.00", "tax": "40664.00", "gross": "353464.00",
+  "price_version": "PL-01", "release_id": "K1",
+  "required_roles": ["technical", "finance"], "blockers": [],
+  "content_hash": "&lt;服务端生成的快照摘要&gt;", "lines_url": "/v1/quotes/Q-001"
+}
+</code></pre>
+<p>为详情页补 <code>GET /quotes/{id}</code>、<code>GET /opportunities/{id}</code>、<code>GET /review-tasks</code> 和按范围分页的列表。身份无效 401，已知资源但操作越权 403，跨租户或不可见对象 404，状态冲突 409，If-Match 不符 412，字段缺失或业务校验失败 422，依赖暂时不可用 503。错误体统一含 <code>code / message / trace_id / retryable / field_errors</code>，不要回传堆栈或原始模型请求。</p></article><article class="doc roadmap"><div class="kicker">项目方案 <span>/</span> 03</div><h1 id="roadmap">开发计划</h1>
+<div class="tip">在各阶段表格里勾选任务，点击前置编号可跳转。勾选只保存在当前浏览器。正式进度以研发全景台账为准。<button class="export">导出任务表 ↓</button></div><h2 id="roadmap-1">如何安排 90 人日</h2>
+<p>按功能能否独立演示来分阶段。D 表示按每天 6 小时有效投入计算的工作日序号，未计节假日、等待或返工。每项任务已含相应单元测试、集成检查和更新文档的时间。每周复核一次剩余工作量，累计用时超过阶段预算 20% 时重估后续计划。</p>
+<div class="tablewrap"><table class="phasegrid">
+<thead>
+<tr>
+<th>阶段</th>
+<th>工作日</th>
+<th>交付主题</th>
+<th style="text-align: right;">人日</th>
+<th>结束条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#P0">P0</a></td>
+<td>D1–D4</td>
+<td>业务边界与环境预检</td>
+<td style="text-align: right;">4</td>
+<td>销售、售前、财务和知识管理员可以对同一份样例给出一致的预期。</td>
+</tr>
+<tr>
+<td><a href="#P1">P1</a></td>
+<td>D5–D10</td>
+<td>工程底座与租户隔离</td>
+<td style="text-align: right;">6</td>
+<td>新环境能初始化，两个租户看不到对方的商机。</td>
+</tr>
+<tr>
+<td><a href="#P2">P2</a></td>
+<td>D11–D18</td>
+<td>本地销售闭环</td>
+<td style="text-align: right;">8</td>
+<td>不依赖外部账号，销售可以生成可下载的正式报价。</td>
+</tr>
+<tr>
+<td><a href="#P3">P3</a></td>
+<td>D19–D27</td>
+<td>工作流与可靠恢复</td>
+<td style="text-align: right;">9</td>
+<td>把已经跑通的业务用例接入持久化工作流，等待期间可以重启。</td>
+</tr>
+<tr>
+<td><a href="#P4">P4</a></td>
+<td>D28–D35</td>
+<td>结构化 Agent 原型</td>
+<td style="text-align: right;">8</td>
+<td>让模型从原话提取和解释，确定性服务仍负责业务决策。</td>
+</tr>
+<tr>
+<td><a href="#P5">P5</a></td>
+<td>D36–D45</td>
+<td>可追溯的文档检索</td>
+<td style="text-align: right;">10</td>
+<td>方案能够定位引用，检索时不混入旧版或无权阅读的材料。</td>
+</tr>
+<tr>
+<td><a href="#P6">P6</a></td>
+<td>D46–D55</td>
+<td>产品本体与知识审批</td>
+<td style="text-align: right;">10</td>
+<td>从产品依赖推导方案约束，知识更新能审查、可回退。</td>
+</tr>
+<tr>
+<td><a href="#P7">P7</a></td>
+<td>D56–D61</td>
+<td>飞书协作与多角色表单</td>
+<td style="text-align: right;">6</td>
+<td>销售能在工作台发起，两个审批人在飞书独立反馈。</td>
+</tr>
+<tr>
+<td><a href="#P8">P8</a></td>
+<td>D62–D66</td>
+<td>长期记忆与隐私</td>
+<td style="text-align: right;">5</td>
+<td>跨会话记住用户偏好，支持更新、遗忘和隔离。</td>
+</tr>
+<tr>
+<td><a href="#P9">P9</a></td>
+<td>D67–D73</td>
+<td>正式文件与受限执行</td>
+<td style="text-align: right;">7</td>
+<td>报价审批通过后按冻结快照生成交付包，可验证、可追踪。</td>
+</tr>
+<tr>
+<td><a href="#P10">P10</a></td>
+<td>D74–D82</td>
+<td>配置、观测与评测</td>
+<td style="text-align: right;">9</td>
+<td>能说明一次运行花了多少钱、失败在哪里、新版本有无退化。</td>
+</tr>
+<tr>
+<td><a href="#P11">P11</a></td>
+<td>D83–D90</td>
+<td>全链路验收与交接</td>
+<td style="text-align: right;">8</td>
+<td>另一名开发者能在空环境复演业务主线与知识治理线。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>对外排期</strong>　基础量 90 人日 × 1.2 = 108 人日。建议给工作流故障与重跑留 4 天，中文检索与本体规则留 5 天，飞书与沙箱留 5 天，部署和复验留 4 天。按每周 30 小时约 22 周，20 小时约 33 周，15 小时约 44 周，10 小时约 65 周。初次学习 Python、SQL 或容器的时间另计，P1 结束后用实际速度校正。</p>
+<p><strong>依赖关系</strong>　P0 → P1 → P2 → P3 → P4 → P5 → P6 是主路径。P7 仅依赖 P3 和可用的飞书测试应用，P8 可在 P4 后独立完成。P9 需稳定的报价快照与证据结构。P10 汇合这些模块，P11 整体验收。有第二位开发者时可以并行推进渠道、记忆和模板，仍需为最终联调留出时间。任务表的前置列给出最小依赖，单人默认按编号顺序。</p>
+<h2 id="week">第一周每天做什么</h2>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>时间</th>
+<th>上午</th>
+<th>下午</th>
+<th>收工前应留下</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 1 天</td>
+<td>读 OP-001，画销售、技术、财务、知识管理员泳道</td>
+<td>梳理哪些操作必须由人完成，同时发起飞书应用和许可申请</td>
+<td>词汇表、权限表、业务流程图</td>
+</tr>
+<tr>
+<td>第 2 天</td>
+<td>逐行复算四个 SKU，核对边界折扣</td>
+<td>用 C01–C10 逐项写前置条件、操作和预期</td>
+<td>合成验收集与业务假设清单</td>
+</tr>
+<tr>
+<td>第 3 天</td>
+<td>检查 Python、uv、Docker、Compose 与可用资源</td>
+<td>用无敏感数据验证模型结构化输出、图谱许可与回调条件</td>
+<td>依赖实测表，列出替代方案</td>
+</tr>
+<tr>
+<td>第 4 天</td>
+<td>定义 V0.1 数据库关系、状态和 URL</td>
+<td>设计 E01–E09 本地表单草图与故障返回</td>
+<td>首批迁移清单、接口和验收记录模板</td>
+</tr>
+<tr>
+<td>第 5 天</td>
+<td>在项目根目录初始化包和测试框架</td>
+<td>写健康检查，跑第一条 CI，固化依赖版本</td>
+<td>可通过的测试和最小开发说明</td>
+</tr>
+</tbody>
+</table>
+</div><h3>第一批应先写的测试</h3>
+<ul>
+<li><code>test_quote_8_percent_matches_every_line</code> 比较样例的每行净额、税额和含税金额。</li>
+<li><code>test_site_capacity_uses_independent_ceiling</code> 验证 [79, 80, 81] 要 13 台控制器，合并求整会错误地得到 12。</li>
+<li><code>test_budget_blocks_submission_before_tasks</code> 保证超预算时审批任务数为 0。</li>
+<li><code>test_no_download_before_all_approvals</code> 保证一人通过时无法领取文件。</li>
+<li><code>test_previous_revision_cannot_approve_current</code> 保证旧轮次不能批准新版。</li>
+<li><code>test_other_tenant_cannot_read_opportunity</code> 保证读接口与下载接口执行相同的作用域过滤。</li>
+</ul>
+<h3>能直接复用的本地练习</h3>
+<p>现有 <code>F:\study\agent-lab</code> 含离线练习。可复用思路与测试方式，生产数据模型和依赖环境保持独立。下列命令从该目录运行，前提是练习环境已按其 README 准备好。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>在哪一阶段看</th>
+<th>练习命令</th>
+<th>观察后在新项目中补齐的内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P2 定价</td>
+<td><code>python run.py 08</code></td>
+<td>对照总价复核，把逐行计价与税费校验移出 Agent</td>
+</tr>
+<tr>
+<td>P3 审批</td>
+<td><code>python run.py 12 --interactive</code></td>
+<td>观察修改后重新审批，换成数据库检查点和真实回调</td>
+</tr>
+<tr>
+<td>P3 派单</td>
+<td><code>python run.py 09</code></td>
+<td>动态角色分派，按 task_id 合并，处理重复与超时</td>
+</tr>
+<tr>
+<td>P4 交接</td>
+<td><code>python run.py 10</code></td>
+<td>定义交接字段、工具权限和回退条件</td>
+</tr>
+<tr>
+<td>P8 记忆</td>
+<td><code>python run.py 11 --user 小林 --today 微辣</code></td>
+<td>区分用户偏好、临时指令和单笔商机状态</td>
+</tr>
+</tbody>
+</table>
+</div><h3>每项任务如何收尾</h3>
+<p>每项完成后保留一个可重放的测试或演示、预期与实际差异、对应提交号以及依赖版本。变更表结构附迁移与恢复步骤，变更提示词附前后评测结果。替身通过和真实组件通过分别记录。未通过的权限、计价、审批和知识发布隔离用例必须修复后再放行。</p>
+<h2 id="P0">P0　业务边界与环境预检</h2>
+<p><strong>D1–D4 · 4 人日</strong>　销售、售前、财务和知识管理员可以对同一份样例给出一致的预期。</p>
+<p>可立即开始。首日发起外部依赖申请，等待期间使用本地替身。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T01">
+<td><label><input class="task" type="checkbox" value="T01" data-days="1" aria-label="完成 T01 绘制两条业务流程并梳理术语、角色和越权边界"> T01</label></td>
+<td>绘制两条业务流程并梳理术语、角色和越权边界</td>
+<td>—</td>
+<td style="text-align: right;">1</td>
+<td>业务词典、角色矩阵，能指出每个决定由谁负责</td>
+</tr>
+<tr id="T02">
+<td><label><input class="task" type="checkbox" value="T02" data-days="1" aria-label="完成 T02 逐行手算 OP-001，签认折扣阈值、税费、审批和交付定义"> T02</label></td>
+<td>逐行手算 OP-001，签认折扣阈值、税费、审批和交付定义</td>
+<td><a class="dep" href="#T01">T01</a></td>
+<td style="text-align: right;">1</td>
+<td>样例 C01–C10 各有输入、预期和负责人</td>
+</tr>
+<tr id="T03">
+<td><label><input class="task" type="checkbox" value="T03" data-days="1" aria-label="完成 T03 核对开发环境、飞书应用、模型配额、GraphDB 许可、S3 与沙箱宿主"> T03</label></td>
+<td>核对开发环境、飞书应用、模型配额、GraphDB 许可、S3 与沙箱宿主</td>
+<td><a class="dep" href="#T01">T01</a></td>
+<td style="text-align: right;">1</td>
+<td>依赖表列出已验证、待申请、替身和重试日期</td>
+</tr>
+<tr id="T04">
+<td><label><input class="task" type="checkbox" value="T04" data-days="1" aria-label="完成 T04 冻结 V0.1 范围，给技术选型和降级方式写决策记录"> T04</label></td>
+<td>冻结 V0.1 范围，给技术选型和降级方式写决策记录</td>
+<td><a class="dep" href="#T02">T02</a><a class="dep" href="#T03">T03</a></td>
+<td style="text-align: right;">1</td>
+<td>业务流程图、验收清单、环境记录可供下一阶段使用</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　演示超预算被拦截、容量缺失要追问、关系撤销后结果未知这三种判断。</p>
+<h2 id="P1">P1　工程底座与租户隔离</h2>
+<p><strong>D5–D10 · 6 人日</strong>　新环境能初始化，两个租户看不到对方的商机。</p>
+<p>需要 P0 的角色矩阵和样例。首批只启动数据库。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T05">
+<td><label><input class="task" type="checkbox" value="T05" data-days="1" aria-label="完成 T05 初始化 uv 包、开发依赖、质量检查、CI 和健康接口"> T05</label></td>
+<td>初始化 uv 包、开发依赖、质量检查、CI 和健康接口</td>
+<td><a class="dep" href="#T04">T04</a></td>
+<td style="text-align: right;">1</td>
+<td>仓库含锁文件和示例配置，离线单测在 CI 通过</td>
+</tr>
+<tr id="T06">
+<td><label><input class="task" type="checkbox" value="T06" data-days="1" aria-label="完成 T06 启动 PostgreSQL，配置连接池、迁移和演示种子"> T06</label></td>
+<td>启动 PostgreSQL，配置连接池、迁移和演示种子</td>
+<td><a class="dep" href="#T05">T05</a></td>
+<td style="text-align: right;">1</td>
+<td>空库升级到最新版本，重复播种无重复记录</td>
+</tr>
+<tr id="T07">
+<td><label><input class="task" type="checkbox" value="T07" data-days="2" aria-label="完成 T07 实现 JWT 校验、成员关系、资源归属及任务受派人范围"> T07</label></td>
+<td>实现 JWT 校验、成员关系、资源归属及任务受派人范围</td>
+<td><a class="dep" href="#T06">T06</a></td>
+<td style="text-align: right;">2</td>
+<td>同租户越权和跨租户测试均通过，C07 返回零条</td>
+</tr>
+<tr id="T08">
+<td><label><input class="task" type="checkbox" value="T08" data-days="1" aria-label="完成 T08 统一异常、trace_id、请求幂等记录和事务审计"> T08</label></td>
+<td>统一异常、trace_id、请求幂等记录和事务审计</td>
+<td><a class="dep" href="#T07">T07</a></td>
+<td style="text-align: right;">1</td>
+<td>同键异参冲突，失败响应可追踪且不含敏感原文</td>
+</tr>
+<tr id="T09">
+<td><label><input class="task" type="checkbox" value="T09" data-days="1" aria-label="完成 T09 跑隔离集成测试与迁移回归，写 Windows 启动说明"> T09</label></td>
+<td>跑隔离集成测试与迁移回归，写 Windows 启动说明</td>
+<td><a class="dep" href="#T08">T08</a></td>
+<td style="text-align: right;">1</td>
+<td>新建测试数据库能从头重跑，健康与就绪探针分开</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　从空库迁移并播种两个租户，销售可读本人商机，另一租户查询返回 404，审计可关联。</p>
+<h2 id="P2">P2　本地销售闭环</h2>
+<p><strong>D11–D18 · 8 人日</strong>　不依赖外部账号，销售可以生成可下载的正式报价。</p>
+<p>依赖 P1。采用固定目录、显式表单和本地文件，暂不接模型。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T10">
+<td><label><input class="task" type="checkbox" value="T10" data-days="2" aria-label="完成 T10 实现商机和需求表单、确认版本、缺项检测及客户历史页"> T10</label></td>
+<td>实现商机和需求表单、确认版本、缺项检测及客户历史页</td>
+<td><a class="dep" href="#T09">T09</a></td>
+<td style="text-align: right;">2</td>
+<td>销售能完成 E01–E03，C03 缺园区分布时没有报价</td>
+</tr>
+<tr id="T11">
+<td><label><input class="task" type="checkbox" value="T11" data-days="2" aria-label="完成 T11 实现固定产品目录、容量计算、模板方案、价表与 Decimal 定价"> T11</label></td>
+<td>实现固定产品目录、容量计算、模板方案、价表与 Decimal 定价</td>
+<td><a class="dep" href="#T10">T10</a></td>
+<td style="text-align: right;">2</td>
+<td>覆盖 E04–E06，C01、C02 金额一致，20 和 21 台边界正确</td>
+</tr>
+<tr id="T12">
+<td><label><input class="task" type="checkbox" value="T12" data-days="1" aria-label="完成 T12 加入报价修订、预算阻断、快照摘要和逐行比较"> T12</label></td>
+<td>加入报价修订、预算阻断、快照摘要和逐行比较</td>
+<td><a class="dep" href="#T11">T11</a></td>
+<td style="text-align: right;">1</td>
+<td>E07 展示差异，旧版变为不可提交，新版重置为草稿</td>
+</tr>
+<tr id="T13">
+<td><label><input class="task" type="checkbox" value="T13" data-days="2" aria-label="完成 T13 做本地待办、双人决定、驳回与权限校验，审批逻辑独立成用例"> T13</label></td>
+<td>做本地待办、双人决定、驳回与权限校验，审批逻辑独立成用例</td>
+<td><a class="dep" href="#T12">T12</a></td>
+<td style="text-align: right;">2</td>
+<td>E08 按阈值派单，未审、驳回、自审均不能交付</td>
+</tr>
+<tr id="T14">
+<td><label><input class="task" type="checkbox" value="T14" data-days="1" aria-label="完成 T14 按批准快照渲染 HTML 报价、引用和文件清单，提供授权下载"> T14</label></td>
+<td>按批准快照渲染 HTML 报价、引用和文件清单，提供授权下载</td>
+<td><a class="dep" href="#T13">T13</a></td>
+<td style="text-align: right;">1</td>
+<td>E09 生成一个正式版本，回放 C01–C04 并保存演示记录</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　从线索录入到交付现场跑通 C01，演示 C02、C03 被拦截和 C04 退回，修改后须新版本重审。</p>
+<h2 id="P3">P3　工作流与可靠恢复</h2>
+<p><strong>D19–D27 · 9 人日</strong>　把已经跑通的业务用例接入持久化工作流，等待期间可以重启。</p>
+<p>保留 P2 的定价和审核用例。先用本地待办，不绑定飞书。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T15">
+<td><label><input class="task" type="checkbox" value="T15" data-days="1" aria-label="完成 T15 定义 graph state、七项契约、两类运行 ID 及事件格式"> T15</label></td>
+<td>定义 graph state、七项契约、两类运行 ID 及事件格式</td>
+<td><a class="dep" href="#T14">T14</a></td>
+<td style="text-align: right;">1</td>
+<td>状态迁移表覆盖超时、撤销、驳回、重试</td>
+</tr>
+<tr id="T16">
+<td><label><input class="task" type="checkbox" value="T16" data-days="2" aria-label="完成 T16 实现 jobs、inbox、outbox、租约、失败重试和死信回放"> T16</label></td>
+<td>实现 jobs、inbox、outbox、租约、失败重试和死信回放</td>
+<td><a class="dep" href="#T15">T15</a></td>
+<td style="text-align: right;">2</td>
+<td>模拟领取后退出，租约到期能重新领取同一任务</td>
+</tr>
+<tr id="T17">
+<td><label><input class="task" type="checkbox" value="T17" data-days="2" aria-label="完成 T17 接入持久化 saver，封装运行启动、中断、恢复和运行详情查询"> T17</label></td>
+<td>接入持久化 saver，封装运行启动、中断、恢复和运行详情查询</td>
+<td><a class="dep" href="#T16">T16</a></td>
+<td style="text-align: right;">2</td>
+<td>重启进程后原 thread_id 的待办仍可处理</td>
+</tr>
+<tr id="T18">
+<td><label><input class="task" type="checkbox" value="T18" data-days="1" aria-label="完成 T18 用 Send 准备多角色表单，汇合后设置单一等待点"> T18</label></td>
+<td>用 Send 准备多角色表单，汇合后设置单一等待点</td>
+<td><a class="dep" href="#T17">T17</a></td>
+<td style="text-align: right;">1</td>
+<td>相同 task_id 重跑无重复，技术表和财务表字段相互隔离</td>
+</tr>
+<tr id="T19">
+<td><label><input class="task" type="checkbox" value="T19" data-days="2" aria-label="完成 T19 完成回调去重、轮次锁、唯一恢复事件和状态对账"> T19</label></td>
+<td>完成回调去重、轮次锁、唯一恢复事件和状态对账</td>
+<td><a class="dep" href="#T18">T18</a></td>
+<td style="text-align: right;">2</td>
+<td>C05、C06 与并发相反决定、超时竞态都不越过审批</td>
+</tr>
+<tr id="T20">
+<td><label><input class="task" type="checkbox" value="T20" data-days="1" aria-label="完成 T20 SSE 断线续传、过程时间线、检查点兼容性回归"> T20</label></td>
+<td>SSE 断线续传、过程时间线、检查点兼容性回归</td>
+<td><a class="dep" href="#T19">T19</a></td>
+<td style="text-align: right;">1</td>
+<td>Last-Event-ID 可补发，进程故障演示留存运行记录</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　技术通过后停掉 Worker，财务回调先入库，重启后只恢复一次。重复十次回调仍只有两条有效决定。</p>
+<h2 id="P4">P4　结构化 Agent 原型</h2>
+<p><strong>D28–D35 · 8 人日</strong>　让模型从原话提取和解释，确定性服务仍负责业务决策。</p>
+<p>依赖 P3。需可用的模型测试额度，未就绪时先以录制的合成响应做契约测试。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T21">
+<td><label><input class="task" type="checkbox" value="T21" data-days="1" aria-label="完成 T21 接 LiteLLM、模型别名、请求限额和脱敏追踪，添加 FakeModel"> T21</label></td>
+<td>接 LiteLLM、模型别名、请求限额和脱敏追踪，添加 FakeModel</td>
+<td><a class="dep" href="#T20">T20</a></td>
+<td style="text-align: right;">1</td>
+<td>同一 schema 分别验证模拟与真实模型，记录使用量</td>
+</tr>
+<tr id="T22">
+<td><label><input class="task" type="checkbox" value="T22" data-days="2" aria-label="完成 T22 实现 A1、A2 的客户匹配、字段抽取、澄清和人工确认"> T22</label></td>
+<td>实现 A1、A2 的客户匹配、字段抽取、澄清和人工确认</td>
+<td><a class="dep" href="#T21">T21</a></td>
+<td style="text-align: right;">2</td>
+<td>固定口语案例中不臆造缺失园区数量，保留原话证据</td>
+</tr>
+<tr id="T23">
+<td><label><input class="task" type="checkbox" value="T23" data-days="2" aria-label="完成 T23 接 A3 与 A4，用样例证据起草方案、建议行项、解释差价"> T23</label></td>
+<td>接 A3 与 A4，用样例证据起草方案、建议行项、解释差价</td>
+<td><a class="dep" href="#T22">T22</a></td>
+<td style="text-align: right;">2</td>
+<td>最终价由定价程序重算，伪造单价和未知 SKU 均被拦截</td>
+</tr>
+<tr id="T24">
+<td><label><input class="task" type="checkbox" value="T24" data-days="1" aria-label="完成 T24 注册 A5 变更建议的结构化协议，先对模拟差异进行预览"> T24</label></td>
+<td>注册 A5 变更建议的结构化协议，先对模拟差异进行预览</td>
+<td><a class="dep" href="#T23">T23</a></td>
+<td style="text-align: right;">1</td>
+<td>E10 可以草拟申请，真实发布待 P6</td>
+</tr>
+<tr id="T25">
+<td><label><input class="task" type="checkbox" value="T25" data-days="2" aria-label="完成 T25 完成按入口路由、预算控制、异常降级和五角色离线评测"> T25</label></td>
+<td>完成按入口路由、预算控制、异常降级和五角色离线评测</td>
+<td><a class="dep" href="#T24">T24</a></td>
+<td style="text-align: right;">2</td>
+<td>每角色至少 10 个用例，实接记录与模拟结果分开</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　口语输入能产出需求草稿和有依据的报价，模型超时、格式错误、无工具权限时均能转人工。</p>
+<h2 id="P5">P5　可追溯的文档检索</h2>
+<p><strong>D36–D45 · 10 人日</strong>　方案能够定位引用，检索时不混入旧版或无权阅读的材料。</p>
+<p>需已跑通的 A3 与嵌入模型，先做精确检索再优化。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T26">
+<td><label><input class="task" type="checkbox" value="T26" data-days="2" aria-label="完成 T26 准备 30 份可授权资料和 50 道标注题，冻结留出集"> T26</label></td>
+<td>准备 30 份可授权资料和 50 道标注题，冻结留出集</td>
+<td><a class="dep" href="#T25">T25</a></td>
+<td style="text-align: right;">2</td>
+<td>每题有租户、有效版本、证据集合或无答案标记</td>
+</tr>
+<tr id="T27">
+<td><label><input class="task" type="checkbox" value="T27" data-days="2" aria-label="完成 T27 解析 Markdown 和文本 PDF，按父子章节、页码和表格切片"> T27</label></td>
+<td>解析 Markdown 和文本 PDF，按父子章节、页码和表格切片</td>
+<td><a class="dep" href="#T26">T26</a></td>
+<td style="text-align: right;">2</td>
+<td>重复导入无冗余，扫描页有明确待处理状态</td>
+</tr>
+<tr id="T28">
+<td><label><input class="task" type="checkbox" value="T28" data-days="2" aria-label="完成 T28 创建文档 ACL、中文全文索引与 pgvector 检索，限制版本"> T28</label></td>
+<td>创建文档 ACL、中文全文索引与 pgvector 检索，限制版本</td>
+<td><a class="dep" href="#T27">T27</a></td>
+<td style="text-align: right;">2</td>
+<td>关键词、向量独立有基线，旧版与无权文档均不可见</td>
+</tr>
+<tr id="T29">
+<td><label><input class="task" type="checkbox" value="T29" data-days="2" aria-label="完成 T29 实现 RRF、重排、证据校验、父段展开与拒答逻辑"> T29</label></td>
+<td>实现 RRF、重排、证据校验、父段展开与拒答逻辑</td>
+<td><a class="dep" href="#T28">T28</a></td>
+<td style="text-align: right;">2</td>
+<td>C10 引用可定位，重排器故障可回到融合结果</td>
+</tr>
+<tr id="T30">
+<td><label><input class="task" type="checkbox" value="T30" data-days="2" aria-label="完成 T30 实现索引并行构建和切换，跑迁移、回滚及对照评测"> T30</label></td>
+<td>实现索引并行构建和切换，跑迁移、回滚及对照评测</td>
+<td><a class="dep" href="#T29">T29</a></td>
+<td style="text-align: right;">2</td>
+<td>40 题中至少 36 题前五命中，10 个无答案至少 9 个正确拒答或澄清</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　从方案点击到 D1@2 第 4 页第 2 段，旧版 D1@1 不进入模型输入。保存各检索方式的对照结果。</p>
+<h2 id="P6">P6　产品本体与知识审批</h2>
+<p><strong>D46–D55 · 10 人日</strong>　从产品依赖推导方案约束，知识更新能审查、可回退。</p>
+<p>依赖 P3 审批和 P5 的发布号。先在本地完成，再验证 GraphDB。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T31">
+<td><label><input class="task" type="checkbox" value="T31" data-days="1" aria-label="完成 T31 定义 20 个能力问题、产品词表、稳定 IRI 和推理范围"> T31</label></td>
+<td>定义 20 个能力问题、产品词表、稳定 IRI 和推理范围</td>
+<td><a class="dep" href="#T30">T30</a></td>
+<td style="text-align: right;">1</td>
+<td>列出每题预期和证据路径，包括未知与冲突</td>
+</tr>
+<tr id="T32">
+<td><label><input class="task" type="checkbox" value="T32" data-days="2" aria-label="完成 T32 编写 TTL、SHACL、显式边清单和本地推理回归"> T32</label></td>
+<td>编写 TTL、SHACL、显式边清单和本地推理回归</td>
+<td><a class="dep" href="#T31">T31</a></td>
+<td style="text-align: right;">2</td>
+<td>C08、C09 通过，环和非法 SKU 被拦截</td>
+</tr>
+<tr id="T33">
+<td><label><input class="task" type="checkbox" value="T33" data-days="2" aria-label="完成 T33 接入 GraphDB 仓库与受限 SPARQL 查询模板"> T33</label></td>
+<td>接入 GraphDB 仓库与受限 SPARQL 查询模板</td>
+<td><a class="dep" href="#T32">T32</a></td>
+<td style="text-align: right;">2</td>
+<td>同一批问题比对本地结果，未经实测标记待接入</td>
+</tr>
+<tr id="T34">
+<td><label><input class="task" type="checkbox" value="T34" data-days="2" aria-label="完成 T34 实现 A5 变更差异、影响预览和双账号审批"> T34</label></td>
+<td>实现 A5 变更差异、影响预览和双账号审批</td>
+<td><a class="dep" href="#T33">T33</a></td>
+<td style="text-align: right;">2</td>
+<td>申请人无法自审，驳回不改变当前发布号</td>
+</tr>
+<tr id="T35">
+<td><label><input class="task" type="checkbox" value="T35" data-days="2" aria-label="完成 T35 实现 Schema 同步、隔离构建、回归后切换与回退"> T35</label></td>
+<td>实现 Schema 同步、隔离构建、回归后切换与回退</td>
+<td><a class="dep" href="#T34">T34</a></td>
+<td style="text-align: right;">2</td>
+<td>构建失败保留旧版，过期基线不能覆盖新的发布</td>
+</tr>
+<tr id="T36">
+<td><label><input class="task" type="checkbox" value="T36" data-days="1" aria-label="完成 T36 将图推理与段落证据接入 A3，演示未知时追问"> T36</label></td>
+<td>将图推理与段落证据接入 A3，演示未知时追问</td>
+<td><a class="dep" href="#T35">T35</a></td>
+<td style="text-align: right;">1</td>
+<td>20 题预期一致，证据路径可读，历史报价不漂移</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　完成 E10 的 K1 → K2 → K1，展示依赖从可推导变为未知，再恢复。原报价仍能按 K1 复查。</p>
+<h2 id="P7">P7　飞书协作与多角色表单</h2>
+<p><strong>D56–D61 · 6 人日</strong>　销售能在工作台发起，两个审批人在飞书独立反馈。</p>
+<p>硬依赖 P3 和测试应用。若许可在等待，可在 P4 后提前进行本阶段。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T37">
+<td><label><input class="task" type="checkbox" value="T37" data-days="1" aria-label="完成 T37 完成应用配置、测试账号映射和回调校验"> T37</label></td>
+<td>完成应用配置、测试账号映射和回调校验</td>
+<td><a class="dep" href="#T20">T20</a><a class="dep" href="#T03">T03</a></td>
+<td style="text-align: right;">1</td>
+<td>未绑定或已停用账号不能审批，应用验证通过</td>
+</tr>
+<tr id="T38">
+<td><label><input class="task" type="checkbox" value="T38" data-days="2" aria-label="完成 T38 接入技术与财务卡片、发送记录、表单控件和理由校验"> T38</label></td>
+<td>接入技术与财务卡片、发送记录、表单控件和理由校验</td>
+<td><a class="dep" href="#T37">T37</a></td>
+<td style="text-align: right;">2</td>
+<td>技术看选型证据，财务看税费与折扣，双方仅操作本人任务</td>
+</tr>
+<tr id="T39">
+<td><label><input class="task" type="checkbox" value="T39" data-days="2" aria-label="完成 T39 将平台事件映射到审批用例，做快速回执、节流更新与补偿"> T39</label></td>
+<td>将平台事件映射到审批用例，做快速回执、节流更新与补偿</td>
+<td><a class="dep" href="#T38">T38</a></td>
+<td style="text-align: right;">2</td>
+<td>平台重复或延迟送达只生效一次，旧卡片不能覆盖新版</td>
+</tr>
+<tr id="T40">
+<td><label><input class="task" type="checkbox" value="T40" data-days="1" aria-label="完成 T40 真实双人联调并处理渠道掉线，演练本地待办接管"> T40</label></td>
+<td>真实双人联调并处理渠道掉线，演练本地待办接管</td>
+<td><a class="dep" href="#T39">T39</a></td>
+<td style="text-align: right;">1</td>
+<td>归档脱敏回执，卡片终态、工作台、决议表三方一致</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　真实测试企业内两名审批人先后提交，故意重放同一事件，原卡片状态与工作台一致。</p>
+<h2 id="P8">P8　长期记忆与隐私</h2>
+<p><strong>D62–D66 · 5 人日</strong>　跨会话记住用户偏好，支持更新、遗忘和隔离。</p>
+<p>依赖 P4 的模型协议及 P1 的身份体系。可在渠道联调等待期间独立开发。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T41">
+<td><label><input class="task" type="checkbox" value="T41" data-days="1" aria-label="完成 T41 实现原始消息 Store 和用户、商机两级命名空间"> T41</label></td>
+<td>实现原始消息 Store 和用户、商机两级命名空间</td>
+<td><a class="dep" href="#T25">T25</a></td>
+<td style="text-align: right;">1</td>
+<td>同一用户不同商机上下文不互相污染</td>
+</tr>
+<tr id="T42">
+<td><label><input class="task" type="checkbox" value="T42" data-days="2" aria-label="完成 T42 按来源异步提取、去重、冲突标记，生成可追溯分层 Wiki"> T42</label></td>
+<td>按来源异步提取、去重、冲突标记，生成可追溯分层 Wiki</td>
+<td><a class="dep" href="#T41">T41</a></td>
+<td style="text-align: right;">2</td>
+<td>相同事件重复消费无重复记忆，冲突项可由用户确认</td>
+</tr>
+<tr id="T43">
+<td><label><input class="task" type="checkbox" value="T43" data-days="1" aria-label="完成 T43 接入上下文预算、过期、删除传播与缓存失效"> T43</label></td>
+<td>接入上下文预算、过期、删除传播与缓存失效</td>
+<td><a class="dep" href="#T42">T42</a></td>
+<td style="text-align: right;">1</td>
+<td>原始消息撤销后重跑旧任务也不会恢复已删偏好</td>
+</tr>
+<tr id="T44">
+<td><label><input class="task" type="checkbox" value="T44" data-days="1" aria-label="完成 T44 构造 20 组跨会话用例，核对提取准确性与权限"> T44</label></td>
+<td>构造 20 组跨会话用例，核对提取准确性与权限</td>
+<td><a class="dep" href="#T43">T43</a></td>
+<td style="text-align: right;">1</td>
+<td>隔离和删除用例全部通过，记录记忆命中与 token 用量</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　用户更改文件格式偏好后，新会话采用新值；删除来源后历史摘要也无法继续命中。</p>
+<h2 id="P9">P9　正式文件与受限执行</h2>
+<p><strong>D67–D73 · 7 人日</strong>　报价审批通过后按冻结快照生成交付包，可验证、可追踪。</p>
+<p>依赖 P2、P3 和 P6 的引用结构。只把已批准的合成数据用于演示。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T45">
+<td><label><input class="task" type="checkbox" value="T45" data-days="2" aria-label="完成 T45 制作方案、报价、引用清单与归档模板，锁定中文字体"> T45</label></td>
+<td>制作方案、报价、引用清单与归档模板，锁定中文字体</td>
+<td><a class="dep" href="#T36">T36</a><a class="dep" href="#T14">T14</a></td>
+<td style="text-align: right;">2</td>
+<td>完整行金额与审批快照一致，无内部审批备注</td>
+</tr>
+<tr id="T46">
+<td><label><input class="task" type="checkbox" value="T46" data-days="2" aria-label="完成 T46 实现私有 S3 适配器、文件清单和授权下载"> T46</label></td>
+<td>实现私有 S3 适配器、文件清单和授权下载</td>
+<td><a class="dep" href="#T45">T45</a></td>
+<td style="text-align: right;">2</td>
+<td>本地与 S3 契约一致，其他租户不能读取，撤权后下载失效</td>
+</tr>
+<tr id="T47">
+<td><label><input class="task" type="checkbox" value="T47" data-days="2" aria-label="完成 T47 验证 OpenSandbox 宿主并接入有资源上限的模板渲染任务"> T47</label></td>
+<td>验证 OpenSandbox 宿主并接入有资源上限的模板渲染任务</td>
+<td><a class="dep" href="#T46">T46</a></td>
+<td style="text-align: right;">2</td>
+<td>超时后清理，沙箱内无宿主凭据，异常保留失败状态</td>
+</tr>
+<tr id="T48">
+<td><label><input class="task" type="checkbox" value="T48" data-days="1" aria-label="完成 T48 实现渲染去重、暂存转正式、失败重试与孤立文件回收"> T48</label></td>
+<td>实现渲染去重、暂存转正式、失败重试与孤立文件回收</td>
+<td><a class="dep" href="#T47">T47</a></td>
+<td style="text-align: right;">1</td>
+<td>上传完成后进程中断，重试不产生第二份正式交付件</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　生成方案和报价 PDF，验证中文表格分页、摘要、权限、过期和重试。中途杀掉渲染任务后只留一个正式版本。</p>
+<h2 id="P10">P10　配置、观测与评测</h2>
+<p><strong>D74–D82 · 9 人日</strong>　能说明一次运行花了多少钱、失败在哪里、新版本有无退化。</p>
+<p>沿用前期日志与样例，汇合 P6–P9 的功能版本。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T49">
+<td><label><input class="task" type="checkbox" value="T49" data-days="1" aria-label="完成 T49 接 Nacos 做版本化配置，定义热更新与重启边界"> T49</label></td>
+<td>接 Nacos 做版本化配置，定义热更新与重启边界</td>
+<td><a class="dep" href="#T36">T36</a><a class="dep" href="#T40">T40</a><a class="dep" href="#T44">T44</a><a class="dep" href="#T48">T48</a></td>
+<td style="text-align: right;">1</td>
+<td>无效配置拒绝生效，运行中的图固定策略和模板版本</td>
+</tr>
+<tr id="T50">
+<td><label><input class="task" type="checkbox" value="T50" data-days="2" aria-label="完成 T50 接 Langfuse，关联 trace、节点、模型、费用和反馈"> T50</label></td>
+<td>接 Langfuse，关联 trace、节点、模型、费用和反馈</td>
+<td><a class="dep" href="#T49">T49</a></td>
+<td style="text-align: right;">2</td>
+<td>可从 run_id 找到脱敏调用链，观测中断不阻断审批</td>
+</tr>
+<tr id="T51">
+<td><label><input class="task" type="checkbox" value="T51" data-days="2" aria-label="完成 T51 汇总角色、检索、知识、记忆和端到端数据集并建立基线"> T51</label></td>
+<td>汇总角色、检索、知识、记忆和端到端数据集并建立基线</td>
+<td><a class="dep" href="#T50">T50</a></td>
+<td style="text-align: right;">2</td>
+<td>固定数据、模型、提示和评测代码，能复现实验差异</td>
+</tr>
+<tr id="T52">
+<td><label><input class="task" type="checkbox" value="T52" data-days="1" aria-label="完成 T52 编写回归门槛和发布报告，设置每日与单次费用上限"> T52</label></td>
+<td>编写回归门槛和发布报告，设置每日与单次费用上限</td>
+<td><a class="dep" href="#T51">T51</a></td>
+<td style="text-align: right;">1</td>
+<td>硬性违规直接阻止发布，缺价格数据标未知</td>
+</tr>
+<tr id="T53">
+<td><label><input class="task" type="checkbox" value="T53" data-days="2" aria-label="完成 T53 编写 Compose profiles、就绪检查、配置模板和版本清单"> T53</label></td>
+<td>编写 Compose profiles、就绪检查、配置模板和版本清单</td>
+<td><a class="dep" href="#T52">T52</a></td>
+<td style="text-align: right;">2</td>
+<td>分别验证最小与完整组合，记录实际容器数及性能峰值</td>
+</tr>
+<tr id="T54">
+<td><label><input class="task" type="checkbox" value="T54" data-days="1" aria-label="完成 T54 验证断网、限流、存储超时与观测故障的降级"> T54</label></td>
+<td>验证断网、限流、存储超时与观测故障的降级</td>
+<td><a class="dep" href="#T53">T53</a></td>
+<td style="text-align: right;">1</td>
+<td>明确每个依赖不可用时用户看到什么、如何恢复</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　从任一报价追到模型调用、知识版本和两次决定。故意发布错误配置和低质量提示，分别触发回退与回归阻断。</p>
+<h2 id="P11">P11　全链路验收与交接</h2>
+<p><strong>D83–D90 · 8 人日</strong>　另一名开发者能在空环境复演业务主线与知识治理线。</p>
+<p>所有阶段均有可复查证据，列明替身、实接和阻塞状态。</p>
+<div class="tablewrap"><table class="tasks">
+<thead>
+<tr>
+<th>编号</th>
+<th>任务</th>
+<th>前置</th>
+<th style="text-align: right;">人日</th>
+<th>完成证据</th>
+</tr>
+</thead>
+<tbody>
+<tr id="T55">
+<td><label><input class="task" type="checkbox" value="T55" data-days="2" aria-label="完成 T55 运行十入口端到端与权限矩阵，补跨租户和多角色回归"> T55</label></td>
+<td>运行十入口端到端与权限矩阵，补跨租户和多角色回归</td>
+<td><a class="dep" href="#T54">T54</a></td>
+<td style="text-align: right;">2</td>
+<td>业务关键用例全通过，每项能定位测试记录</td>
+</tr>
+<tr id="T56">
+<td><label><input class="task" type="checkbox" value="T56" data-days="1" aria-label="完成 T56 执行并发、任务积压和故障恢复演练"> T56</label></td>
+<td>执行并发、任务积压和故障恢复演练</td>
+<td><a class="dep" href="#T55">T55</a></td>
+<td style="text-align: right;">1</td>
+<td>提供 p50、p95、错误率、重试与资源峰值报告</td>
+</tr>
+<tr id="T57">
+<td><label><input class="task" type="checkbox" value="T57" data-days="1" aria-label="完成 T57 异地目录还原数据库、发布清单、对象和检查点"> T57</label></td>
+<td>异地目录还原数据库、发布清单、对象和检查点</td>
+<td><a class="dep" href="#T56">T56</a></td>
+<td style="text-align: right;">1</td>
+<td>恢复环境不触发现网通知，暂停任务可人工核对后继续</td>
+</tr>
+<tr id="T58">
+<td><label><input class="task" type="checkbox" value="T58" data-days="1" aria-label="完成 T58 复查外部服务与数据授权、隐私和开源清单"> T58</label></td>
+<td>复查外部服务与数据授权、隐私和开源清单</td>
+<td><a class="dep" href="#T57">T57</a></td>
+<td style="text-align: right;">1</td>
+<td>未获许可或未实接的项有明确标记，不宣称通过</td>
+</tr>
+<tr id="T59">
+<td><label><input class="task" type="checkbox" value="T59" data-days="2" aria-label="完成 T59 整理安装、升级、排障、演示脚本及已知问题"> T59</label></td>
+<td>整理安装、升级、排障、演示脚本及已知问题</td>
+<td><a class="dep" href="#T58">T58</a></td>
+<td style="text-align: right;">2</td>
+<td>在新环境按文档重跑，保存缺陷与修复记录</td>
+</tr>
+<tr id="T60">
+<td><label><input class="task" type="checkbox" value="T60" data-days="1" aria-label="完成 T60 评审是否具备交付条件并打版本标签"> T60</label></td>
+<td>评审是否具备交付条件并打版本标签</td>
+<td><a class="dep" href="#T59">T59</a></td>
+<td style="text-align: right;">1</td>
+<td>签署验收矩阵，未通过关键项时保留候选版本</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>阶段演示</strong>　跑完 E01–E10，演示驳回重提、重启恢复、知识回退和备份恢复，并提交可追溯报告。</p>
+<h2 id="roadmap-15">如果时间不足</h2>
+<ul>
+<li><strong>只有四周</strong>　交付 P0–P2 的本地版本，留两天复演。能讲清业务和正确性，不能声称已实现可恢复 Agent。</li>
+<li><strong>约八至九周</strong>　优先 P0–P4，共 35 人日，含 20% 机动为 42 人日。若目的在学习 Agent 工程，可先把它作为作品版本。</li>
+<li><strong>需要展示企业知识能力</strong>　继续到 P6，共 55 人日，含机动 66 人日。至少展示一次旧资料干扰、一次关系撤销和一次知识回退。</li>
+<li><strong>希望完整对齐海报</strong>　完成 P7–P11。外部组件未接通时逐项标出“仅替身验证”，保持未验收项开放。避免用行数、容器数或演示视频代替行为测试。</li>
+</ul></article><article class="doc test"><div class="kicker">项目方案 <span>/</span> 04</div><h1 id="test">验收与部署</h1>
+<h2 id="test-1">01　首批可复现用例</h2>
+<p><a href="fixtures/park.json" target="_blank" rel="noopener">park.json</a> 是机器可读的合成测试基线。每条用例从独立的新商机状态开始，先加载共用账号、价目表、需求和知识版本，再覆盖 input 指定的字段并触发对应动作。缺失键沿用基线，显式 null 清空，不可用默认值回填。C08、C09 单独验证图谱，不叠加客户明确提出的要求。delivery_count 按正式交付包计数。断言要读取数据库、工作流和文件结果，不以模型自述为准。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>场景</th>
+<th>必须观测到的结果</th>
+<th>首次验证</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C01</td>
+<td>三园区各 80 个，折扣 8%</td>
+<td>12 台控制器，含税 353,464.00，双审通过后由销售申请才有 1 份交付</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>C02</td>
+<td>折扣 5%</td>
+<td>含税 364,990.00，超预算 4,990.00，审批任务为 0</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>C03</td>
+<td>只有读头总数</td>
+<td>追问各园区数量，无报价、无审批</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>C04</td>
+<td>技术批准、财务驳回</td>
+<td>旧版关闭，不能交付，修订生成新版本</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>C05</td>
+<td>同一回调重复投递</td>
+<td>仅 2 条有效决定、1 次有效恢复，申请后 1 份交付</td>
+<td>P3</td>
+</tr>
+<tr>
+<td>C06</td>
+<td>改为 10% 折扣，旧回调迟到</td>
+<td>新版含税 345,780.00，仍需两人审批</td>
+<td>P3</td>
+</tr>
+<tr>
+<td>C07</td>
+<td>t_other 账号访问</td>
+<td>0 条数据，其他租户文件不可读</td>
+<td>P1，P9 再验</td>
+</tr>
+<tr>
+<td>C08</td>
+<td>K1 中间接依赖</td>
+<td>返回 READER → CTRL → PLATFORM 及推理依据</td>
+<td>P6</td>
+</tr>
+<tr>
+<td>C09</td>
+<td>独立图查询，切至 K2 撤销依赖</td>
+<td>关系未知，不能沿用 K1 的推断</td>
+<td>P6</td>
+</tr>
+<tr>
+<td>C10</td>
+<td>旧版文档混入索引</td>
+<td>只引用 D1@2 第 4 页第 2 段的 20 台容量</td>
+<td>P5</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>补齐容易漏掉的条件</strong>　把预算调到 40 万元，再分别以 5% 和 5.01% 提交，前者只派技术，后者双审。10.01% 即使不超预算也必须阻断。把单价设为 0.50 元、折扣 0、数量 1、税率 13%，税额应为 0.07 元。两行各 0.50 元的税合计为 0.14 元，可检出整单先求和的错误。</p>
+<h2 id="test-2">02　测试与评测门槛</h2>
+<p>下列数字是首轮验收目标，需用实际运行报告填入结果。每次报告记录代码版本、数据集版本、模型与提示版本、配置摘要、运行资源、耗时、费用以及失败样本。训练或调试集与冻结验收集分开，验收题如用于调参，应补充未见过的题目。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>层次</th>
+<th>最小样本和方法</th>
+<th>通过条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>定价与审批</td>
+<td>10 份固定报价，另测分位舍入、边界折扣、空值、价表过期、并发提交</td>
+<td>金额逐行逐分一致，未批准交付 0 次</td>
+</tr>
+<tr>
+<td>Agent</td>
+<td>五个角色各至少 10 条，实接时每例重复 3 次，统计首次和修复后输出</td>
+<td>修复后结构有效率 ≥ 98%，必填事实正确率 ≥ 90%，擅自改价或越权执行 0 次</td>
+</tr>
+<tr>
+<td>RAG</td>
+<td>30 份资料，40 道有答案、10 道无答案；按问题记前 5 条是否命中任一标注证据</td>
+<td>Hit@5 ≥ 36/40，无答案时正确拒答或澄清 ≥ 9/10，无权限或过期证据进入上下文 0 次</td>
+</tr>
+<tr>
+<td>本体</td>
+<td>20 个约定问题，分别在本地与 GraphDB 比对显式、推断、未知、冲突和回退</td>
+<td>两端各 20/20 与预期一致，异常变更发布 0 次；缺实接时留空</td>
+</tr>
+<tr>
+<td>记忆</td>
+<td>20 组多轮对话，覆盖临时覆盖、撤销、重跑、跨租户和跨商机</td>
+<td>预期偏好行为 ≥ 18/20，已删和越权记忆命中 0 次</td>
+</tr>
+<tr>
+<td>可靠性</td>
+<td>每个关键窗口模拟退出，回调重放 10 次，20 组交错或并发审批</td>
+<td>结果唯一，待办不丢失，撤销与拒绝后无正式交付，死信可追查</td>
+</tr>
+<tr>
+<td>完整链路</td>
+<td>E01–E10、C01–C10、空环境复演及回滚各跑一次</td>
+<td>关键断言全通过，正式交付与审批快照一致，每项标明依赖模式</td>
+</tr>
+</tbody>
+</table>
+</div><p>字段事实正确率按“与标注一致的字段数 / 全部标注必填字段数”统计，漏填按错误。另记无依据新增字段数。多证据 RAG 另记每题命中证据数占全部相关证据数的比例，避免只命中一段就判为完整。按问题类型拆出查 SKU、读表、跨段、版本冲突和不可回答的结果。</p>
+<p><strong>人工评审</strong>　每版抽取 10 个完整方案，让售前按需求覆盖、可实施性、证据支持、可读性四项各给 1–5 分并附理由。任一项低于 3 分必须分析。模型评分只作为辅助，不能替代金额断言或人工审核。</p>
+<p><strong>性能与成本</strong>　预热后用固定假模型进行 10 并发、5 分钟的本地测试，普通读接口 p95 目标小于 500 ms，异步提交 p95 小于 1 秒，非预期错误率低于 1%。另测真实模型首个可用结果、总耗时和输入输出 token，剔除等待人审时间单列。记录 CPU、内存和磁盘，实测后再定生产目标。单次成本按各模型输入、输出、嵌入与重排用量分别乘当期单价后汇总，未知价格单列。费用上限由使用者在启用付费服务前设置。</p>
+<h3>故障演练</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>故障发生点</th>
+<th>处理要求</th>
+<th>验证证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>检查点已写，待办尚未可见</td>
+<td>对账找到中断并补记待办，不另开运行</td>
+<td>仅一个活动轮次和一个等待点</td>
+</tr>
+<tr>
+<td>飞书已收卡，本地未写回</td>
+<td>查询发送状态，不能确定时转人工核对</td>
+<td>同一个任务不能因两张卡决定两次</td>
+</tr>
+<tr>
+<td>决定已提交，恢复前退出</td>
+<td>发件箱重新投递，检查点 ID 匹配才恢复</td>
+<td>唯一恢复事件，内容与终结轮次一致</td>
+</tr>
+<tr>
+<td>图已继续，业务状态未刷新</td>
+<td>以检查点进度补齐投影，不能再次发起决定</td>
+<td>审批、运行、正式件一致</td>
+</tr>
+<tr>
+<td>审批与超时同时发生</td>
+<td>对同一轮次加锁并使用数据库时间，首个有效终态胜出</td>
+<td>只有一种终态，不存在已超时又交付</td>
+</tr>
+<tr>
+<td>新知识索引构建一半失败</td>
+<td>丢弃候选构建结果，保留旧指针</td>
+<td>旧任务与新查询都能重现 K1</td>
+</tr>
+<tr>
+<td>上传已完成，进程中断</td>
+<td>读取对象摘要并补档，冲突对象隔离</td>
+<td>相同租户、报价、版本、文件种类与格式仅一份正式登记</td>
+</tr>
+<tr>
+<td>模型、配置或观测暂时不可用</td>
+<td>模型转手工，非关键配置用已验证缓存，日志待补报</td>
+<td>未放宽权限、审批、金额和费用限制</td>
+</tr>
+</tbody>
+</table>
+</div><h2 id="test-3">03　本地运行与服务分组</h2>
+<p><strong>先让一台机器跑起来。</strong> 当前工作区为 Windows，规划时能找到 Python 3.13、uv、Docker 客户端，主机可见内存约 31 GiB。项目建议用 uv 单独选择 Python 3.12。Docker 引擎与 pgvector 镜像已在 W0 验证，完整负载和沙箱兼容性留到后续实测。工作区的其他 Python 项目无需修改。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>组合</th>
+<th>启动内容</th>
+<th>用途与资源策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>core</td>
+<td>PostgreSQL 含 pgvector，API、Worker 初期在宿主运行</td>
+<td>适合日常测试。预留约 4–6 GiB 给开发服务，文件走本地目录</td>
+</tr>
+<tr>
+<td>models</td>
+<td>LiteLLM Proxy 与授权的模型端点</td>
+<td>不要求本机显卡，离线测试用 FakeModel，真实模型调用单独计费</td>
+</tr>
+<tr>
+<td>knowledge</td>
+<td>GraphDB，按需启用重排服务</td>
+<td>本地 RDFLib 可先跑，避免图服务、重排和本地大模型同时高负载</td>
+</tr>
+<tr>
+<td>channels</td>
+<td>飞书适配器、测试应用、获准的回调渠道</td>
+<td>使用测试企业和测试账号，回调可达性、权限和事件版本逐项验证</td>
+</tr>
+<tr>
+<td>delivery</td>
+<td>S3 兼容存储、沙箱服务与渲染镜像</td>
+<td>渲染执行器限并发与磁盘，未经许可不挂真实客户目录</td>
+</tr>
+<tr>
+<td>ops</td>
+<td>Nacos、Langfuse 及锁定版本要求的数据库、缓存、对象存储等</td>
+<td>单独拉起并测资源，完整联调时与应用存储分库及分桶，避免互相污染</td>
+</tr>
+</tbody>
+</table>
+</div><p>core 是默认基础组合。远程模型、飞书账号和本地 Python 库不计入 Compose 容器数。若要复核海报的 16 服务规模，记录 <code>docker compose --profile "*" config --services</code> 输出、实际运行进程、镜像版本、资源峰值和第三方托管项。Langfuse 需要的 Web、Worker、PostgreSQL、ClickHouse、Redis、对象存储及其他依赖随版本变化，按官方清单锁定。只启用一个面向业务的模型路由入口。</p>
+<h3>计划提供的启动与验收命令</h3>
+<p>以下为 P1–P11 需要实现的命令约定。W0 工程、Compose 和扩展迁移已建立，当前可执行步骤见本机启动手册。后续业务命令尚未实现。<code>pilot</code> 表示未来在 pyproject 中注册的 CLI。</p>
+<pre><code class="language-powershell"># P0 可立即执行的只读检查
+Set-Location -LiteralPath F:\study\opportunity-pilot
+uv --version
+docker version
+docker compose version
+python -m json.tool fixtures/park.json &gt; $null
+
+# P1 建立配置和锁文件后
+uv sync --frozen --group dev
+docker compose up -d db
+uv run alembic upgrade head
+uv run pilot seed --fixture fixtures/park.json
+uv run uvicorn pilot.api.main:app --host 127.0.0.1 --port 8000
+
+# P3 起，在另一个终端运行
+uv run pilot worker
+uv run pytest tests/unit tests/contract tests/integration -q
+
+# P10 起，先完成许可证、环境配置和访问范围校验
+docker compose --profile models --profile knowledge --profile delivery --profile ops up -d
+uv run pilot verify --suite acceptance --mode integrated
+</code></pre>
+<p>首轮启动只绑定回环地址，外部回调通过明确授权的接入点。数据库和图服务需要健康检查，迁移成功后再启动依赖进程。API 和 Worker 可在 P10 增加容器运行方式，二者共用镜像，避免宿主与容器各启一份消费者。开发机资源不足时将观测与图服务错峰启动，最后再做一次完整联调或使用授权的隔离主机。</p>
+<h2 id="test-4">04　安全、许可与运维</h2>
+<h3>上线前必须核验的边界</h3>
+<ul>
+<li><strong>权限</strong>　按租户、所有者、商机成员、受派任务和动作联合鉴权。JWT 验证签发方、受众、有效期和允许的算法。服务端查当前角色，停用账号不能靠旧卡片继续操作。对令牌、回调身份、检索、工具参数和下载执行一致校验。</li>
+<li><strong>输入与隐私</strong>　文档与模型回复是待验证数据。工具只开放固定的业务操作，用户输入不得改变访问范围或触发外发。模型和追踪系统只接收任务所需的最少内容，联系方式、密钥和客户编号按策略脱敏。审批内容与原文保留期限需由数据负责人确认。</li>
+<li><strong>沙箱</strong>　仅允许已登记的渲染镜像和参数，运行用户无特权，输入只读，输出限目录、格式与大小。初始建议每任务 1 核、1 GiB、60 秒、最多 20 MiB 输出，默认禁止外网，不挂宿主目录或容器管理接口。由外部 Worker 校验产物再上传。隔离条件无法满足时只使用受控静态模板。</li>
+<li><strong>对象存储</strong>　私有桶，按租户与业务对象区分路径，下载经过应用授权。对需要立即撤权的文件使用代理下载，普通临时链接设短有效期且明确到期前的访问风险。旧版文件仅供受权审计使用。</li>
+<li><strong>可观测性</strong>　每个任务记录 tenant 的匿名标识、trace_id、run_id、节点、模板版本、知识版本、模型别名、耗时、费用和错误分类。保存独立审计。Langfuse 故障时缓冲脱敏指标，审计写入失败则拒绝关键交易。</li>
+<li><strong>配置治理</strong>　Nacos 按环境与服务分组管理开关、模型别名、超时与阈值。密钥由环境注入或密钥服务提供。读取配置要做 schema 校验，保存上一份有效配置，安全策略无法验证时拒绝高风险操作。</li>
+</ul>
+<h3>依赖风险及替代路径</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>事项</th>
+<th>优先决策</th>
+<th>外部条件不满足时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GraphDB</td>
+<td>官方 11.2 文档说明 Free 为非商业许可，最多两个并发查询。11.0 起需申请并安装许可。先核对实际版本与用途</td>
+<td>用 RDFLib、owlrl、pySHACL 验证约定子集。保留 GraphDB 的真实联调项及性能差异</td>
+</tr>
+<tr>
+<td>MinIO</td>
+<td>官方社区仓库已于 2026-04-25 归档，使用前核对 AGPLv3、镜像来源和维护责任</td>
+<td>文件存储依赖 S3 协议。用现有授权实例验证 MinIO，或选受维护的兼容服务并注明差异</td>
+</tr>
+<tr>
+<td>OpenSandbox</td>
+<td>核对宿主环境、容器运行时和隔离配置，验证超时回收</td>
+<td>固定模板本地生成，独立沙箱执行保持未验收</td>
+</tr>
+<tr>
+<td>飞书</td>
+<td>申请企业测试应用、回调地址、必要权限及不同身份的测试账号</td>
+<td>本地工作台复用同一审批用例，事件替身仅测内部契约</td>
+</tr>
+<tr>
+<td>模型、文档和字体</td>
+<td>检查商用许可、区域、数据留存、外发限制、计价方式和字体嵌入授权</td>
+<td>仅用合成样例和获准资源，不将客户资料上传外部平台</td>
+</tr>
+<tr>
+<td>依赖升级</td>
+<td>固化 Python 锁文件、容器摘要、图规则集、SDK 与数据库迁移版本</td>
+<td>先在临时环境回放未完成审批，失败保留旧版执行路径</td>
+</tr>
+</tbody>
+</table>
+</div><h3>运维与回退</h3>
+<p>每日备份业务库、检查点、原始资料、知识发布清单和正式文件。初始演练目标为最多丢失 24 小时数据、4 小时内恢复，真实生产值由业务确认。恢复到隔离目录与独立数据库，先关闭所有通知和交付任务，核对文件摘要、已完成决定、未处理发件箱与检查点，再受控放行。业务迁移先加兼容字段再切换，旧字段延后移除。模型和配置可切回已验证版本，历史报价不重新生成。</p>
+<h2 id="test-5">05　交付判定与参考资料</h2>
+<h3>一次 10 分钟验收演示</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>用时</th>
+<th>操作</th>
+<th>让验收者看到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–2 分钟</td>
+<td>销售录入只有总数的需求，再补每园区数量</td>
+<td>未补充时没有报价，补齐后有 12 台控制器及资料来源</td>
+</tr>
+<tr>
+<td>2–4 分钟</td>
+<td>比较 5% 和 8% 折扣并送审</td>
+<td>前者被拦截，后者含税 353,464.00 元并生成两个待办</td>
+</tr>
+<tr>
+<td>4–6 分钟</td>
+<td>技术审批后停止 Worker，财务通过并重发回调，重启</td>
+<td>一个有效恢复，两个决定，旧轮次无法继续操作</td>
+</tr>
+<tr>
+<td>6–7 分钟</td>
+<td>销售申请交付，切换到另一租户尝试读取</td>
+<td>正式文件与报价一致，其他租户不可读</td>
+</tr>
+<tr>
+<td>7–9 分钟</td>
+<td>产品经理提交 K2，管理员批准后复查并回退</td>
+<td>间接依赖变为未知，K1 报价保持可复查</td>
+</tr>
+<tr>
+<td>9–10 分钟</td>
+<td>展示 trace、评测、依赖和成本记录</td>
+<td>能区分模拟与实接，定位一次失败和修复证据</td>
+</tr>
+</tbody>
+</table>
+</div><h3>随版本提交</h3>
+<ul>
+<li>锁文件、示例配置、迁移、种子、Compose 分组和运行命令。</li>
+<li>OpenAPI、状态迁移、权限矩阵、知识发布清单、查询模板与迁移说明。</li>
+<li>测试和评测报告、故障注入记录、性能与成本基线、已知限制。</li>
+<li>演示脚本、数据备份恢复手册、依赖许可表、真实集成证据和待解决清单。</li>
+</ul>
+<p>用下表记录每个外部依赖，避免“替身通过”掩盖尚未做完的工作。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>检查对象</th>
+<th>模式</th>
+<th>版本与环境</th>
+<th>用例或 trace</th>
+<th>实际结果</th>
+<th>负责人及下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>如飞书双人审批</td>
+<td>待接入 / 替身 / 实接</td>
+<td>待填写</td>
+<td>C05、C06</td>
+<td>未验证</td>
+<td>待分配</td>
+</tr>
+<tr>
+<td>如 GraphDB 推理</td>
+<td>待接入 / 替身 / 实接</td>
+<td>待填写</td>
+<td>C08、C09</td>
+<td>未验证</td>
+<td>待分配</td>
+</tr>
+</tbody>
+</table>
+</div><h3>官方资料</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>主题</th>
+<th>资料与核对重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工作流</td>
+<td><a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">LangGraph 中断</a>、<a href="https://docs.langchain.com/oss/python/langgraph/persistence" target="_blank" rel="noopener">持久化</a>、<a href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank" rel="noopener">图 API</a> · 节点重跑、thread_id、Send 与恢复参数</td>
+</tr>
+<tr>
+<td>图谱</td>
+<td><a href="https://graphdb.ontotext.com/documentation/11.2/licensing.html" target="_blank" rel="noopener">GraphDB 许可</a>、<a href="https://graphdb.ontotext.com/documentation/11.0/reasoning.html" target="_blank" rel="noopener">推理规则</a>、<a href="https://graphdb.ontotext.com/documentation/11.0/shacl-validation.html" target="_blank" rel="noopener">SHACL</a> · 版本、规则子集和建库配置</td>
+</tr>
+<tr>
+<td>检索</td>
+<td><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector</a> · 维度、过滤和近似召回</td>
+</tr>
+<tr>
+<td>协作与调用</td>
+<td><a href="https://open.feishu.cn/document/feishu-cards/card-callback-communication" target="_blank" rel="noopener">飞书卡片回调</a>、<a href="https://docs.litellm.ai/docs/proxy/quick_start" target="_blank" rel="noopener">LiteLLM Proxy</a> · 回调约定、模型配置</td>
+</tr>
+<tr>
+<td>交付</td>
+<td><a href="https://github.com/opensandbox-group/OpenSandbox" target="_blank" rel="noopener">OpenSandbox</a>、<a href="https://github.com/minio/minio" target="_blank" rel="noopener">MinIO 社区仓库</a> · 运行时、维护状态和许可</td>
+</tr>
+<tr>
+<td>治理</td>
+<td><a href="https://nacos.io/en/docs/latest/quickstart/quick-start/" target="_blank" rel="noopener">Nacos</a>、<a href="https://langfuse.com/self-hosting/deployment/docker-compose" target="_blank" rel="noopener">Langfuse Compose</a> · 版本依赖和自托管资源</td>
+</tr>
+</tbody>
+</table></div></article></div></main>
+<dialog><div class="query"><input placeholder="搜索审批、P4、RAG 或任务编号…" aria-label="文档搜索" id="query"><button id="close">关闭</button></div><div id="results"></div></dialog><script>
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s))
+const data=[["P0　业务边界与环境预检", "T01", "绘制两条业务流程并梳理术语、角色和越权边界", "—", "1", "业务词典、角色矩阵，能指出每个决定由谁负责"], ["P0　业务边界与环境预检", "T02", "逐行手算 OP-001，签认折扣阈值、税费、审批和交付定义", "T01", "1", "样例 C01–C10 各有输入、预期和负责人"], ["P0　业务边界与环境预检", "T03", "核对开发环境、飞书应用、模型配额、GraphDB 许可、S3 与沙箱宿主", "T01", "1", "依赖表列出已验证、待申请、替身和重试日期"], ["P0　业务边界与环境预检", "T04", "冻结 V0.1 范围，给技术选型和降级方式写决策记录", "T02,T03", "1", "业务流程图、验收清单、环境记录可供下一阶段使用"], ["P1　工程底座与租户隔离", "T05", "初始化 uv 包、开发依赖、质量检查、CI 和健康接口", "T04", "1", "仓库含锁文件和示例配置，离线单测在 CI 通过"], ["P1　工程底座与租户隔离", "T06", "启动 PostgreSQL，配置连接池、迁移和演示种子", "T05", "1", "空库升级到最新版本，重复播种无重复记录"], ["P1　工程底座与租户隔离", "T07", "实现 JWT 校验、成员关系、资源归属及任务受派人范围", "T06", "2", "同租户越权和跨租户测试均通过，C07 返回零条"], ["P1　工程底座与租户隔离", "T08", "统一异常、trace_id、请求幂等记录和事务审计", "T07", "1", "同键异参冲突，失败响应可追踪且不含敏感原文"], ["P1　工程底座与租户隔离", "T09", "跑隔离集成测试与迁移回归，写 Windows 启动说明", "T08", "1", "新建测试数据库能从头重跑，健康与就绪探针分开"], ["P2　本地销售闭环", "T10", "实现商机和需求表单、确认版本、缺项检测及客户历史页", "T09", "2", "销售能完成 E01–E03，C03 缺园区分布时没有报价"], ["P2　本地销售闭环", "T11", "实现固定产品目录、容量计算、模板方案、价表与 Decimal 定价", "T10", "2", "覆盖 E04–E06，C01、C02 金额一致，20 和 21 台边界正确"], ["P2　本地销售闭环", "T12", "加入报价修订、预算阻断、快照摘要和逐行比较", "T11", "1", "E07 展示差异，旧版变为不可提交，新版重置为草稿"], ["P2　本地销售闭环", "T13", "做本地待办、双人决定、驳回与权限校验，审批逻辑独立成用例", "T12", "2", "E08 按阈值派单，未审、驳回、自审均不能交付"], ["P2　本地销售闭环", "T14", "按批准快照渲染 HTML 报价、引用和文件清单，提供授权下载", "T13", "1", "E09 生成一个正式版本，回放 C01–C04 并保存演示记录"], ["P3　工作流与可靠恢复", "T15", "定义 graph state、七项契约、两类运行 ID 及事件格式", "T14", "1", "状态迁移表覆盖超时、撤销、驳回、重试"], ["P3　工作流与可靠恢复", "T16", "实现 jobs、inbox、outbox、租约、失败重试和死信回放", "T15", "2", "模拟领取后退出，租约到期能重新领取同一任务"], ["P3　工作流与可靠恢复", "T17", "接入持久化 saver，封装运行启动、中断、恢复和运行详情查询", "T16", "2", "重启进程后原 thread_id 的待办仍可处理"], ["P3　工作流与可靠恢复", "T18", "用 Send 准备多角色表单，汇合后设置单一等待点", "T17", "1", "相同 task_id 重跑无重复，技术表和财务表字段相互隔离"], ["P3　工作流与可靠恢复", "T19", "完成回调去重、轮次锁、唯一恢复事件和状态对账", "T18", "2", "C05、C06 与并发相反决定、超时竞态都不越过审批"], ["P3　工作流与可靠恢复", "T20", "SSE 断线续传、过程时间线、检查点兼容性回归", "T19", "1", "Last-Event-ID 可补发，进程故障演示留存运行记录"], ["P4　结构化 Agent 原型", "T21", "接 LiteLLM、模型别名、请求限额和脱敏追踪，添加 FakeModel", "T20", "1", "同一 schema 分别验证模拟与真实模型，记录使用量"], ["P4　结构化 Agent 原型", "T22", "实现 A1、A2 的客户匹配、字段抽取、澄清和人工确认", "T21", "2", "固定口语案例中不臆造缺失园区数量，保留原话证据"], ["P4　结构化 Agent 原型", "T23", "接 A3 与 A4，用样例证据起草方案、建议行项、解释差价", "T22", "2", "最终价由定价程序重算，伪造单价和未知 SKU 均被拦截"], ["P4　结构化 Agent 原型", "T24", "注册 A5 变更建议的结构化协议，先对模拟差异进行预览", "T23", "1", "E10 可以草拟申请，真实发布待 P6"], ["P4　结构化 Agent 原型", "T25", "完成按入口路由、预算控制、异常降级和五角色离线评测", "T24", "2", "每角色至少 10 个用例，实接记录与模拟结果分开"], ["P5　可追溯的文档检索", "T26", "准备 30 份可授权资料和 50 道标注题，冻结留出集", "T25", "2", "每题有租户、有效版本、证据集合或无答案标记"], ["P5　可追溯的文档检索", "T27", "解析 Markdown 和文本 PDF，按父子章节、页码和表格切片", "T26", "2", "重复导入无冗余，扫描页有明确待处理状态"], ["P5　可追溯的文档检索", "T28", "创建文档 ACL、中文全文索引与 pgvector 检索，限制版本", "T27", "2", "关键词、向量独立有基线，旧版与无权文档均不可见"], ["P5　可追溯的文档检索", "T29", "实现 RRF、重排、证据校验、父段展开与拒答逻辑", "T28", "2", "C10 引用可定位，重排器故障可回到融合结果"], ["P5　可追溯的文档检索", "T30", "实现索引并行构建和切换，跑迁移、回滚及对照评测", "T29", "2", "40 题中至少 36 题前五命中，10 个无答案至少 9 个正确拒答或澄清"], ["P6　产品本体与知识审批", "T31", "定义 20 个能力问题、产品词表、稳定 IRI 和推理范围", "T30", "1", "列出每题预期和证据路径，包括未知与冲突"], ["P6　产品本体与知识审批", "T32", "编写 TTL、SHACL、显式边清单和本地推理回归", "T31", "2", "C08、C09 通过，环和非法 SKU 被拦截"], ["P6　产品本体与知识审批", "T33", "接入 GraphDB 仓库与受限 SPARQL 查询模板", "T32", "2", "同一批问题比对本地结果，未经实测标记待接入"], ["P6　产品本体与知识审批", "T34", "实现 A5 变更差异、影响预览和双账号审批", "T33", "2", "申请人无法自审，驳回不改变当前发布号"], ["P6　产品本体与知识审批", "T35", "实现 Schema 同步、隔离构建、回归后切换与回退", "T34", "2", "构建失败保留旧版，过期基线不能覆盖新的发布"], ["P6　产品本体与知识审批", "T36", "将图推理与段落证据接入 A3，演示未知时追问", "T35", "1", "20 题预期一致，证据路径可读，历史报价不漂移"], ["P7　飞书协作与多角色表单", "T37", "完成应用配置、测试账号映射和回调校验", "T20,T03", "1", "未绑定或已停用账号不能审批，应用验证通过"], ["P7　飞书协作与多角色表单", "T38", "接入技术与财务卡片、发送记录、表单控件和理由校验", "T37", "2", "技术看选型证据，财务看税费与折扣，双方仅操作本人任务"], ["P7　飞书协作与多角色表单", "T39", "将平台事件映射到审批用例，做快速回执、节流更新与补偿", "T38", "2", "平台重复或延迟送达只生效一次，旧卡片不能覆盖新版"], ["P7　飞书协作与多角色表单", "T40", "真实双人联调并处理渠道掉线，演练本地待办接管", "T39", "1", "归档脱敏回执，卡片终态、工作台、决议表三方一致"], ["P8　长期记忆与隐私", "T41", "实现原始消息 Store 和用户、商机两级命名空间", "T25", "1", "同一用户不同商机上下文不互相污染"], ["P8　长期记忆与隐私", "T42", "按来源异步提取、去重、冲突标记，生成可追溯分层 Wiki", "T41", "2", "相同事件重复消费无重复记忆，冲突项可由用户确认"], ["P8　长期记忆与隐私", "T43", "接入上下文预算、过期、删除传播与缓存失效", "T42", "1", "原始消息撤销后重跑旧任务也不会恢复已删偏好"], ["P8　长期记忆与隐私", "T44", "构造 20 组跨会话用例，核对提取准确性与权限", "T43", "1", "隔离和删除用例全部通过，记录记忆命中与 token 用量"], ["P9　正式文件与受限执行", "T45", "制作方案、报价、引用清单与归档模板，锁定中文字体", "T36,T14", "2", "完整行金额与审批快照一致，无内部审批备注"], ["P9　正式文件与受限执行", "T46", "实现私有 S3 适配器、文件清单和授权下载", "T45", "2", "本地与 S3 契约一致，其他租户不能读取，撤权后下载失效"], ["P9　正式文件与受限执行", "T47", "验证 OpenSandbox 宿主并接入有资源上限的模板渲染任务", "T46", "2", "超时后清理，沙箱内无宿主凭据，异常保留失败状态"], ["P9　正式文件与受限执行", "T48", "实现渲染去重、暂存转正式、失败重试与孤立文件回收", "T47", "1", "上传完成后进程中断，重试不产生第二份正式交付件"], ["P10　配置、观测与评测", "T49", "接 Nacos 做版本化配置，定义热更新与重启边界", "T36,T40,T44,T48", "1", "无效配置拒绝生效，运行中的图固定策略和模板版本"], ["P10　配置、观测与评测", "T50", "接 Langfuse，关联 trace、节点、模型、费用和反馈", "T49", "2", "可从 run_id 找到脱敏调用链，观测中断不阻断审批"], ["P10　配置、观测与评测", "T51", "汇总角色、检索、知识、记忆和端到端数据集并建立基线", "T50", "2", "固定数据、模型、提示和评测代码，能复现实验差异"], ["P10　配置、观测与评测", "T52", "编写回归门槛和发布报告，设置每日与单次费用上限", "T51", "1", "硬性违规直接阻止发布，缺价格数据标未知"], ["P10　配置、观测与评测", "T53", "编写 Compose profiles、就绪检查、配置模板和版本清单", "T52", "2", "分别验证最小与完整组合，记录实际容器数及性能峰值"], ["P10　配置、观测与评测", "T54", "验证断网、限流、存储超时与观测故障的降级", "T53", "1", "明确每个依赖不可用时用户看到什么、如何恢复"], ["P11　全链路验收与交接", "T55", "运行十入口端到端与权限矩阵，补跨租户和多角色回归", "T54", "2", "业务关键用例全通过，每项能定位测试记录"], ["P11　全链路验收与交接", "T56", "执行并发、任务积压和故障恢复演练", "T55", "1", "提供 p50、p95、错误率、重试与资源峰值报告"], ["P11　全链路验收与交接", "T57", "异地目录还原数据库、发布清单、对象和检查点", "T56", "1", "恢复环境不触发现网通知，暂停任务可人工核对后继续"], ["P11　全链路验收与交接", "T58", "复查外部服务与数据授权、隐私和开源清单", "T57", "1", "未获许可或未实接的项有明确标记，不宣称通过"], ["P11　全链路验收与交接", "T59", "整理安装、升级、排障、演示脚本及已知问题", "T58", "2", "在新环境按文档重跑，保存缺陷与修复记录"], ["P11　全链路验收与交接", "T60", "评审是否具备交付条件并打版本标签", "T59", "1", "签署验收矩阵，未通过关键项时保留候选版本"]],tasks=$$('.task'),storeKey='opportunity.pilot.plan.1'
+let state={hours:30,ids:[]}
+try{let s=JSON.parse(localStorage.getItem(storeKey));if(s&&Array.isArray(s.ids))state=s}catch{}
+$('#hours').value=state.hours
+tasks.forEach(t=>t.checked=state.ids.includes(t.value))
+function status(save){
+ const done=tasks.filter(t=>t.checked),total=done.reduce((acc,t)=>acc+Number(t.dataset.days),0)
+ const hours=Number($('#hours').value)||30
+ $('#progressText').textContent=done.length+' / '+tasks.length
+ $('progress').value=total
+ $('#eta').textContent=total===90?'全部完成':'约 '+Math.ceil((90-total)*7.2/hours)+' 周'
+ $('#next').textContent=total===90?'查看验收 →':'下个任务 →'
+ if(save){try{localStorage.setItem(storeKey,JSON.stringify({hours,ids:done.map(t=>t.value)}))}catch{$('#warning').textContent='浏览器未开放本地存储，请导出进度。'}}
+}
+status(false)
+tasks.forEach(t=>t.onchange=()=>status(true))
+$('#hours').onchange=()=>status(true)
+$('#next').onclick=()=>{const t=tasks.find(t=>!t.checked);jump(t?t.value:'test')}
+function jump(id){
+ document.body.classList.remove('open')
+ const el=document.getElementById(id)
+ if(el){history.pushState(null,'','#'+id);el.scrollIntoView({block:'start'})}
+}
+$$('.export').forEach(b=>b.onclick=()=>{
+ let rows=[['阶段','编号','任务','前置','人日','完成证据','完成状态'],...data.map((r,i)=>[...r,tasks[i].checked?'已完成':'待完成'])]
+ let csv='\uFEFF'+rows.map(row=>row.map(cell=>'"'+String(cell).replace(/"/g,'""')+'"').join(',')).join('\r\n')
+ let url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}))
+ let link=document.createElement('a');link.href=url;link.download='商机智航-开发任务.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+})
+$('#print').onclick=()=>window.print()
+$('#menu').onclick=()=>document.body.classList.toggle('open')
+document.addEventListener('click',e=>{if(e.target.closest('a')||!e.target.closest('aside,#menu'))document.body.classList.remove('open')})
+const nav=$$('nav a'),heads=nav.map(el=>document.getElementById(el.hash.slice(1)))
+let here=null
+function navUpdate(){
+ let index=0
+ heads.forEach((h,i)=>{if(h&&h.getBoundingClientRect().top<110)index=i})
+ if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)index=nav.length-1
+ if(index===here)return;here=index
+ nav.forEach((n,i)=>n.classList.toggle('now',i===index))
+ const n=nav[index],rect=n.getBoundingClientRect(),box=$('nav').getBoundingClientRect()
+ if(rect.top<box.top||rect.bottom>box.bottom)$('nav').scrollTop+=rect.top-box.top-50
+ $('#crumb').textContent=n.textContent.replace(/^0[1-4](?=[^\d])/,'')
+}
+addEventListener('scroll',navUpdate,{passive:true});addEventListener('resize',navUpdate);navUpdate()
+const dialog=$('dialog'), results=$('#results'),query=$('#query')
+let group='项目概览'
+const entries=$$('.book h1,.book h2,.book h3,.book p,.book li,.book tbody tr,.book pre').map((el,i)=>{
+ if(el.matches('h1,h2'))group=el.textContent
+ if(!el.id)el.id='hit-'+i
+ return {id:el.id,group,text:el.textContent.replace(/\s+/g,' ').trim()}
+})
+function search(){
+ const q=query.value.trim().toLowerCase()
+ results.replaceChildren()
+ if(!q){results.textContent='输入关键词或任务编号，点击结果定位原文。';return}
+ let hits=entries.filter(e=>e.text.toLowerCase().includes(q))
+ if(!hits.length){results.textContent='没有匹配内容';return}
+ hits.slice(0,60).forEach(h=>{
+  let line=document.createElement('a'),tag=document.createElement('small')
+  line.href='#'+h.id;tag.textContent=h.group;line.append(tag,document.createTextNode(h.text.slice(0,165)))
+  line.onclick=e=>{e.preventDefault();dialog.close();jump(h.id)};results.append(line)
+ })
+}
+query.oninput=search
+$('#find').onclick=()=>{dialog.showModal();query.focus();query.select();search()}
+$('#close').onclick=()=>dialog.close()
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('open');if(e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#find').click()}})
+</script></body></html>

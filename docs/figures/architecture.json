@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "商机智航 · 从销售线索到审批交付",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "sales",
+        "label": "销售主线",
+        "focus": [
+          "access",
+          "service",
+          "ledger",
+          "graph",
+          "delivery"
+        ],
+        "note": "业务服务在同一事务中保存商机与任务。工作流调用定价服务，审批通过后才能生成交付件。"
+      },
+      {
+        "id": "review",
+        "label": "人工审批",
+        "focus": [
+          "access",
+          "approval",
+          "ledger",
+          "service",
+          "graph"
+        ],
+        "note": "审批入口复核身份与版本，记录决议并写入恢复事件。后台进程在原检查点继续。"
+      },
+      {
+        "id": "evidence",
+        "label": "知识与推理",
+        "focus": [
+          "govern",
+          "ontology",
+          "knowledge",
+          "docs",
+          "graph",
+          "agents",
+          "models"
+        ],
+        "note": "工作流固定证据版本供各角色使用。只有审批通过的本体版本才能成为新任务的依据。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "ledger",
+      "type": "database",
+      "label": "交易与审批记录",
+      "sublabel": "PostgreSQL · 事务发件箱",
+      "pos": [
+        367,
+        43
+      ],
+      "size": [
+        194,
+        75
+      ]
+    },
+    {
+      "id": "agents",
+      "type": "backend",
+      "label": "五个专业 Agent",
+      "sublabel": "按需调用 · 结构化输出",
+      "pos": [
+        686,
+        43
+      ],
+      "size": [
+        194,
+        75
+      ]
+    },
+    {
+      "id": "models",
+      "type": "cloud",
+      "label": "模型网关",
+      "sublabel": "LiteLLM · 预算与路由",
+      "pos": [
+        1005,
+        43
+      ],
+      "size": [
+        194,
+        75
+      ]
+    },
+    {
+      "id": "access",
+      "type": "frontend",
+      "label": "销售与审批入口",
+      "sublabel": "本地工作台 · 飞书卡片",
+      "pos": [
+        48,
+        251
+      ],
+      "size": [
+        194,
+        75
+      ]
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "label": "业务接口",
+      "sublabel": "FastAPI · 授权与审计",
+      "pos": [
+        367,
+        251
+      ],
+      "size": [
+        194,
+        75
+      ]
+    },
+    {
+      "id": "graph",
+      "type": "backend",
+      "label": "持久化工作流",
+      "sublabel": "LangGraph · 暂停与恢复",
+      "pos": [
+        686,
+        251
+      ],
+      "size": [
+        194,
+        75
+      ]
+    },
+    {
+      "id": "delivery",
+      "type": "backend",
+      "label": "定价与文件交付",
+      "sublabel": "规则计算 · 私有对象存储",
+      "pos": [
+        1005,
+        251
+      ],
+      "size": [
+        194,
+        75
+      ]
+    },
+    {
+      "id": "ontology",
+      "type": "database",
+      "label": "企业本体",
+      "sublabel": "OWL 2 RL · GraphDB",
+      "pos": [
+        367,
+        459
+      ],
+      "size": [
+        194,
+        75
+      ]
+    },
+    {
+      "id": "knowledge",
+      "type": "backend",
+      "label": "知识检索服务",
+      "sublabel": "范围过滤 · 版本锁定",
+      "pos": [
+        686,
+        459
+      ],
+      "size": [
+        194,
+        75
+      ]
+    },
+    {
+      "id": "docs",
+      "type": "database",
+      "label": "文档与记忆",
+      "sublabel": "pgvector · 分层 Wiki",
+      "pos": [
+        1005,
+        459
+      ],
+      "size": [
+        194,
+        75
+      ]
+    },
+    {
+      "id": "approval",
+      "type": "security",
+      "label": "审批控制",
+      "sublabel": "角色 · 轮次 · 草稿版本",
+      "pos": [
+        48,
+        43
+      ],
+      "size": [
+        194,
+        75
+      ]
+    },
+    {
+      "id": "govern",
+      "type": "backend",
+      "label": "本体变更审批",
+      "sublabel": "SHACL 校验 · 发布与回退",
+      "pos": [
+        48,
+        459
+      ],
+      "size": [
+        194,
+        75
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "access-service",
+      "from": "access",
+      "to": "service",
+      "label": "业务请求",
+      "variant": "emphasis"
+    },
+    {
+      "id": "service-graph",
+      "from": "service",
+      "to": "graph",
+      "label": "异步任务",
+      "variant": "emphasis"
+    },
+    {
+      "id": "graph-delivery",
+      "from": "graph",
+      "to": "delivery",
+      "label": "按阶段执行",
+      "variant": "emphasis"
+    },
+    {
+      "id": "service-ledger",
+      "from": "service",
+      "to": "ledger",
+      "label": "事务写入"
+    },
+    {
+      "id": "graph-agents",
+      "from": "graph",
+      "to": "agents",
+      "label": "委派任务"
+    },
+    {
+      "id": "agents-models",
+      "from": "agents",
+      "to": "models",
+      "label": "模型调用"
+    },
+    {
+      "id": "graph-knowledge",
+      "from": "graph",
+      "to": "knowledge",
+      "label": "读取证据",
+      "labelDy": 80
+    },
+    {
+      "id": "knowledge-ontology",
+      "from": "knowledge",
+      "to": "ontology",
+      "label": "SPARQL"
+    },
+    {
+      "id": "knowledge-docs",
+      "from": "knowledge",
+      "to": "docs",
+      "label": "混合检索"
+    },
+    {
+      "id": "access-approval",
+      "from": "access",
+      "to": "approval",
+      "label": "审批回调",
+      "variant": "security"
+    },
+    {
+      "id": "approval-ledger",
+      "from": "approval",
+      "to": "ledger",
+      "label": "记录决议",
+      "variant": "security"
+    },
+    {
+      "id": "access-govern",
+      "from": "access",
+      "to": "govern",
+      "label": "变更申请",
+      "labelDy": 80
+    },
+    {
+      "id": "govern-ontology",
+      "from": "govern",
+      "to": "ontology",
+      "label": "发布新版本"
+    }
+  ]
+}
