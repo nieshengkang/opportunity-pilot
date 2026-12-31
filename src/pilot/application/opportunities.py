@@ -7,8 +7,9 @@ from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import Connection, and_, insert, or_, select, update
+from sqlalchemy import Connection, and_, false, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.sql.elements import ColumnElement
 
 from pilot.adapters.tables import (
     accounts,
@@ -40,9 +41,10 @@ def member(conn: Connection, tenant_id: str, user_id: str) -> Member:
     return Member(tenant_id, user_id, role)
 
 
-def visible(actor: Member) -> Any:
+def visible(actor: Member) -> ColumnElement[bool]:
     o, t = opportunities.c, review_tasks.c
-    allowed = o.owner_id == actor.user_id
+    if actor.role == "sales":
+        return and_(o.tenant_id == actor.tenant_id, o.owner_id == actor.user_id)
     if actor.role in {"technical", "finance"}:
         granted = (
             select(t.id)
@@ -54,8 +56,8 @@ def visible(actor: Member) -> Any:
             )
             .exists()
         )
-        return and_(o.tenant_id == actor.tenant_id, or_(allowed, granted))
-    return and_(o.tenant_id == actor.tenant_id, allowed)
+        return and_(o.tenant_id == actor.tenant_id, granted)
+    return false()
 
 
 def projection(row: Any) -> dict[str, Any]:

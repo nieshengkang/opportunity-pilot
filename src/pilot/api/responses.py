@@ -1,5 +1,6 @@
 """Error contract for the versioned API. Keep the original probe protocol intact."""
 
+import logging
 from uuid import uuid4
 
 from fastapi import FastAPI, Request, Response
@@ -31,7 +32,14 @@ def install_handlers(app: FastAPI) -> None:
     @app.middleware("http")
     async def trace(request: Request, call_next: RequestResponseEndpoint) -> Response:
         request.state.trace_id = uuid4().hex
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            # Avoid returning or logging raw input, connection parameters or SQL arguments.
+            logging.getLogger(__name__).error(
+                "trace_id=%s failure=%s", request.state.trace_id, type(exc).__name__
+            )
+            response = failure(request, Problem(500, "internal_error", "请求处理失败。"))
         response.headers["X-Trace-ID"] = request.state.trace_id
         return response
 

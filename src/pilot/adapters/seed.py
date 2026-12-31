@@ -92,7 +92,10 @@ def seed_fixture(conn: sa.Connection, path: Path) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixture", type=Path, required=True)
-    args = parser.parse_args()
+    import_local(parser.parse_args().fixture)
+
+
+def import_local(path: Path) -> None:
     settings = Settings()
     if settings.db_host not in {"127.0.0.1", "::1", "localhost"}:
         raise SystemExit("合成数据仅支持本机开发库。")
@@ -102,7 +105,7 @@ def main() -> None:
     engine = sa.create_engine(url, hide_parameters=True)
     try:
         with engine.begin() as conn:
-            count = seed_fixture(conn, args.fixture)
+            count = seed_fixture(conn, path)
     except (OSError, ValueError, SQLAlchemyError):
         raise SystemExit("导入失败，请检查样例格式、数据库和迁移版本。") from None
     finally:

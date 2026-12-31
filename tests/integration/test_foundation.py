@@ -290,3 +290,30 @@ def test_audit_failure_rolls_back_resource_and_key(case: Scenario) -> None:
     assert case.counts() == (0, 0, 0)
     assert case.create(key).status_code == 201
     assert case.counts() == (1, 1, 1)
+
+
+def test_role_change_removes_owner_visibility(case: Scenario) -> None:
+    from pilot.adapters.tables import memberships
+
+    key = uid()
+    response = case.create(key)
+    resource = response.json()["id"]
+    with case.db.begin() as conn:
+        conn.execute(
+            memberships.update()
+            .where(memberships.c.tenant_id == case.tenant, memberships.c.user_id == case.owner)
+            .values(role="product_manager")
+        )
+    assert_error(case.client.get(f"{URL}/{resource}", headers=case.headers(case.owner)), 404)
+    assert_error(case.create(key), 403)
+
+
+def test_unexpected_error_is_safe_and_traceable(case: Scenario) -> None:
+    with patch(
+        "pilot.application.opportunities.record_audit",
+        side_effect=RuntimeError("private-stage-detail"),
+    ):
+        response = case.create(uid())
+    assert_error(response, 500)
+    assert "private-stage-detail" not in response.text
+    assert case.counts() == (0, 0, 0)

@@ -85,6 +85,6 @@ jobs:
           uv run --frozen alembic upgrade head
           uv run --frozen alembic upgrade head
           uv run --frozen alembic check
-          uv run --frozen python -m pilot.adapters.seed --fixture fixtures/park.json
-          uv run --frozen python -m pilot.adapters.seed --fixture fixtures/park.json
+          uv run --frozen pilot seed --fixture fixtures/park.json
+          uv run --frozen pilot seed --fixture fixtures/park.json
       - run: uv run --frozen pytest -q -m postgres
