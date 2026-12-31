@@ -1,10 +1,11 @@
-"""W0 supports explicit migrations. ORM metadata will arrive with the first schema."""
+"""Run explicit migrations and compare the database with the current Core metadata."""
 
 from alembic import context
 from sqlalchemy import create_engine
 from sqlalchemy.pool import NullPool
 
 from pilot.adapters.database import database_url
+from pilot.adapters.tables import metadata
 from pilot.config import Settings
 
 
@@ -21,7 +22,7 @@ def run_online() -> None:
 
     engine = create_engine(url, poolclass=NullPool)
     with engine.connect() as connection:
-        context.configure(connection=connection)
+        context.configure(connection=connection, target_metadata=metadata)
         with context.begin_transaction():
             context.run_migrations()
 
