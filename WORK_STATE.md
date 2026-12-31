@@ -4,9 +4,9 @@
 - **MODE**: `FULL`
 - **STATE_VERSION**: `1.1`
 - **UPDATED_AT**: `2026-12-31`
-- **CURRENT_PHASE**: `W1_EXECUTION_READY`
-- **CURRENT_STATUS**: `首批 T01–T09 已获启动授权`
-- **NEXT_PHASE**: `W2_WAVE_IN_PROGRESS · 按依赖执行 P0 与 P1`
+- **CURRENT_PHASE**: `W2_WAVE_IN_PROGRESS`
+- **CURRENT_STATUS**: `W1 核对完成，按授权推进 T01–T09`
+- **NEXT_PHASE**: `首批验收与远端验证，暂不启动 P2`
 - **CURRENT_AUTHORIZATION**: `T01–T09、本机验收、更新全景、新建并推送至 nieshengkang/opportunity-pilot 私有仓库。未授权合并或发布。`
 - **VERIFIED_BASELINE**: `84b831d`
 

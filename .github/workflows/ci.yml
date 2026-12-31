@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [develop, main]
   push:
-    branches: [develop, main]
+    branches: [develop, main, 'feat/**']
 
 permissions:
   contents: read
@@ -75,8 +75,16 @@ jobs:
       - run: uv python install 3.12
       - run: uv lock --check
       - run: uv sync --frozen --group dev
-      - run: uv run --frozen ruff check src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py
-      - run: uv run --frozen ruff format --check src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py
-      - run: uv run --frozen mypy src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py
-      - run: uv run --frozen alembic upgrade head
-      - run: uv run --frozen pytest -q
+      - run: uv run --frozen ruff check src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py scripts/verify_postgres.py
+      - run: uv run --frozen ruff format --check src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py scripts/verify_postgres.py
+      - run: uv run --frozen mypy src tests migrations scripts/init_local.py scripts/start_local.py scripts/check_project.py scripts/verify_postgres.py
+      - name: Offline tests before provisioning
+        run: uv run --frozen pytest -q -m "not postgres"
+      - name: Migrate and reproduce the demo seed
+        run: |
+          uv run --frozen alembic upgrade head
+          uv run --frozen alembic upgrade head
+          uv run --frozen alembic check
+          uv run --frozen python -m pilot.adapters.seed --fixture fixtures/park.json
+          uv run --frozen python -m pilot.adapters.seed --fixture fixtures/park.json
+      - run: uv run --frozen pytest -q -m postgres

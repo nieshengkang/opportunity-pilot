@@ -17,3 +17,4 @@ class Settings(BaseSettings):
     db_user: str = Field(default="pilot", min_length=1)
     db_name: str = Field(default="pilot", min_length=1)
     db_password: SecretStr | None = None
+    jwt_secret: SecretStr | None = None

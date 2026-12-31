@@ -30,5 +30,6 @@ def health_engine(settings: Settings) -> Engine | None:
         max_overflow=0,
         pool_timeout=2,
         pool_pre_ping=True,
+        hide_parameters=True,
         connect_args={"options": "-c statement_timeout=3000"},
     )
