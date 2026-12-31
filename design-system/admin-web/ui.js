@@ -73,8 +73,10 @@ function requirementsOK() {
 }
 function price(rate=state.rate,sites=state.sites) {
   // Integer cents, discount in basis points, tax rounded half-up per line.
-  const valid = /^\d{1,2}(\.\d{1,2})?$/.test(rate);
-  const bp = valid ? Math.round(Number(rate)*100) : 0;
+  // Discount above 10% is an input validation error: no formal amounts or preview.
+  const formatted = /^\d{1,2}(\.\d{1,2})?$/.test(rate);
+  const bp = formatted ? Math.round(Number(rate)*100) : 0;
+  const valid = formatted && bp <= 1000;
   const qty = [240,sites.reduce((n,v)=>n+Math.ceil(Number(v)/20),0),1,1];
   const rows = products.map(([name,sku,each],i)=>{
     const subtotal = each*100*qty[i];
@@ -84,7 +86,7 @@ function price(rate=state.rate,sites=state.sites) {
   });
   const sum = key => rows.reduce((x,r)=>x+r[key],0);
   const total=sum('total'), remaining=36000000-total;
-  const reason=!valid?'请输入最多两位小数的折扣。':bp>1000?'折扣超过 10%，禁止送审。':remaining<0?'超出预算 '+money(-remaining)+' 元，禁止送审。':'';
+  const reason=!formatted?'请输入最多两位小数的折扣。':bp>1000?'折扣超过 10%，属于输入校验错误，禁止送审。':remaining<0?'超出预算 '+money(-remaining)+' 元，禁止送审。':'';
   return {rows,valid,net:sum('net'),tax:sum('tax'),base:sum('subtotal'),total,remaining,reason,dual:bp>500};
 }
 const ready = () => requirementsOK() && state.confirmed;

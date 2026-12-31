@@ -78,7 +78,7 @@ function pricingBody() {
     <tbody>${p.rows.map((r,i)=>`<tr><td>${itemName(i,r)}</td><td>${r.qty}</td><td>${money(r.each*100)}</td><td>${p.valid?money(r.tax):'—'}</td><td>${p.valid?money(r.total):'—'}</td></tr>`).join('')}</tbody></table></div>
     <div class="bill-add">${state.sent?btn('revise','创建修订','text','edit'):btn('catalog','＋ 添加行项','text')}</div>
     ${totals(p)}
-    <div class="quote-footer"><span>${p.dual?'需技术、财务双审':'需技术审核'}</span>
+    <div class="quote-footer"><span>${p.valid?(p.dual?'需技术、财务双审':'需技术审核'):'折扣输入校验未通过'}</span>
       <div class="actions">${btn('quotePreview','预览报价单','','',!p.valid)}
       ${state.sent?go(6,'查看审批'):btn('submit','提交审批 '+icon('arrow',17),'primary','',Boolean(p.reason))}</div>
     </div>`;
