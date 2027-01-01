@@ -15,7 +15,7 @@ from typing import Annotated, Any
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
-from sqlalchemy import Connection, func, insert, select, update
+from sqlalchemy import Connection, func, insert, or_, select, update
 
 from pilot.adapters.tables import (
     memberships,
@@ -424,7 +424,12 @@ def _task_summary(row: Mapping[Any, Any]) -> dict[str, Any]:
 
 
 def _listed_rows(conn: Connection, actor: Member, *, status: str, limit: int, offset: int) -> Any:
-    """Assigned rows joined with their round number for the §4.1 summary fields."""
+    """Assigned rows joined with their round number for the §4.1 summary fields.
+
+    Contract §4.1: P1 legacy rows (``round_id IS NULL``) appear only while
+    PENDING; closed legacy rows stay hidden under every status filter while P2
+    rows are returned in whatever state was requested.
+    """
     rt = review_tasks.c
     rr = review_rounds.c
     query = (
@@ -433,6 +438,7 @@ def _listed_rows(conn: Connection, actor: Member, *, status: str, limit: int, of
         .where(
             rt.tenant_id == actor.tenant_id,
             rt.assignee_id == actor.user_id,
+            or_(rt.round_id.is_not(None), rt.status == states.ReviewTaskStatus.PENDING.value),
         )
     )
     if status != "ALL":
