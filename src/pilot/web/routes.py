@@ -1,4 +1,4 @@
-"""W01-W07 Jinja2 page routes for the local sales loop (T10 frontend slice)."""
+"""W01-W10 Jinja2 page routes for the local sales loop (T10/T13 frontend slices)."""
 
 import logging
 import re
@@ -8,11 +8,14 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from sqlalchemy import Connection
 from sqlalchemy.exc import SQLAlchemyError
 
 from pilot.api.identity import Identity
 from pilot.application import opportunities as opportunity_service
+from pilot.application import quoting as quote_service
 from pilot.application import requirements as requirement_service
+from pilot.application import reviews as review_service
 from pilot.application.context import Member
 from pilot.application.errors import (
     Problem,
@@ -21,6 +24,7 @@ from pilot.application.errors import (
     not_found,
     unavailable,
 )
+from pilot.config import Settings
 from pilot.web import forms, rendering
 from pilot.web.security import (
     AuthResult,
@@ -202,6 +206,79 @@ def _load_owned_requirement_data(
         message = opportunity_service.latest_message(conn, actor, opportunity_id)
         requirement = requirement_service.find_latest_requirement(conn, actor, opportunity_id)
         return actor, opportunity, message, requirement
+
+
+def _review_status_filter(request: Request) -> str:
+    raw = request.query_params.get("status")
+    if raw is None:
+        return "PENDING"
+    if raw not in forms.REVIEW_STATUS_FILTERS:
+        raise invalid_request(("status",))
+    return raw
+
+
+def _decision_form(
+    task: dict[str, Any],
+    *,
+    decision: str = "",
+    reason: str = "",
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
+    """Hidden-field state for the W10 decision form; a fresh key on every render."""
+    round_info = task.get("round")
+    round_no = int(round_info["round_no"]) if round_info else 0
+    content_hash = str(round_info["content_hash"]) if round_info else ""
+    return {
+        "idempotency_key": idempotency_key if idempotency_key else uuid4().hex,
+        "round_no": round_no,
+        "content_hash": content_hash,
+        "decision": decision,
+        "reason": reason,
+    }
+
+
+def _review_detail_context(
+    request: Request,
+    actor: Member | None,
+    csrf_token: str,
+    *,
+    task: dict[str, Any],
+    decision_form: dict[str, Any],
+    errors: dict[str, Any] | None,
+) -> dict[str, Any]:
+    return rendering.page_context(
+        request,
+        actor,
+        csrf_token,
+        active="review_tasks",
+        errors=errors,
+        task=task,
+        snapshot=task.get("snapshot"),
+        can_decide=bool(task.get("can_decide")),
+        decision_form=decision_form,
+    )
+
+
+def _render_review_detail(
+    request: Request,
+    actor: Member | None,
+    csrf_token: str,
+    csrf_is_new: bool,
+    *,
+    task: dict[str, Any],
+    decision_form: dict[str, Any],
+    errors: dict[str, Any] | None,
+    status_code: int = 200,
+) -> HTMLResponse:
+    context = _review_detail_context(
+        request, actor, csrf_token, task=task, decision_form=decision_form, errors=errors
+    )
+    return rendering.render_page(
+        "reviews/detail.html",
+        context,
+        status_code=status_code,
+        csrf_cookie=csrf_token if csrf_is_new else None,
+    )
 
 
 def _static_response(name: str) -> Response:
@@ -389,6 +466,56 @@ def account_history_page(request: Request, account_id: str) -> Response:
         return rendering.render_error(request, _internal_error(), actor=actor)
 
 
+def _extended_quote_summary(
+    conn: Connection, current: Member, request: Request, opportunity_id: str
+) -> dict[str, Any] | None:
+    """Latest quote summary plus the T13 review entry fields (hash/blockers/progress).
+
+    Built from the frozen ``latest_quote_summary`` plus the ``get_quote`` use case
+    so the sales owner sees the same data the /v1 endpoint returns; every rule and
+    lazy-expiry trigger stays inside the application layer.
+    """
+    summary = opportunity_service.latest_quote_summary(conn, current, opportunity_id)
+    if summary is None:
+        return None
+    detail = quote_service.get_quote(
+        conn, current, str(summary["quote_id"]), trace_id=request.state.trace_id
+    )
+    body = detail.body
+    return {
+        **summary,
+        "content_hash": str(body["content_hash"]),
+        "blockers": list(body["blockers"]),
+        "row_version": int(body["row_version"]),
+        "required_roles": list(body["required_roles"]),
+        "review_progress": body["review_progress"],
+    }
+
+
+def _opportunity_page_data(
+    conn: Connection, current: Member, request: Request, opportunity_id: str
+) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any] | None, dict[str, str | None]]:
+    """W04 context pieces shared by the detail page and the submit-review error path."""
+    opportunity = opportunity_service.fetch_one(conn, current, opportunity_id)
+    latest_requirement: dict[str, Any] | None = None
+    quote_summary: dict[str, Any] | None = None
+    if current.role == "sales" and opportunity["owner_id"] == current.user_id:
+        latest_requirement = requirement_service.find_latest_requirement(
+            conn, current, opportunity_id
+        )
+        quote_summary = _extended_quote_summary(conn, current, request, opportunity_id)
+    canonical_id = str(opportunity["id"])
+    links: dict[str, str | None] = {
+        "requirements": f"/web/opportunities/{canonical_id}/requirements",
+        "reviews": "/web/review-tasks",
+        "delivery": (
+            f"/web/quotes/{quote_summary['quote_id']}/delivery" if quote_summary else None
+        ),
+        "new_opportunity": "/web/opportunities/new",
+    }
+    return opportunity, latest_requirement, quote_summary, links
+
+
 @router.get("/opportunities/{opportunity_id}")
 def opportunity_detail_page(request: Request, opportunity_id: str) -> Response:
     csrf_token, csrf_is_new = resolve_csrf(request)
@@ -397,25 +524,9 @@ def opportunity_detail_page(request: Request, opportunity_id: str) -> Response:
         auth = authenticate_request(request)
         with web_transaction(request, auth.identity) as (conn, current):
             actor = current
-            opportunity = opportunity_service.fetch_one(conn, current, opportunity_id)
-            latest_requirement: dict[str, Any] | None = None
-            quote_summary: dict[str, Any] | None = None
-            if current.role == "sales" and opportunity["owner_id"] == current.user_id:
-                latest_requirement = requirement_service.find_latest_requirement(
-                    conn, current, opportunity_id
-                )
-                quote_summary = opportunity_service.latest_quote_summary(
-                    conn, current, opportunity_id
-                )
-        canonical_id = str(opportunity["id"])
-        links = {
-            "requirements": f"/web/opportunities/{canonical_id}/requirements",
-            "reviews": "/web/review-tasks",
-            "delivery": (
-                f"/web/quotes/{quote_summary['quote_id']}/delivery" if quote_summary else None
-            ),
-            "new_opportunity": "/web/opportunities/new",
-        }
+            opportunity, latest_requirement, quote_summary, links = _opportunity_page_data(
+                conn, current, request, opportunity_id
+            )
         context = rendering.page_context(
             request,
             actor,
@@ -425,6 +536,7 @@ def opportunity_detail_page(request: Request, opportunity_id: str) -> Response:
             latest_requirement=latest_requirement,
             quote_summary=quote_summary,
             links=links,
+            idempotency_key=uuid4().hex,
         )
         return rendering.render_page(
             "opportunities/detail.html",
@@ -582,6 +694,308 @@ async def submit_requirement(request: Request, opportunity_id: str) -> Response:
                 source_refs=source_refs,
                 intent=intent_raw if intent_raw in {"save_draft", "confirm"} else "confirm",
                 etag=_requirement_etag(latest),
+                errors=rendering.error_context(exc),
+                status_code=exc.status,
+            )
+        return rendering.render_error(request, exc, actor=actor)
+    except SQLAlchemyError:
+        return rendering.render_error(request, unavailable(), actor=actor)
+    except Exception as exc:
+        _log_unexpected(exc)
+        return rendering.render_error(request, _internal_error(), actor=actor)
+
+
+@router.get("/review-tasks")
+def review_tasks_page(request: Request) -> Response:
+    """W08: the assigned reviewer's local todo list (technical/finance only)."""
+    csrf_token, csrf_is_new = resolve_csrf(request)
+    actor: Member | None = None
+    try:
+        auth = authenticate_request(request)
+        limit, offset = _pagination(request)
+        status = _review_status_filter(request)
+        with web_transaction(request, auth.identity) as (conn, current):
+            actor = current
+            listing = review_service.list_review_tasks(
+                conn,
+                current,
+                status=status,
+                limit=limit,
+                offset=offset,
+                trace_id=request.state.trace_id,
+            )
+        context = rendering.page_context(
+            request,
+            actor,
+            csrf_token,
+            active="review_tasks",
+            tasks=listing["items"],
+            filters={"status": status},
+            pagination={"limit": int(listing["limit"]), "offset": int(listing["offset"])},
+            is_technical_or_finance=True,
+        )
+        return rendering.render_page(
+            "reviews/list.html",
+            context,
+            csrf_cookie=csrf_token if csrf_is_new else None,
+        )
+    except Problem as exc:
+        return rendering.render_error(request, exc, actor=actor, back_url="/web/review-tasks")
+    except SQLAlchemyError:
+        return rendering.render_error(
+            request, unavailable(), actor=actor, back_url="/web/review-tasks"
+        )
+    except Exception as exc:
+        _log_unexpected(exc)
+        return rendering.render_error(
+            request, _internal_error(), actor=actor, back_url="/web/review-tasks"
+        )
+
+
+@router.get("/review-tasks/{task_id}")
+def review_task_page(request: Request, task_id: str) -> Response:
+    """W09: assignee-only detail with the role-cropped snapshot and decision form."""
+    csrf_token, csrf_is_new = resolve_csrf(request)
+    actor: Member | None = None
+    try:
+        auth = authenticate_request(request)
+        with web_transaction(request, auth.identity) as (conn, current):
+            actor = current
+            task = review_service.read_review_task(
+                conn, current, task_id, trace_id=request.state.trace_id
+            )
+        return _render_review_detail(
+            request,
+            actor,
+            csrf_token,
+            csrf_is_new,
+            task=task,
+            decision_form=_decision_form(task),
+            errors=None,
+        )
+    except Problem as exc:
+        return rendering.render_error(request, exc, actor=actor, back_url="/web/review-tasks")
+    except SQLAlchemyError:
+        return rendering.render_error(
+            request, unavailable(), actor=actor, back_url="/web/review-tasks"
+        )
+    except Exception as exc:
+        _log_unexpected(exc)
+        return rendering.render_error(
+            request, _internal_error(), actor=actor, back_url="/web/review-tasks"
+        )
+
+
+def _rerender_decision_page(
+    request: Request,
+    auth: AuthResult,
+    csrf_token: str,
+    csrf_is_new: bool,
+    task_id: str,
+    *,
+    decision: str,
+    reason: str,
+    errors: dict[str, Any],
+    status_code: int,
+) -> Response:
+    """Reload the task and re-render W09 with the error, echoed input and a fresh key."""
+    actor: Member | None = None
+    try:
+        with web_transaction(request, auth.identity) as (conn, current):
+            actor = current
+            task = review_service.read_review_task(
+                conn, current, task_id, trace_id=request.state.trace_id
+            )
+    except Problem as reload_exc:
+        return rendering.render_error(
+            request, reload_exc, actor=actor, back_url="/web/review-tasks"
+        )
+    except SQLAlchemyError:
+        return rendering.render_error(
+            request, unavailable(), actor=actor, back_url="/web/review-tasks"
+        )
+    return _render_review_detail(
+        request,
+        actor,
+        csrf_token,
+        csrf_is_new,
+        task=task,
+        decision_form=_decision_form(task, decision=decision, reason=reason),
+        errors=errors,
+        status_code=status_code,
+    )
+
+
+@router.post("/review-tasks/{task_id}/decisions")
+async def review_decision_submit(request: Request, task_id: str) -> Response:
+    """W10: record the assignee's approve/reject decision through the E08 use case."""
+    csrf_token, csrf_is_new = resolve_csrf(request)
+    try:
+        auth = authenticate_request(request)
+    except Problem as exc:
+        return rendering.render_error(request, exc, actor=None, back_url="/web/review-tasks")
+    try:
+        params = await forms.read_form(request)
+    except Problem as exc:
+        return rendering.render_error(request, exc, actor=None, back_url="/web/review-tasks")
+    if not auth.used_bearer and not csrf_matches(request, forms.first_value(params, "csrf_token")):
+        return rendering.render_error(
+            request, forbidden(), actor=None, back_url="/web/review-tasks"
+        )
+
+    decision = ""
+    reason = ""
+    actor: Member | None = None
+    try:
+        form = forms.parse_decision_form(params)
+        decision = str(form["decision"])
+        reason = str(form["reason"])
+        key_text = forms.first_value(params, "idempotency_key")
+        with web_transaction(request, auth.identity) as (conn, current):
+            actor = current
+            key = validate_idempotency_key(key_text)
+            if key is None:
+                raise invalid_request(("idempotency_key",))
+            result = review_service.record_decision(
+                conn,
+                current,
+                task_id,
+                payload={
+                    "round_no": form["round_no"],
+                    "content_hash": form["content_hash"],
+                    "decision": decision,
+                    "reason": reason.strip() or None,
+                },
+                idempotency_key=key,
+                trace_id=request.state.trace_id,
+            )
+        verdict = str(result.body.get("decision", {}).get("verdict", ""))
+        token = "decision_approved" if verdict == "APPROVE" else "decision_rejected"
+        return RedirectResponse(
+            url=f"/web/review-tasks?status=PENDING&flash={token}",
+            status_code=303,
+        )
+    except Problem as exc:
+        if exc.status in {403, 409, 412, 422}:
+            return _rerender_decision_page(
+                request,
+                auth,
+                csrf_token,
+                csrf_is_new,
+                task_id,
+                decision=decision,
+                reason=reason,
+                errors=rendering.error_context(exc),
+                status_code=exc.status,
+            )
+        return rendering.render_error(request, exc, actor=actor, back_url="/web/review-tasks")
+    except SQLAlchemyError:
+        return rendering.render_error(
+            request, unavailable(), actor=actor, back_url="/web/review-tasks"
+        )
+    except Exception as exc:
+        _log_unexpected(exc)
+        return rendering.render_error(
+            request, _internal_error(), actor=actor, back_url="/web/review-tasks"
+        )
+
+
+def _rerender_opportunity_submit_error(
+    request: Request,
+    auth: AuthResult,
+    csrf_token: str,
+    csrf_is_new: bool,
+    quote_id: str,
+    *,
+    errors: dict[str, Any],
+    status_code: int,
+) -> Response:
+    """Reload the sales owner's opportunity page and show the submit error inline."""
+    actor: Member | None = None
+    try:
+        with web_transaction(request, auth.identity) as (conn, current):
+            actor = current
+            detail = quote_service.get_quote(
+                conn, current, quote_id, trace_id=request.state.trace_id
+            )
+            opportunity_id = str(detail.body["opportunity_id"])
+            opportunity, latest_requirement, quote_summary, links = _opportunity_page_data(
+                conn, current, request, opportunity_id
+            )
+    except (Problem, SQLAlchemyError) as reload_exc:
+        problem = reload_exc if isinstance(reload_exc, Problem) else unavailable()
+        return rendering.render_error(request, problem, actor=actor)
+    context = rendering.page_context(
+        request,
+        actor,
+        csrf_token,
+        active="opportunities",
+        errors=errors,
+        opportunity=opportunity,
+        latest_requirement=latest_requirement,
+        quote_summary=quote_summary,
+        links=links,
+        idempotency_key=uuid4().hex,
+    )
+    return rendering.render_page(
+        "opportunities/detail.html",
+        context,
+        status_code=status_code,
+        csrf_cookie=csrf_token if csrf_is_new else None,
+    )
+
+
+@router.post("/quotes/{quote_id}/reviews")
+async def quote_review_submit(request: Request, quote_id: str) -> Response:
+    """Sales owner sends a DRAFT quote for approval (W08 entry on the W04 page)."""
+    csrf_token, csrf_is_new = resolve_csrf(request)
+    try:
+        auth = authenticate_request(request)
+    except Problem as exc:
+        return rendering.render_error(request, exc, actor=None)
+    try:
+        params = await forms.read_form(request)
+    except Problem as exc:
+        return rendering.render_error(request, exc, actor=None)
+    if not auth.used_bearer and not csrf_matches(request, forms.first_value(params, "csrf_token")):
+        return rendering.render_error(request, forbidden(), actor=None)
+
+    actor: Member | None = None
+    try:
+        form = forms.parse_review_submit_form(params)
+        key_text = forms.first_value(params, "idempotency_key")
+        with web_transaction(request, auth.identity) as (conn, current):
+            actor = current
+            key = validate_idempotency_key(key_text)
+            if key is None:
+                raise invalid_request(("idempotency_key",))
+            settings: Settings = request.app.state.settings
+            review_service.submit_review(
+                conn,
+                current,
+                quote_id,
+                payload={"revision": form["revision"], "content_hash": form["content_hash"]},
+                idempotency_key=key,
+                if_match=form["if_match"],
+                trace_id=request.state.trace_id,
+                review_deadline_hours=settings.review_deadline_hours,
+            )
+            detail = quote_service.get_quote(
+                conn, current, quote_id, trace_id=request.state.trace_id
+            )
+            opportunity_id = str(detail.body["opportunity_id"])
+        return RedirectResponse(
+            url=f"/web/opportunities/{opportunity_id}?flash=review_submitted",
+            status_code=303,
+        )
+    except Problem as exc:
+        if exc.status in {409, 412, 422} and actor is not None and actor.role == "sales":
+            return _rerender_opportunity_submit_error(
+                request,
+                auth,
+                csrf_token,
+                csrf_is_new,
+                quote_id,
                 errors=rendering.error_context(exc),
                 status_code=exc.status,
             )

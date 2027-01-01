@@ -23,6 +23,9 @@
         {% if actor and actor.role == 'sales' %}
         <a class="nav-item{% if nav.active == 'opportunity_new' %} is-active{% endif %}" href="/web/opportunities/new"{% if nav.active == 'opportunity_new' %} aria-current="page"{% endif %}>新建商机</a>
         {% endif %}
+        {% if actor and actor.role in ['technical', 'finance'] %}
+        <a class="nav-item{% if nav.active == 'review_tasks' %} is-active{% endif %}" href="/web/review-tasks"{% if nav.active == 'review_tasks' %} aria-current="page"{% endif %}>我的待办</a>
+        {% endif %}
       </nav>
       <div class="rail-note">
         <span class="tag tag-neutral">本地演示</span>

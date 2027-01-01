@@ -20,7 +20,7 @@
     </div>
     {% endif %}
     <div class="actions">
-      <a class="btn btn-primary" href="{{ back_url }}">返回商机列表</a>
+      <a class="btn btn-primary" href="{{ back_url }}">{% if back_url == '/web/review-tasks' %}返回待办列表{% else %}返回商机列表{% endif %}</a>
     </div>
     <p class="hint">请返回后重试；若问题持续出现，请联系本地演示环境管理员。</p>
   </div>

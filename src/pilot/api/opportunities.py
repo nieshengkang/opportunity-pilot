@@ -108,12 +108,6 @@ def read(
         return result
 
 
-@router.get("/review-tasks/{task_id}", response_model=ReviewTask)
-def task(request: Request, identity: Principal, task_id: str) -> dict[str, Any]:
-    with transaction(request, identity) as (conn, actor):
-        return service.assigned_task(conn, actor, task_id)
-
-
 @router.post("/opportunities", status_code=201, response_model=OpportunityCreated)
 def create(
     request: Request,

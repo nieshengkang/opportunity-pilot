@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}我的待办 · 商机智航{% endblock %}
+{% block crumb %}审批 / 我的待办{% endblock %}
+{% block content %}
+{% set status_labels = {'PENDING': '待处理', 'APPROVED': '已同意', 'REJECTED': '已驳回', 'EXPIRED': '已过期', 'CANCELLED': '已取消', 'ALL': '全部'} %}
+{% set status_classes = {'PENDING': 'tag-warn', 'APPROVED': 'tag-ok', 'REJECTED': 'tag-danger', 'EXPIRED': 'tag-neutral', 'CANCELLED': 'tag-neutral', 'ALL': 'tag-neutral'} %}
+{% set role_labels = {'technical': '技术审核', 'finance': '财务审核'} %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">E08 · 审批待办</p>
+    <h1>我的待办</h1>
+    <p class="subtitle">仅展示受派给当前身份的审批任务；金额与方案详情请进入任务详情页查看。</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/web/opportunities">商机列表</a>
+  </div>
+</div>
+<div class="filter-bar">
+  <span class="tag tag-neutral">状态筛选</span>
+  {% for choice in ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED', 'CANCELLED', 'ALL'] %}
+  <a class="btn btn-small{% if filters.status == choice %} btn-primary{% endif %}" href="/web/review-tasks?status={{ choice }}"{% if filters.status == choice %} aria-current="true"{% endif %}>{{ status_labels[choice] }}</a>
+  {% endfor %}
+</div>
+<section class="panel">
+  <div class="panel-head">
+    <h2>受派任务</h2>
+    <span class="muted">当前页 {{ tasks | length }} 条</span>
+  </div>
+  {% if tasks %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">任务编号</th>
+          <th scope="col">商机</th>
+          <th scope="col">报价版本</th>
+          <th scope="col">所需岗位</th>
+          <th scope="col">轮次</th>
+          <th scope="col">状态</th>
+          <th scope="col">截止时间</th>
+          <th scope="col">决定时间</th>
+          <th scope="col">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in tasks %}
+        <tr>
+          <td>
+            <a class="row-title" href="/web/review-tasks/{{ item.id | urlencode }}">{{ item.id }}</a>
+          </td>
+          <td><code>{{ item.opportunity_id }}</code></td>
+          <td>
+            {% if item.quote_id %}
+            <code>{{ item.quote_id }}</code> · v{{ item.quote_rev }}
+            {% else %}—{% endif %}
+          </td>
+          <td>{% if item.required_role %}{{ role_labels.get(item.required_role, item.required_role) }}{% else %}—{% endif %}</td>
+          <td>{% if item.round_no %}第 {{ item.round_no }} 轮{% else %}—{% endif %}</td>
+          <td><span class="tag {{ status_classes.get(item.status, 'tag-neutral') }}">{{ status_labels.get(item.status, item.status) }}</span></td>
+          <td class="mono">{{ item.deadline_at if item.deadline_at else '—' }}</td>
+          <td class="mono">{{ item.decided_at if item.decided_at else '—' }}</td>
+          <td class="row-actions">
+            <a class="btn btn-small" href="/web/review-tasks/{{ item.id | urlencode }}">查看详情</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p class="empty-title">暂无{{ status_labels.get(filters.status, filters.status) }}任务</p>
+    <p class="muted">销售提交审批后，受派给当前身份的任务会出现在这里。</p>
+  </div>
+  {% endif %}
+  <div class="pagination">
+    <div class="muted">
+      {% if tasks %}第 {{ pagination.offset + 1 }}–{{ pagination.offset + (tasks | length) }} 条{% else %}共 0 条{% endif %}
+      · 每页 {{ pagination.limit }} 条
+    </div>
+    <div class="actions">
+      {% if pagination.offset > 0 %}
+      <a class="btn btn-small" href="/web/review-tasks?status={{ filters.status }}&amp;limit={{ pagination.limit }}&amp;offset={{ [pagination.offset - pagination.limit, 0] | max }}">上一页</a>
+      {% endif %}
+      {% if tasks | length == pagination.limit %}
+      <a class="btn btn-small" href="/web/review-tasks?status={{ filters.status }}&amp;limit={{ pagination.limit }}&amp;offset={{ pagination.offset + pagination.limit }}">下一页</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

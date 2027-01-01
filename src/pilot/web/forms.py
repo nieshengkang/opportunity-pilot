@@ -18,7 +18,18 @@ REQUIREMENT_FIELD_KEYS = (
     "needs_install",
     "discount_requested",
 )
+REVIEW_STATUS_FILTERS = (
+    "PENDING",
+    "APPROVED",
+    "REJECTED",
+    "EXPIRED",
+    "CANCELLED",
+    "ALL",
+)
+DECISION_CHOICES = ("approve", "reject")
 _INT_PATTERN = re.compile(r"^-?[0-9]+$")
+_POSITIVE_INT_PATTERN = re.compile(r"^[1-9][0-9]*$")
+_CONTENT_HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _SOURCE_INDEX_PATTERN = re.compile(r"^source_refs\.([0-9]+)\.(message_id|field|span)$")
 
 FormParams = dict[str, list[str]]
@@ -182,3 +193,39 @@ def parse_requirement_form(
         "discount_requested": parse_optional_text(params, "discount_requested"),
     }
     return fields, parse_source_refs(params), first_value(params, "intent").strip()
+
+
+def _positive_int_field(params: FormParams, name: str) -> int:
+    raw = first_value(params, name).strip()
+    if not _POSITIVE_INT_PATTERN.fullmatch(raw):
+        raise invalid_request((name,))
+    return int(raw)
+
+
+def _content_hash_field(params: FormParams, name: str) -> str:
+    raw = first_value(params, name).strip()
+    if not _CONTENT_HASH_PATTERN.fullmatch(raw):
+        raise invalid_request((name,))
+    return raw
+
+
+def parse_decision_form(params: FormParams) -> dict[str, Any]:
+    """W10 fields: decision, reason, plus the hidden round_no/content_hash binding."""
+    decision = first_value(params, "decision").strip()
+    if decision not in DECISION_CHOICES:
+        raise invalid_request(("decision",))
+    return {
+        "decision": decision,
+        "reason": first_value(params, "reason"),
+        "round_no": _positive_int_field(params, "round_no"),
+        "content_hash": _content_hash_field(params, "content_hash"),
+    }
+
+
+def parse_review_submit_form(params: FormParams) -> dict[str, Any]:
+    """Sales submit fields: hidden revision/content_hash/if_match binding (W08 entry)."""
+    return {
+        "revision": _positive_int_field(params, "revision"),
+        "content_hash": _content_hash_field(params, "content_hash"),
+        "if_match": first_value(params, "if_match").strip() or None,
+    }

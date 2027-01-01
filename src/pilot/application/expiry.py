@@ -14,6 +14,7 @@ from pilot.domain import states
 
 __all__ = [
     "database_now",
+    "detect_round_expiry",
     "expire_quote_if_needed",
     "persist_quote_expiry",
     "quote_will_expire",
@@ -171,6 +172,31 @@ def expire_quote_if_needed(
         {"revision": quote_rev, "cause": cause, "expired_at": iso_z(db_now)},
     )
     return dict(updated)
+
+
+def detect_round_expiry(
+    conn: Connection,
+    quote_row: Mapping[Any, Any],
+    round_row: Mapping[Any, Any] | None,
+    *,
+    db_now: datetime,
+) -> str | None:
+    """R4 decision-path probe over an already locked quote and pending round.
+
+    Returns ``"deadline"`` when the round passed its deadline (round expiry
+    wins), ``"quote_validity"`` when only the quote validity window passed, and
+    ``None`` when nothing is due. The decision use case persists the EXPIRED
+    transition via ``lifecycle.commit_round_expiry`` before answering 409.
+    """
+    if str(quote_row["status"]) != states.QuoteStatus.IN_REVIEW.value:
+        return None
+    if round_row is None or str(round_row["status"]) != states.ReviewRoundStatus.PENDING.value:
+        return None
+    if cast(datetime, round_row["deadline_at"]) <= db_now:
+        return "deadline"
+    if cast(datetime, quote_row["valid_until"]) <= db_now:
+        return "quote_validity"
+    return None
 
 
 def persist_quote_expiry(
