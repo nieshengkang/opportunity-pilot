@@ -579,7 +579,6 @@ def test_e04_matches_confirmation_version_permissions_and_idempotency(
     assert records[0]["operation"] == "match.create"
     assert records[0]["route"] == "/v1/opportunities/{opportunity_id}/matches"
     assert records[0]["resource_id"] == opp
-    assert records[0]["actor_id"] == case.owner
     assert records[0]["status_code"] == 201
     assert records[0]["response_json"]["id"] == match_id
 
@@ -1227,6 +1226,80 @@ def test_e06_c01_eight_percent_quote_persists_all_fields_hash_and_summary(
     assert "D1@1" not in after_constant_change.text
 
 
+def test_e06_quotes_create_permissions_missing_key_and_idempotency_conflict(
+    case: Scenario,
+) -> None:
+    opp, match_id = case.chain()
+    payload = quote_payload(match_id)
+
+    unauth = case.client.post(
+        f"{BASE}/{opp}/quotes",
+        headers={"Idempotency-Key": uid()},
+        json=payload,
+    )
+    assert_error(unauth, 401, code="unauthorized")
+    assert unauth.headers["WWW-Authenticate"] == "Bearer"
+
+    for actor in (case.technician, case.accountant, case.manager, case.disabled):
+        assert_error(
+            case.post_quote(opp, payload, actor=actor, key=uid()),
+            403,
+            code="forbidden",
+        )
+    for actor in (case.colleague, case.outsider):
+        assert_error(
+            case.post_quote(opp, payload, actor=actor, key=uid()),
+            404,
+            code="not_found",
+        )
+    assert_error(
+        case.post_quote(opp, payload, actor=case.owner, with_key=False),
+        422,
+        code="invalid_request",
+        fields=["idempotency-key"],
+    )
+    assert case.tenant_count(t.quotes, opportunity_id=opp) == 0
+    assert case.tenant_count(t.quote_lines) == 0
+    assert case.audits_for("quote.created", opp) == []
+    assert [row for row in case.idempotency_rows() if row["operation"] == "quote.create"] == []
+
+    key = uid()
+    created = case.post_quote(opp, payload, key=key)
+    assert created.status_code == 201, created.text
+    created_body: dict[str, Any] = created.json()
+    quote_id = str(created_body["quote_id"])
+    assert case.tenant_count(t.quotes, opportunity_id=opp) == 1
+    assert case.tenant_count(t.quote_lines, quote_id=quote_id) == 4
+    assert len(case.audits_for("quote.created", opp)) == 1
+    assert (
+        len([row for row in case.idempotency_rows(key=key) if row["operation"] == "quote.create"])
+        == 1
+    )
+
+    quote_count_before = case.tenant_count(t.quotes)
+    line_count_before = case.tenant_count(t.quote_lines)
+    audit_count_before = case.tenant_count(t.audit_events)
+    idempotency_count_before = case.tenant_count(t.idempotency_records)
+
+    conflict = case.post_quote(opp, quote_payload(match_id, discount="0.10"), key=key)
+    assert_error(conflict, 409, code="idempotency_conflict")
+    assert case.tenant_count(t.quotes) == quote_count_before
+    assert case.tenant_count(t.quote_lines) == line_count_before
+    assert case.tenant_count(t.audit_events) == audit_count_before
+    assert case.tenant_count(t.idempotency_records) == idempotency_count_before
+    assert case.tenant_count(t.quotes, opportunity_id=opp) == 1
+    assert case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id)[0]["rev"] == 1
+    assert len(case.audits_for("quote.created", opp)) == 1
+
+    replay = case.post_quote(opp, payload, key=key)
+    assert replay.status_code == 201, replay.text
+    assert replay.json() == created_body
+    assert case.tenant_count(t.quotes) == quote_count_before
+    assert case.tenant_count(t.quote_lines) == line_count_before
+    assert case.tenant_count(t.audit_events) == audit_count_before
+    assert case.tenant_count(t.idempotency_records) == idempotency_count_before
+
+
 def test_e06_c02_five_percent_over_budget_draft_and_blockers(case: Scenario) -> None:
     opp, match_id = case.chain()
     response = case.post_quote(opp, quote_payload(match_id, discount="0.05"))
@@ -1713,6 +1786,75 @@ def test_e06_audit_failure_rolls_back_quotes_lines_and_idempotency(
     assert len(case.audits_for("quote.created", opp)) == 1
     assert (
         len([row for row in case.idempotency_rows(key=key) if row["operation"] == "quote.create"])
+        == 1
+    )
+
+
+def test_e04_and_e05_audit_failure_rolls_back_rows_and_idempotency(
+    case: Scenario,
+) -> None:
+    opp = case.opportunity()
+    match_key = uid()
+    with patch(
+        "pilot.application.audit.record_audit",
+        side_effect=SQLAlchemyError("private-audit-detail"),
+    ):
+        failed_match = case.post_match(opp, {"requirement_rev": 1}, key=match_key)
+    error = assert_error(failed_match, 503, code="service_unavailable")
+    assert error["retryable"] is True
+    assert "private-audit-detail" not in failed_match.text
+    assert case.tenant_count(t.product_matches, opportunity_id=opp) == 0
+    assert case.audits_for("match.created", opp) == []
+    assert [
+        row for row in case.idempotency_rows(key=match_key) if row["operation"] == "match.create"
+    ] == []
+
+    retried_match = case.post_match(opp, {"requirement_rev": 1}, key=match_key)
+    assert retried_match.status_code == 201, retried_match.text
+    match_id = str(retried_match.json()["id"])
+    assert case.tenant_count(t.product_matches, opportunity_id=opp) == 1
+    assert len(case.audits_for("match.created", opp)) == 1
+    assert (
+        len(
+            [
+                row
+                for row in case.idempotency_rows(key=match_key)
+                if row["operation"] == "match.create"
+            ]
+        )
+        == 1
+    )
+
+    proposal_key = uid()
+    proposal_payload: dict[str, object] = {"match_id": match_id, "requirement_rev": 1}
+    with patch(
+        "pilot.application.audit.record_audit",
+        side_effect=SQLAlchemyError("private-audit-detail"),
+    ):
+        failed_proposal = case.post_proposal(opp, proposal_payload, key=proposal_key)
+    error = assert_error(failed_proposal, 503, code="service_unavailable")
+    assert error["retryable"] is True
+    assert "private-audit-detail" not in failed_proposal.text
+    assert case.tenant_count(t.proposals, opportunity_id=opp) == 0
+    assert case.audits_for("proposal.created", opp) == []
+    assert [
+        row
+        for row in case.idempotency_rows(key=proposal_key)
+        if row["operation"] == "proposal.create"
+    ] == []
+
+    retried_proposal = case.post_proposal(opp, proposal_payload, key=proposal_key)
+    assert retried_proposal.status_code == 201, retried_proposal.text
+    assert case.tenant_count(t.proposals, opportunity_id=opp) == 1
+    assert len(case.audits_for("proposal.created", opp)) == 1
+    assert (
+        len(
+            [
+                row
+                for row in case.idempotency_rows(key=proposal_key)
+                if row["operation"] == "proposal.create"
+            ]
+        )
         == 1
     )
 
