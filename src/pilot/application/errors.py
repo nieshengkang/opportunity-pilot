@@ -61,3 +61,19 @@ def site_total_mismatch() -> Problem:
         "各园区读头合计与总读头数不一致。",
         field_errors=("readers_total", "site_readers"),
     )
+
+
+def requirement_not_confirmed() -> Problem:
+    return Problem(409, "requirement_not_confirmed", "最新需求尚未确认，无法继续。")
+
+
+def price_expired() -> Problem:
+    return Problem(409, "price_expired", "价表不在有效期内，无法报价。")
+
+
+def quote_exists() -> Problem:
+    return Problem(409, "quote_exists", "该商机已存在报价，请通过修订接口创建新版本。")
+
+
+def state_conflict() -> Problem:
+    return Problem(409, "state_conflict", "当前状态不允许该操作。")

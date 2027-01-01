@@ -50,6 +50,7 @@ __all__ = [
     "record_audit",
     "register",
     "require_owned_opportunity",
+    "require_sales_owner",
     "visible",
 ]
 
@@ -193,6 +194,7 @@ def fetch_one(conn: Connection, actor: Member, resource: str) -> dict[str, Any]:
     data["latest_quote_id"] = latest["id"] if latest else None
     data["latest_quote_rev"] = latest["rev"] if latest else None
     data["quote_status"] = latest["status"] if latest else None
+    data["latest_quote_summary"] = latest_quote_summary(conn, actor, resource) if is_owner else None
     return data
 
 
@@ -252,6 +254,26 @@ def require_owned_opportunity(conn: Connection, actor: Member, opportunity_id: s
         .mappings()
         .first()
     )
+    if row is None:
+        raise not_found()
+    return row
+
+
+def require_sales_owner(
+    conn: Connection, actor: Member, opportunity_id: str, *, lock: bool = False
+) -> Any:
+    """R1 sales-owner gate for P2 write endpoints: non-sales 403, invisible 404."""
+    if actor.role != "sales":
+        raise forbidden()
+    o = opportunities.c
+    query = select(opportunities).where(
+        o.tenant_id == actor.tenant_id,
+        o.id == opportunity_id,
+        o.owner_id == actor.user_id,
+    )
+    if lock:
+        query = query.with_for_update()
+    row = conn.execute(query).mappings().first()
     if row is None:
         raise not_found()
     return row
