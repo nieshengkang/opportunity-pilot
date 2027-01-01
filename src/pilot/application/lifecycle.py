@@ -13,6 +13,7 @@ from pilot.domain import approval, reference_data, states
 
 __all__ = [
     "assert_quote_submittable",
+    "commit_round_expiry",
     "load_price_book",
     "price_book_valid",
     "validate_quote_for_submission",
@@ -101,6 +102,23 @@ def _expire_in_fresh_transaction(
             expiry.expire_quote_if_needed(conn, actor, fresh, db_now=fresh_now, trace_id=trace_id)
     finally:
         conn._trans_context_manager = context
+
+
+def commit_round_expiry(
+    conn: Connection,
+    actor: Member,
+    quote_id: str,
+    *,
+    trace_id: str,
+) -> None:
+    """Persist decision-path lazy expiry after rolling back the caller's transaction.
+
+    E08 decisions must answer 409 while still committing the EXPIRED state
+    (contract §5.3). The rollback releases the caller's row locks and discards
+    the idempotency placeholder; the short transaction on the same connection
+    then re-locks the quote row and writes EXPIRED plus its audits.
+    """
+    _expire_in_fresh_transaction(conn, actor, quote_id, trace_id=trace_id)
 
 
 def validate_quote_for_submission(

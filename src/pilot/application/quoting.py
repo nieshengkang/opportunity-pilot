@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
 from sqlalchemy import Connection, func, insert, select, text, update
+from sqlalchemy import case as sa_case
 
 from pilot.adapters.tables import (
     opportunities,
@@ -17,6 +18,7 @@ from pilot.adapters.tables import (
     quote_lines,
     quotes,
     requirements,
+    review_decisions,
     review_rounds,
     review_tasks,
 )
@@ -1209,6 +1211,165 @@ def compare_quotes(
     return CompareResult(200, comparison.crop_comparison(full, view_role))
 
 
+def _round_progress(
+    conn: Connection, tenant_id: str, quote_id: str, quote_rev: int, *, status: str
+) -> dict[str, Any] | None:
+    """Sales progress view filled per quote status (contract §2.2.7).
+
+    DRAFT/EXPIRED/SUPERSEDED/APPROVED quotes carry no activity round, so the
+    field stays null for them; IN_REVIEW reports the PENDING round and
+    REJECTED reports the effective rejection. Internal approval notes and
+    passing comments never appear anywhere in the payload.
+    """
+    if status not in {states.QuoteStatus.IN_REVIEW.value, states.QuoteStatus.REJECTED.value}:
+        return None
+    rr = review_rounds.c
+    rt = review_tasks.c
+    rd = review_decisions.c
+    pending = (
+        conn.execute(
+            select(review_rounds)
+            .where(
+                rr.tenant_id == tenant_id,
+                rr.quote_id == quote_id,
+                rr.quote_rev == quote_rev,
+                rr.status == states.ReviewRoundStatus.PENDING.value,
+            )
+            .order_by(rr.round_no.desc())
+            .limit(1)
+        )
+        .mappings()
+        .first()
+    )
+    if pending is not None:
+        tasks = conn.execute(
+            select(
+                rt.id,
+                rt.required_role,
+                rt.assignee_id,
+                rt.status,
+                rt.decided_at,
+            )
+            .where(rt.tenant_id == tenant_id, rt.round_id == str(pending["id"]))
+            .order_by(
+                sa_case(
+                    (rt.required_role == "technical", 0),
+                    (rt.required_role == "finance", 1),
+                    else_=2,
+                ),
+                rt.id.asc(),
+            )
+        ).mappings()
+        return {
+            "current_round": {
+                "round_id": str(pending["id"]),
+                "round_no": int(pending["round_no"]),
+                "status": str(pending["status"]),
+                "required_roles": list(pending["required_roles"]),
+                "deadline_at": iso_z(pending["deadline_at"]),
+                "resolved_at": None,
+                "tasks": [
+                    {
+                        "task_id": str(task["id"]),
+                        "required_role": str(task["required_role"]),
+                        "assignee_id": str(task["assignee_id"]),
+                        "status": str(task["status"]),
+                        "decided_at": (
+                            iso_z(task["decided_at"]) if task["decided_at"] is not None else None
+                        ),
+                    }
+                    for task in tasks
+                ],
+                "rejection": None,
+            },
+            "history": [],
+        }
+    latest_resolved = (
+        conn.execute(
+            select(review_rounds)
+            .where(
+                rr.tenant_id == tenant_id,
+                rr.quote_id == quote_id,
+                rr.quote_rev == quote_rev,
+                rr.status == states.ReviewRoundStatus.REJECTED.value,
+            )
+            .order_by(rr.round_no.desc())
+            .limit(1)
+        )
+        .mappings()
+        .first()
+    )
+    if latest_resolved is None:
+        return None
+    decision = (
+        conn.execute(
+            select(rd.role, rd.reason, rd.decided_at)
+            .where(
+                rd.tenant_id == tenant_id,
+                rd.round_id == str(latest_resolved["id"]),
+                rd.verdict == states.ReviewVerdict.REJECT.value,
+            )
+            .order_by(rd.decided_at.asc(), rd.id.asc())
+            .limit(1)
+        )
+        .mappings()
+        .first()
+    )
+    rejection = None
+    if decision is not None:
+        rejection = {
+            "role": str(decision["role"]),
+            "reason": str(decision["reason"]),
+            "decided_at": iso_z(decision["decided_at"]),
+        }
+    history = conn.execute(
+        select(
+            rt.id,
+            rt.required_role,
+            rt.assignee_id,
+            rt.status,
+            rt.decided_at,
+        )
+        .where(rt.tenant_id == tenant_id, rt.round_id == str(latest_resolved["id"]))
+        .order_by(
+            sa_case(
+                (rt.required_role == "technical", 0),
+                (rt.required_role == "finance", 1),
+                else_=2,
+            ),
+            rt.id.asc(),
+        )
+    ).mappings()
+    return {
+        "current_round": {
+            "round_id": str(latest_resolved["id"]),
+            "round_no": int(latest_resolved["round_no"]),
+            "status": str(latest_resolved["status"]),
+            "required_roles": list(latest_resolved["required_roles"]),
+            "deadline_at": iso_z(latest_resolved["deadline_at"]),
+            "resolved_at": (
+                iso_z(latest_resolved["resolved_at"])
+                if latest_resolved["resolved_at"] is not None
+                else None
+            ),
+            "tasks": [
+                {
+                    "task_id": str(task["id"]),
+                    "required_role": str(task["required_role"]),
+                    "assignee_id": str(task["assignee_id"]),
+                    "status": str(task["status"]),
+                    "decided_at": (
+                        iso_z(task["decided_at"]) if task["decided_at"] is not None else None
+                    ),
+                }
+                for task in history
+            ],
+            "rejection": rejection,
+        },
+        "history": [],
+    }
+
+
 def get_quote(
     conn: Connection,
     actor: Member,
@@ -1269,5 +1430,8 @@ def get_quote(
         current,
         lines=[_stored_line_payload(line) for line in line_rows],
         citations=_citations_for_row(conn, actor.tenant_id, current),
+    )
+    body["review_progress"] = _round_progress(
+        conn, actor.tenant_id, quote_id, int(current["rev"]), status=str(current["status"])
     )
     return QuoteResult(200, body, f'"{current["row_version"]}"')
