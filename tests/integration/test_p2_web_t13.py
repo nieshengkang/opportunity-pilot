@@ -487,7 +487,10 @@ def form_post(
     headers: dict[str, str] = {}
     if bearer:
         headers |= case.bearer(actor)
-    return case.client.post(path, data=data, headers=headers, cookies=cookies)
+    if cookies:
+        # Starlette deprecates per-request cookies=; pass them via the header.
+        headers |= cookie_header(cookies)
+    return case.client.post(path, data=data, headers=headers)
 
 
 def _w04_with_csrf(case: Scenario, opportunity_id: str, actor: str) -> tuple[Response, str]:

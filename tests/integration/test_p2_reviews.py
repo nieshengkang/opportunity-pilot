@@ -30,6 +30,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from pilot.adapters import tables as t
 from pilot.adapters.database import database_url
 from pilot.api.main import create_app
+from pilot.application import reviews
+from pilot.application.errors import Problem
 from pilot.config import Settings
 
 pytestmark = [
@@ -274,23 +276,51 @@ class Scenario:
         )
 
     def opportunity(
-        self, *, budget: str = "360000.00", fields: dict[str, object] | None = None
+        self,
+        *,
+        budget: str = "360000.00",
+        fields: dict[str, object] | None = None,
+        account: str | None = None,
     ) -> str:
-        created = self.post_opportunity(budget=budget)
+        actor = account or self.owner
+        headers = self.headers(actor) | {"Idempotency-Key": uid()}
+        created = self.client.post(
+            "/v1/opportunities",
+            headers=headers,
+            json={
+                "account_id": "ACME",
+                "title": "园区门禁·T13-" + uid()[:8],
+                "budget_incl_tax": budget,
+                "currency": "CNY",
+            },
+        )
         assert created.status_code == 201, created.text
         opportunity_id = str(created.json()["id"])
         payload = complete_fields(budget_incl_tax=budget) if fields is None else fields
-        confirmed = self.confirm_requirement(opportunity_id, payload)
+        confirmed = self._member_request(
+            "PUT",
+            "/v1/opportunities/" + opportunity_id + "/requirements",
+            actor,
+            if_match='"0"',
+            payload={"fields": payload, "confirm": True},
+        )
         assert confirmed.status_code == 200, confirmed.text
         assert confirmed.json()["status"] == "CONFIRMED"
         return opportunity_id
 
-    def make_quote(self, *, discount: str = "0.08", budget: str = "360000.00") -> dict[str, Any]:
-        opportunity_id = self.opportunity(budget=budget)
+    def make_quote(
+        self,
+        *,
+        discount: str = "0.08",
+        budget: str = "360000.00",
+        account: str | None = None,
+    ) -> dict[str, Any]:
+        actor = account or self.owner
+        opportunity_id = self.opportunity(budget=budget, account=actor)
         matched = self._member_request(
             "POST",
             "/v1/opportunities/" + opportunity_id + "/matches",
-            self.owner,
+            actor,
             payload={"requirement_rev": 1},
         )
         assert matched.status_code == 201, matched.text
@@ -298,18 +328,20 @@ class Scenario:
         proposed = self._member_request(
             "POST",
             "/v1/opportunities/" + opportunity_id + "/proposals",
-            self.owner,
+            actor,
             payload={"match_id": match_id, "requirement_rev": 1},
         )
         assert proposed.status_code == 201, proposed.text
         response = self._member_request(
             "POST",
             "/v1/opportunities/" + opportunity_id + "/quotes",
-            self.owner,
+            actor,
             payload={"proposal_rev": 1, "match_id": match_id, "discount_requested": discount},
         )
         assert response.status_code == 201, response.text
-        return dict(response.json())
+        body: dict[str, Any] = dict(response.json())
+        body["opportunity_id"] = opportunity_id
+        return body
 
     def submit_review(
         self,
@@ -625,7 +657,7 @@ def case() -> Iterator[Scenario]:
                         t.memberships,
                     ):
                         conn.execute(table.delete().where(table.c.tenant_id.in_(tenants)))
-                    conn.execute(t.users.delete().where(t.users.c.id.in_(list(roles))))
+                    conn.execute(t.users.delete().where(t.users.c.id.in_([*roles, *extra_users])))
                     conn.execute(t.tenants.delete().where(t.tenants.c.id.in_(tenants)))
     finally:
         db.dispose()
@@ -1166,26 +1198,69 @@ def test_r5_two_candidates_per_role_block_submission(case: Scenario) -> None:
 
 
 def test_r5_submitter_or_owner_as_sole_candidate_blocks_submission(case: Scenario) -> None:
-    # The only active technical member is the submitter himself.
+    """R5 blocks when the sole candidate per role is the submitter/owner.
+
+    The HTTP submit gate (sales owner 404 precedence) keeps a reviewer-role
+    owner from reaching R5 through the endpoint, so the submitter/owner branch
+    is exercised through the same ``assign_reviewers`` use case the /web form
+    reuses, against the real tenant memberships (AC6: 不降级、不回退自审).
+    """
     quote = case.make_quote(discount="0.08")
     quote_id = str(quote["quote_id"])
-    case.set_membership_role(case.technician, "sales")
-    blocked = case.submit_fresh(quote_id)
-    assert_error(blocked, 422, code="no_eligible_approver", fields=[])
+    assert case.quote_row(quote_id)["status"] == "DRAFT"
+
+    # Sole technical candidate == owner == submitter (the owner user takes the
+    # technical membership; the technician moves to finance to keep one
+    # candidate per role — the sets are never empty).
+    case.set_membership_role(case.technician, "finance")
+    case.set_membership_role(case.owner, "technical")
+    with case.db.begin() as conn:
+        with pytest.raises(Problem) as owner_tech:
+            reviews.assign_reviewers(
+                conn,
+                case.tenant,
+                ["technical", "finance"],
+                submitter_id=case.owner,
+                owner_id=case.owner,
+            )
+    assert owner_tech.value.status == 422
+    assert owner_tech.value.code == "no_eligible_approver"
+    assert owner_tech.value.field_errors == ()
     assert case.tenant_count(t.review_rounds) == 0
     assert case.tenant_count(t.review_tasks) == 0
     assert case.quote_row(quote_id)["status"] == "DRAFT"
 
-    # The opportunity owner as the only finance member blocks as well.
-    other = case.make_quote(discount="0.08")
-    other_id = str(other["quote_id"])
+    # Sole finance candidate == submitter on a colleague-owned opportunity:
+    # the candidate set is non-empty but the only finance member is the
+    # submitter himself, so R5 refuses rather than falling back to self-review.
     case.set_membership_role(case.technician, "technical")
+    case.set_membership_role(case.owner, "sales")
     case.set_membership_role(case.accountant, "sales")
-    owner_blocked = case.submit_fresh(other_id)
-    assert_error(owner_blocked, 422, code="no_eligible_approver", fields=[])
+    colleague_owned = case.make_quote(discount="0.08", account=case.colleague)
+    colleague_quote = str(colleague_owned["quote_id"])
+    case.set_membership_role(case.colleague, "finance")
+    with case.db.begin() as conn:
+        with pytest.raises(Problem) as submitter_fin:
+            reviews.assign_reviewers(
+                conn,
+                case.tenant,
+                ["technical", "finance"],
+                submitter_id=case.colleague,
+                owner_id=case.colleague,
+            )
+    assert submitter_fin.value.status == 422
+    assert submitter_fin.value.code == "no_eligible_approver"
     assert case.tenant_count(t.review_rounds) == 0
     assert case.tenant_count(t.review_tasks) == 0
-    assert case.quote_row(other_id)["status"] == "DRAFT"
+    assert case.quote_row(colleague_quote)["status"] == "DRAFT"
+    case.set_membership_role(case.accountant, "finance")
+    case.set_membership_role(case.colleague, "sales")
+
+    # Documented API precedence: with the owner holding a reviewer role the
+    # HTTP endpoint answers the hidden 404 before R5 can run.
+    owner_api = case.submit_review(quote_id, case.submit_body(quote_id), actor=case.colleague)
+    assert_error(owner_api, 404, code="not_found")
+    assert case.quote_row(quote_id)["status"] == "DRAFT"
 
 
 def test_self_approval_is_refused_even_when_task_was_misassigned(case: Scenario) -> None:
@@ -1203,21 +1278,24 @@ def test_self_approval_is_refused_even_when_task_was_misassigned(case: Scenario)
     assert case.audit_rows(action="review.decided") == []
     assert case.quote_row(quote_id)["status"] == "IN_REVIEW"
 
-    # Same refusal when the task is (wrongly) assigned to the opportunity owner
-    # who is not the submitter. The owner here is the submitter in this scenario,
-    # so a second account exercises the owner branch: submitter = colleague.
-    second = case.make_quote(discount="0.08")
+    # Same refusal when the submitter is a different sales account: colleague
+    # submits, the task is (wrongly) reassigned to colleague himself, and the
+    # decision attempt with actor=colleague still hits the self-approval 403
+    # before any role gate.
+    second = case.make_quote(discount="0.08", account=case.colleague)
     second_id = str(second["quote_id"])
     second_submit = case.submit_review(
         second_id,
         case.submit_body(second_id),
-        actor=case.owner,
+        actor=case.colleague,
     )
     assert second_submit.status_code == 201, second_submit.text
+    second_round = case.fetch(t.review_rounds, tenant_id=case.tenant, quote_id=second_id)
+    assert len(second_round) == 1 and second_round[0]["submitted_by"] == case.colleague
     second_tech = case.task_for(case.technician, role="technical")
-    case.reassign_task(second_tech, case.owner)
-    owner_decision = case.approve(second_tech, actor=case.owner)
-    assert_error(owner_decision, 403, code="self_approval_forbidden")
+    case.reassign_task(second_tech, case.colleague)
+    colleague_decision = case.approve(second_tech, actor=case.colleague)
+    assert_error(colleague_decision, 403, code="self_approval_forbidden")
     assert case.tenant_count(t.review_decisions) == 0
 
     # The legitimate finance task is untouched and still decidable.
@@ -1875,3 +1953,176 @@ def test_submission_concurrent_same_key_returns_identical_201(case: Scenario) ->
     assert len(records) == 1
     assert records[0]["response_json"] == responses[0].json()
     assert len(case.audit_rows(action="review.submitted")) == 1
+
+
+def test_decision_price_window_expired_blocks_before_write_and_retries(case: Scenario) -> None:
+    """B2: an expired PL-01 window refuses the decision without any write."""
+    quote = case.make_quote(discount="0.08")
+    quote_id = str(quote["quote_id"])
+    submit_and_round(case, quote_id)
+    tech_task = case.task_for(case.technician, role="technical")
+    key = uid()
+
+    with case.db.begin() as conn:
+        _set_price_window(conn, case.tenant, "expired")
+    blocked = case.approve(tech_task, actor=case.technician, key=key)
+    assert_error(blocked, 409, code="price_expired")
+    assert case.round_row(quote_id)["status"] == "PENDING"
+    assert case.quote_row(quote_id)["status"] == "IN_REVIEW"
+    assert case.fetch(t.review_tasks, tenant_id=case.tenant, id=tech_task)[0]["status"] == "PENDING"
+    assert case.tenant_count(t.review_decisions) == 0
+    assert case.audit_rows(action="review.decided") == []
+    # The error is not cached: the same key carries no stored response.
+    assert case.idempotency_rows(operation="review.decide", key=key) == []
+
+    with case.db.begin() as conn:
+        _set_price_window(conn, case.tenant, "valid")
+    retried = case.approve(tech_task, actor=case.technician, key=key)
+    assert retried.status_code == 200, retried.text
+    assert case.tenant_count(t.review_decisions) == 1
+    assert case.quote_row(quote_id)["status"] == "IN_REVIEW"
+
+
+def test_h1_submit_replay_after_ownership_transfer_is_never_cached(case: Scenario) -> None:
+    """H1a: a stored submit key cannot bypass an ownership transfer."""
+    quote = case.make_quote(discount="0.08")
+    quote_id = str(quote["quote_id"])
+    opportunity_id = str(quote["opportunity_id"])
+    key = uid()
+    submitted = case.submit_fresh(quote_id, key=key)
+    assert submitted.status_code == 201, submitted.text
+
+    # Transfer the opportunity to the colleague and move sales_1 off sales.
+    with case.db.begin() as conn:
+        conn.execute(
+            update(t.opportunities)
+            .where(
+                t.opportunities.c.tenant_id == case.tenant,
+                t.opportunities.c.id == opportunity_id,
+            )
+            .values(owner_id=case.colleague)
+        )
+        conn.execute(
+            update(t.memberships)
+            .where(t.memberships.c.tenant_id == case.tenant, t.memberships.c.user_id == case.owner)
+            .values(role="finance")
+        )
+    replay = case.submit_review(quote_id, case.submit_body(quote_id), key=key, actor=case.owner)
+    assert_error(replay, 404, code="not_found")
+    assert replay.json() != submitted.json()
+    # Restoring the role still fails: the actor is no longer the owner.
+    case.set_membership_role(case.owner, "sales")
+    assert_error(
+        case.submit_review(quote_id, case.submit_body(quote_id), key=key, actor=case.owner), 404
+    )
+
+
+def test_h1_decision_replay_after_role_change_is_forbidden(case: Scenario) -> None:
+    """H1b: a stored decision key cannot bypass a role change."""
+    quote = case.make_quote(discount="0.08")
+    quote_id = str(quote["quote_id"])
+    submit_and_round(case, quote_id)
+    tech_task = case.task_for(case.technician, role="technical")
+    key = uid()
+    decided = case.approve(tech_task, actor=case.technician, key=key)
+    assert decided.status_code == 200, decided.text
+
+    case.set_membership_role(case.technician, "finance")
+    replay = case.approve(tech_task, actor=case.technician, key=key)
+    assert_error(replay, 403, code="forbidden")
+    case.set_membership_role(case.technician, "sales")
+    assert_error(case.approve(tech_task, actor=case.technician, key=key), 403)
+    case.set_membership_role(case.technician, "technical")
+
+
+def test_validity_only_expiry_second_decision_stays_quote_expired(case: Scenario) -> None:
+    """M1: a round expired only by quote validity keeps answering quote_expired."""
+    quote = case.make_quote(discount="0.08")
+    quote_id = str(quote["quote_id"])
+    submit_and_round(case, quote_id)
+    tech_task = case.task_for(case.technician, role="technical")
+    round_row = case.round_row(quote_id)
+    case.expire_quote_validity(quote_id)
+
+    first = case.approve(tech_task, actor=case.technician, key=uid())
+    assert_error(first, 409, code="quote_expired")
+    assert (
+        case.fetch(t.review_rounds, tenant_id=case.tenant, id=round_row["id"])[0]["status"]
+        == "EXPIRED"
+    )
+
+    # Second decision with a fresh key: still quote_expired (deadline ahead),
+    # never round_expired.
+    second = case.approve(tech_task, actor=case.technician, key=uid())
+    assert_error(second, 409, code="quote_expired")
+    third = case.approve(tech_task, actor=case.technician, key=uid())
+    assert_error(third, 409, code="quote_expired")
+
+
+def test_m2_role_changed_reviewer_loses_read_access_to_old_role(case: Scenario) -> None:
+    """M2: after technical -> finance, the old technical task is unreadable."""
+    quote = case.make_quote(discount="0.08")
+    quote_id = str(quote["quote_id"])
+    opportunity_id = str(quote["opportunity_id"])
+    submit_and_round(case, quote_id)
+    tech_task = case.task_for(case.technician, role="technical")
+
+    before = case.task_detail(tech_task, actor=case.technician)
+    assert before.status_code == 200
+    assert before.json()["snapshot"]["role"] == "technical"
+    listing_before = case.list_tasks(case.technician, status="ALL")
+    assert tech_task in {row["id"] for row in listing_before.json()["items"]}
+
+    case.set_membership_role(case.technician, "finance")
+    revoked = case.task_detail(tech_task, actor=case.technician)
+    assert_error(revoked, 403, code="forbidden")
+    listing_after = case.list_tasks(case.technician, status="ALL")
+    after_ids = {row["id"] for row in listing_after.json()["items"]}
+    assert tech_task not in after_ids
+    # Zero technical-snapshot leakage anywhere in the listing/detail responses.
+    assert '"site_readers"' not in revoked.text
+    assert '"capacity_result"' not in listing_after.text
+
+    # Restoring the role restores both access paths.
+    case.set_membership_role(case.technician, "technical")
+    restored = case.task_detail(tech_task, actor=case.technician)
+    assert restored.status_code == 200
+    assert opportunity_id in restored.text
+
+
+def test_concurrent_decision_versus_lazy_expiry_single_terminal_state(case: Scenario) -> None:
+    """M3/AC9: decision racing the deadline expiry has one terminal state."""
+    quote = case.make_quote(discount="0.08")
+    quote_id = str(quote["quote_id"])
+    submit_and_round(case, quote_id)
+    tech_task = case.task_for(case.technician, role="technical")
+    round_row = case.round_row(quote_id)
+    case.expire_round_clock(quote_id)
+    body = case.decide_body(tech_task, "approve")
+    barrier = Barrier(2, timeout=15)
+
+    def send_decision() -> Response:
+        barrier.wait()
+        return case.decide(tech_task, body, actor=case.technician, key=uid())
+
+    def send_list() -> Response:
+        barrier.wait()
+        return case.list_tasks(case.technician)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(send_decision), pool.submit(send_list)]
+        responses = [future.result(timeout=30) for future in futures]
+
+    decision_response, list_response = responses
+    assert decision_response.status_code == 409, decision_response.text
+    assert decision_response.json()["code"] == "round_expired"
+    assert list_response.status_code == 200
+    # No deadlock, no decision row, exactly one expiry audit pair.
+    assert case.tenant_count(t.review_decisions, quote_id=quote_id) == 0
+    assert len(case.audit_rows(action="review.round_expired", resource_id=round_row["id"])) == 1
+    assert len(case.audit_rows(action="quote.expired", resource_id=quote_id)) == 1
+    assert (
+        case.fetch(t.review_rounds, tenant_id=case.tenant, id=round_row["id"])[0]["status"]
+        == "EXPIRED"
+    )
+    assert case.quote_row(quote_id)["status"] == "EXPIRED"

@@ -336,6 +336,34 @@ def test_closed_rounds_map_to_frozen_codes() -> None:
     assert closed_decision_code("PENDING", "EXPIRED") == "quote_expired"
     assert closed_decision_code("PENDING", "IN_REVIEW") == "state_conflict"
 
+
+def test_expired_round_code_follows_whether_the_deadline_really_passed() -> None:
+    """M1: quote-validity expiry (deadline ahead) stays quote_expired on repeats."""
+    assert closed_decision_code("EXPIRED", "EXPIRED", round_deadline_passed=False) == (
+        "quote_expired"
+    )
+    assert closed_decision_code("EXPIRED", "EXPIRED", round_deadline_passed=True) == (
+        "round_expired"
+    )
+    assert (
+        _blocked(
+            task_status="EXPIRED",
+            round_status="EXPIRED",
+            quote_status="EXPIRED",
+            round_deadline_passed=False,
+        )
+        == "quote_expired"
+    )
+    assert (
+        _blocked(
+            task_status="EXPIRED",
+            round_status="EXPIRED",
+            quote_status="EXPIRED",
+            round_deadline_passed=True,
+        )
+        == "round_expired"
+    )
+
     assert (
         _blocked(
             task_status="CANCELLED",
