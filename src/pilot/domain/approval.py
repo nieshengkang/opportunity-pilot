@@ -4,6 +4,7 @@ Thresholds live only in this policy module (contract AC11). All values are Decim
 and all outputs are deterministic, so the API and future /web pages share one policy.
 """
 
+from collections.abc import Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 
 MIN_DISCOUNT = Decimal("0.00")
@@ -62,3 +63,10 @@ def over_budget(
         ]
         return over, False, blockers
     return Decimal("0.00"), True, []
+
+
+def submission_block_code(can_submit: bool, blockers: Sequence[Mapping[str, object]]) -> str | None:
+    """Shared submit guard: any stored blocker or can_submit=false means quote_blocked."""
+    if not can_submit or len(blockers) > 0:
+        return "quote_blocked"
+    return None

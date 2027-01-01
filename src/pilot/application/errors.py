@@ -77,3 +77,46 @@ def quote_exists() -> Problem:
 
 def state_conflict() -> Problem:
     return Problem(409, "state_conflict", "当前状态不允许该操作。")
+
+
+def version_superseded() -> Problem:
+    return Problem(409, "version_superseded", "该版本已被替代，请使用最新版本。")
+
+
+def quote_rejected() -> Problem:
+    return Problem(409, "quote_rejected", "报价已被驳回，请创建新版本。")
+
+
+def quote_expired() -> Problem:
+    return Problem(409, "quote_expired", "报价已过期，请创建新版本。")
+
+
+def quote_blocked() -> Problem:
+    return Problem(409, "quote_blocked", "报价超出预算，禁止送审。")
+
+
+def round_expired() -> Problem:
+    return Problem(409, "round_expired", "审批轮次已过期。")
+
+
+def content_hash_mismatch() -> Problem:
+    return Problem(412, "content_hash_mismatch", "报价内容摘要不一致，请刷新后重试。")
+
+
+_ERROR_FACTORIES = {
+    "state_conflict": state_conflict,
+    "version_superseded": version_superseded,
+    "quote_rejected": quote_rejected,
+    "quote_expired": quote_expired,
+    "quote_blocked": quote_blocked,
+    "price_expired": price_expired,
+    "round_expired": round_expired,
+}
+
+
+def for_code(code: str) -> Problem:
+    """Map a frozen domain guard error code to its public Problem."""
+    factory = _ERROR_FACTORIES.get(code)
+    if factory is None:
+        return state_conflict()
+    return factory()

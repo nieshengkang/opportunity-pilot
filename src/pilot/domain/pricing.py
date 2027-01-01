@@ -19,17 +19,19 @@ def money(value: Decimal) -> Decimal:
 def format_money(value: Decimal | str) -> str:
     """Format an amount as fixed 2-decimal text; never emits a negative zero."""
     amount = value if isinstance(value, Decimal) else Decimal(value)
-    if amount == 0:
+    rounded = money(amount)
+    if rounded == 0:
         return "0.00"
-    return format(money(amount), ".2f")
+    return format(rounded, ".2f")
 
 
 def format_rate(value: Decimal | str) -> str:
     """Format a ratio as fixed 6-decimal text; never emits a negative zero."""
     rate = value if isinstance(value, Decimal) else Decimal(value)
-    if rate == 0:
+    rounded = rate.quantize(RATE_QUANTUM, rounding=ROUND_HALF_UP)
+    if rounded == 0:
         return "0.000000"
-    return format(rate.quantize(RATE_QUANTUM, rounding=ROUND_HALF_UP), ".6f")
+    return format(rounded, ".6f")
 
 
 def ceil_div(value: int, divisor: int) -> int:

@@ -1,14 +1,14 @@
-"""E06 quote creation and GET /v1/quotes/{quote_id} with row-version ETags."""
+"""E06 quote creation, E07 revisions/compare and GET /v1/quotes/{quote_id}."""
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query, Request, Response
-from pydantic import BaseModel
+from fastapi import APIRouter, Header, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
 
 from pilot.api.catalog import Citation
 from pilot.api.opportunities import Key, Principal, transaction
 from pilot.application import quoting as service
-from pilot.application.quoting import QuoteCreate
+from pilot.application.quoting import QuoteCreate, QuoteRevision
 from pilot.config import Settings
 
 router = APIRouter(prefix="/v1", tags=["报价"])
@@ -74,6 +74,99 @@ class QuoteDetailOut(BaseModel):
     review_progress: dict[str, Any] | None
 
 
+class MoneyDeltaOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    from_value: str | None = Field(alias="from")
+    to: str | None
+    delta: str | None
+
+
+class QtyDeltaOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    from_value: int | None = Field(alias="from")
+    to: int | None
+    delta: int | None
+
+
+class BoolPairOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    from_value: bool = Field(alias="from")
+    to: bool
+
+
+class RolesPairOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    from_value: list[str] = Field(alias="from")
+    to: list[str]
+
+
+class RevisionPairOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    from_value: int = Field(alias="from")
+    to: int
+
+
+class TotalsOut(BaseModel):
+    budget_incl_tax: str | None
+    subtotal_excl_tax: MoneyDeltaOut | None
+    net_total: MoneyDeltaOut | None
+    tax_total: MoneyDeltaOut | None
+    gross_total: MoneyDeltaOut | None
+    over_budget_by: MoneyDeltaOut | None
+    can_submit: BoolPairOut
+
+
+class ComparedLineOut(BaseModel):
+    line_no: int
+    sku: str
+    name: str
+    change: str
+    qty: QtyDeltaOut
+    unit_price_excl_tax: MoneyDeltaOut | None
+    line_subtotal_excl_tax: MoneyDeltaOut | None
+    net: MoneyDeltaOut | None
+    tax: MoneyDeltaOut | None
+    gross: MoneyDeltaOut | None
+
+
+class FlatLineOut(BaseModel):
+    line_no: int
+    sku: str
+    name: str
+    qty: int
+    unit_price_excl_tax: str | None
+    line_subtotal_excl_tax: str | None
+    net: str | None
+    tax: str | None
+    gross: str | None
+
+
+class ComparisonOut(BaseModel):
+    quote_id: str
+    opportunity_id: str
+    from_revision: int
+    to_revision: int
+    old_status: str
+    new_status: str
+    approval_invalidated: bool
+    currency: str
+    discount_rate: MoneyDeltaOut | None
+    required_roles: RolesPairOut
+    totals: TotalsOut
+    lines: list[ComparedLineOut]
+    added_lines: list[FlatLineOut]
+    removed_lines: list[FlatLineOut]
+    requirement_rev: RevisionPairOut
+    proposal_rev: RevisionPairOut
+    evidence_changed: bool
+
+
+class QuoteRevisionOut(BaseModel):
+    quote: QuoteDetailOut
+    comparison: ComparisonOut
+    approval_invalidated: bool
+
+
 @router.post(
     "/opportunities/{opportunity_id}/quotes", status_code=201, response_model=QuoteDetailOut
 )
@@ -111,7 +204,55 @@ def read_quote(
     revision: Annotated[int | None, Query(ge=1)] = None,
 ) -> QuoteDetailOut:
     with transaction(request, identity) as (conn, actor):
-        result = service.get_quote(conn, actor, quote_id, revision)
+        result = service.get_quote(conn, actor, quote_id, revision, trace_id=request.state.trace_id)
         validated = QuoteDetailOut.model_validate(result.body)
         response.headers["ETag"] = result.etag
         return validated
+
+
+@router.post("/quotes/{quote_id}/revisions", status_code=201, response_model=QuoteRevisionOut)
+def revise_quote(
+    request: Request,
+    response: Response,
+    identity: Principal,
+    quote_id: str,
+    body: QuoteRevision,
+    key: Key,
+    if_match: Annotated[str | None, Header(alias="If-Match")] = None,
+) -> QuoteRevisionOut:
+    settings: Settings = request.app.state.settings
+    with transaction(request, identity) as (conn, actor):
+        result = service.revise_quote(
+            conn,
+            actor,
+            quote_id,
+            payload=body,
+            idempotency_key=key,
+            if_match=if_match,
+            trace_id=request.state.trace_id,
+            quote_valid_days=settings.quote_valid_days,
+        )
+        validated = QuoteRevisionOut.model_validate(result.body)
+        response.status_code = result.status_code
+        response.headers["ETag"] = result.etag
+        return validated
+
+
+@router.get("/quotes/{quote_id}/compare", response_model=ComparisonOut)
+def compare_quotes(
+    request: Request,
+    identity: Principal,
+    quote_id: str,
+    from_rev: Annotated[int | None, Query(ge=1)] = None,
+    to_rev: Annotated[int | None, Query(ge=1)] = None,
+) -> ComparisonOut:
+    with transaction(request, identity) as (conn, actor):
+        result = service.compare_quotes(
+            conn,
+            actor,
+            quote_id,
+            from_rev=from_rev,
+            to_rev=to_rev,
+            trace_id=request.state.trace_id,
+        )
+        return ComparisonOut.model_validate(result.body)
