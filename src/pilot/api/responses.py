@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
 from pilot.application.errors import Problem, unavailable
+from pilot.application.validation import field_errors_from
 
 
 def failure(request: Request, error: Problem, fields: list[str] | None = None) -> JSONResponse:
@@ -45,7 +46,7 @@ def install_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Problem)
     async def business(request: Request, exc: Problem) -> JSONResponse:
-        return failure(request, exc)
+        return failure(request, exc, list(exc.field_errors))
 
     @app.exception_handler(SQLAlchemyError)
     async def database(request: Request, exc: SQLAlchemyError) -> JSONResponse:
@@ -54,21 +55,11 @@ def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def validation(request: Request, exc: RequestValidationError) -> JSONResponse:
         # Do not echo user-controlled field names, raw inputs, headers or parser errors.
-        known = {
-            "title",
-            "account_id",
-            "budget_incl_tax",
-            "currency",
-            "limit",
-            "offset",
-            "idempotency-key",
-        }
-        fields = set()
-        for err in exc.errors():
-            loc = err.get("loc", ())
-            name = str(loc[-1]).lower() if loc else ""
-            fields.add(name if name in known else "request")
-        return failure(request, Problem(422, "invalid_request", "请检查请求字段。"), sorted(fields))
+        return failure(
+            request,
+            Problem(422, "invalid_request", "请检查请求字段。"),
+            field_errors_from(exc.errors()),
+        )
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:

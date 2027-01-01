@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}客户历史 · 商机智航{% endblock %}
+{% block crumb %}商机 / 客户历史{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">客户历史</p>
+    <h1>{% if account.name %}{{ account.name }} · 商机历史{% else %}客户历史{% endif %}</h1>
+    <p class="subtitle">客户标识 <code>{{ account.id }}</code> · 仅展示当前身份可见范围内的商机，不泄露其他租户或不可见客户信息。</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/web/opportunities">返回商机列表</a>
+  </div>
+</div>
+{% if not account.name %}
+<div class="alert alert-info" role="status">未找到该客户的可见资料，以下仅显示当前可见的商机记录；客户不存在或跨租户时列表为空。</div>
+{% endif %}
+<section class="panel">
+  <div class="panel-head">
+    <h2>该客户商机</h2>
+    <span class="muted">当前页 {{ opportunities | length }} 条</span>
+  </div>
+  {% if opportunities %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">商机</th>
+          <th scope="col">客户</th>
+          <th scope="col">预算（含税）</th>
+          <th scope="col">状态</th>
+          <th scope="col">需求版本</th>
+          <th scope="col">原话编号</th>
+          <th scope="col">创建时间</th>
+          <th scope="col">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in opportunities %}
+        <tr>
+          <td>
+            <a class="row-title" href="/web/opportunities/{{ item.id | urlencode }}">{{ item.title }}</a>
+            <span class="mono block">{{ item.id }}</span>
+          </td>
+          <td><code>{{ item.account_id }}</code></td>
+          <td class="num">{{ item.budget_incl_tax }} {{ item.currency }}</td>
+          <td><span class="tag tag-neutral">{{ item.status }}</span></td>
+          <td>{% if item.revision %}v{{ item.revision }}{% else %}—{% endif %}</td>
+          <td>{% if item.message_id %}<code>{{ item.message_id }}</code>{% else %}—{% endif %}</td>
+          <td class="mono">{{ item.created_at }}</td>
+          <td class="row-actions">
+            <a class="btn btn-small" href="/web/opportunities/{{ item.id | urlencode }}">查看</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p class="empty-title">该客户暂无可查看的商机</p>
+    <p class="muted">当前身份与该客户在可见范围内没有商机记录。</p>
+    <a class="btn" href="/web/opportunities">返回商机列表</a>
+  </div>
+  {% endif %}
+  <div class="pagination">
+    <div class="muted">
+      {% if opportunities %}第 {{ pagination.offset + 1 }}–{{ pagination.offset + (opportunities | length) }} 条{% else %}共 0 条{% endif %}
+      · 每页 {{ pagination.limit }} 条
+    </div>
+    <div class="actions">
+      {% if pagination.offset > 0 %}
+      <a class="btn btn-small" href="/web/accounts/{{ account.id | urlencode }}/opportunities?limit={{ pagination.limit }}&amp;offset={{ [pagination.offset - pagination.limit, 0] | max }}">上一页</a>
+      {% endif %}
+      {% if opportunities | length == pagination.limit %}
+      <a class="btn btn-small" href="/web/accounts/{{ account.id | urlencode }}/opportunities?limit={{ pagination.limit }}&amp;offset={{ pagination.offset + pagination.limit }}">下一页</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

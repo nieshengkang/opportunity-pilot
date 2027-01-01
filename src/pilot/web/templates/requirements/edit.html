@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}需求录入与确认 · 商机智航{% endblock %}
+{% block crumb %}商机 / 需求{% endblock %}
+{% block content %}
+{% set field_labels = {
+  'site_readers': '各园区读头分布（site_readers）',
+  'readers_total': '读头总数（readers_total）',
+  'budget_incl_tax': '含税预算（budget_incl_tax）',
+  'currency': '币种（currency）',
+  'needs_platform': '是否需要统一管理平台（needs_platform）',
+  'needs_install': '是否需要安装调试（needs_install）',
+  'discount_requested': '申请折扣（discount_requested）'
+} %}
+{% set invalid = errors.field_errors if errors else [] %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">E02 / E03 · 需求草稿与确认</p>
+    <h1>{{ opportunity.title }}</h1>
+    <p class="subtitle">商机 <code>{{ opportunity.id }}</code> · 客户 <code>{{ opportunity.account_id }}</code> · 状态 <span class="tag tag-neutral">{{ opportunity.status }}</span></p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/web/opportunities/{{ opportunity.id | urlencode }}">返回商机详情</a>
+  </div>
+</div>
+{% if errors %}
+<div class="alert alert-error" role="alert">
+  <div>
+    <strong>{{ errors.message }}</strong>
+    <span class="code-pill">{{ errors.code }}</span>
+    {% if errors.field_errors %}
+    <p class="error-fields-line">请检查字段：{% for field in errors.field_errors %}<code>{{ field }}</code>{% if not loop.last %}、{% endif %}{% endfor %}</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% if requirement and requirement.missing %}
+<div class="alert alert-warning missing-alert" role="status">
+  <div>
+    <strong>需求仍有缺项，暂不能确认。</strong>
+    <p>请补充以下必填信息：</p>
+    <ul class="missing-list">
+      {% for name in requirement.missing %}
+      <li>{{ field_labels.get(name, name) }}</li>
+      {% endfor %}
+    </ul>
+    {% if requirement.ask_for %}
+    <p class="field-hint">系统需要追问：{% for name in requirement.ask_for %}{{ field_labels.get(name, name) }}{% if not loop.last %}、{% endif %}{% endfor %}</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+<div class="split-layout">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>需求字段</h2>
+      {% if requirement %}
+      <div class="actions">
+        <span class="tag {% if requirement.status == 'CONFIRMED' %}tag-ok{% else %}tag-warn{% endif %}">{{ requirement.status }}</span>
+        <span class="muted">版本 v{{ requirement.revision }}</span>
+      </div>
+      {% else %}
+      <span class="tag tag-neutral">尚无版本</span>
+      {% endif %}
+    </div>
+    <form class="form" method="post" action="/web/opportunities/{{ opportunity.id | urlencode }}/requirements" data-single-submit data-requirement-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+      <input type="hidden" name="if_match" value="{{ etag }}">
+      <div class="field{% if 'site_readers' in invalid %} is-invalid{% endif %}">
+        <label>各园区读头数量</label>
+        <p class="field-hint">按园区逐行填写；也可以在第一行输入逗号分隔的数量（例如 80, 80, 80）。全部留空表示未知，确认时会提示缺项。</p>
+        <div class="dynamic-rows" data-site-rows>
+          {% set sr = form.fields.site_readers %}
+          {% if sr is none %}
+          <div class="dynamic-row site-row">
+            <input name="fields.site_readers" type="text" inputmode="numeric" value="" placeholder="园区 1 读头数" aria-label="园区读头数量"{% if 'site_readers' in invalid %} aria-invalid="true"{% endif %}>
+            <button class="btn btn-small btn-row-remove" type="button" data-remove-row>移除</button>
+          </div>
+          {% elif sr is string %}
+          <div class="dynamic-row site-row">
+            <input name="fields.site_readers" type="text" inputmode="numeric" value="{{ sr }}" placeholder="园区 1 读头数" aria-label="园区读头数量"{% if 'site_readers' in invalid %} aria-invalid="true"{% endif %}>
+            <button class="btn btn-small btn-row-remove" type="button" data-remove-row>移除</button>
+          </div>
+          {% else %}
+          {% for item in sr %}
+          <div class="dynamic-row site-row">
+            <input name="fields.site_readers" type="text" inputmode="numeric" value="{{ item }}" placeholder="园区 {{ loop.index }} 读头数" aria-label="园区读头数量"{% if 'site_readers' in invalid %} aria-invalid="true"{% endif %}>
+            <button class="btn btn-small btn-row-remove" type="button" data-remove-row>移除</button>
+          </div>
+          {% else %}
+          <div class="dynamic-row site-row">
+            <input name="fields.site_readers" type="text" inputmode="numeric" value="" placeholder="园区 1 读头数" aria-label="园区读头数量"{% if 'site_readers' in invalid %} aria-invalid="true"{% endif %}>
+            <button class="btn btn-small btn-row-remove" type="button" data-remove-row>移除</button>
+          </div>
+          {% endfor %}
+          {% endif %}
+        </div>
+        <div class="row-tools">
+          <button class="btn btn-small" type="button" data-add-site>添加园区</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field{% if 'readers_total' in invalid %} is-invalid{% endif %}">
+          <label for="readers_total">读头总数</label>
+          <input id="readers_total" name="fields.readers_total" type="text" inputmode="numeric" value="{{ form.fields.readers_total if form.fields.readers_total is not none else '' }}" placeholder="例如 240" autocomplete="off"{% if 'readers_total' in invalid %} aria-invalid="true"{% endif %}>
+          <p class="field-hint">若同时填写各园区数量，合计必须一致；未知可留空。</p>
+        </div>
+        <div class="field{% if 'budget_incl_tax' in invalid %} is-invalid{% endif %}">
+          <label for="budget_incl_tax">含税预算（元）</label>
+          <input id="budget_incl_tax" name="fields.budget_incl_tax" type="text" inputmode="decimal" value="{{ form.fields.budget_incl_tax if form.fields.budget_incl_tax is not none else '' }}" placeholder="例如 360000.00" autocomplete="off"{% if 'budget_incl_tax' in invalid %} aria-invalid="true"{% endif %}>
+        </div>
+        <div class="field{% if 'currency' in invalid %} is-invalid{% endif %}">
+          <label for="currency">币种</label>
+          <select id="currency" name="fields.currency"{% if 'currency' in invalid %} aria-invalid="true"{% endif %}>
+            <option value=""{% if not form.fields.currency %} selected{% endif %}>未填写</option>
+            <option value="CNY"{% if form.fields.currency == 'CNY' %} selected{% endif %}>CNY（人民币）</option>
+          </select>
+        </div>
+        <div class="field{% if 'needs_platform' in invalid %} is-invalid{% endif %}">
+          <label for="needs_platform">是否需要统一管理平台</label>
+          <select id="needs_platform" name="fields.needs_platform"{% if 'needs_platform' in invalid %} aria-invalid="true"{% endif %}>
+            <option value=""{% if form.fields.needs_platform is none %} selected{% endif %}>未填写</option>
+            <option value="true"{% if form.fields.needs_platform is true %} selected{% endif %}>需要</option>
+            <option value="false"{% if form.fields.needs_platform is false %} selected{% endif %}>不需要</option>
+          </select>
+        </div>
+        <div class="field{% if 'needs_install' in invalid %} is-invalid{% endif %}">
+          <label for="needs_install">是否需要安装调试</label>
+          <select id="needs_install" name="fields.needs_install"{% if 'needs_install' in invalid %} aria-invalid="true"{% endif %}>
+            <option value=""{% if form.fields.needs_install is none %} selected{% endif %}>未填写</option>
+            <option value="true"{% if form.fields.needs_install is true %} selected{% endif %}>需要</option>
+            <option value="false"{% if form.fields.needs_install is false %} selected{% endif %}>不需要</option>
+          </select>
+        </div>
+        <div class="field{% if 'discount_requested' in invalid %} is-invalid{% endif %}">
+          <label for="discount_requested">申请折扣</label>
+          <input id="discount_requested" name="fields.discount_requested" type="text" inputmode="decimal" value="{{ form.fields.discount_requested if form.fields.discount_requested is not none else '' }}" placeholder="例如 0.08（上限 0.10）" autocomplete="off"{% if 'discount_requested' in invalid %} aria-invalid="true"{% endif %}>
+          <p class="field-hint">使用 0–0.10 之间的小数；超过 0.10 将被校验拦截。</p>
+        </div>
+      </div>
+      <div class="field{% if 'source_refs' in invalid %} is-invalid{% endif %}">
+        <label>原话依据（可选）</label>
+        <p class="field-hint">每条依据需填写原话编号与对应字段名；留空行将被忽略。</p>
+        <div class="dynamic-rows" data-source-rows>
+          {% for ref in form.source_refs %}
+          <div class="dynamic-row source-row">
+            <input name="source_refs.{{ loop.index0 }}.message_id" type="text" value="{{ ref.message_id if ref.message_id is not none else '' }}" placeholder="原话编号，例如 m-001" aria-label="原话编号">
+            <input name="source_refs.{{ loop.index0 }}.field" type="text" value="{{ ref.field if ref.field is not none else '' }}" placeholder="字段名，例如 readers_total" aria-label="对应字段">
+            <input name="source_refs.{{ loop.index0 }}.span" type="text" value="{{ ref.span if ref.span is not none else '' }}" placeholder="原文片段（可选）" aria-label="原文片段">
+            <button class="btn btn-small btn-row-remove" type="button" data-remove-row>移除</button>
+          </div>
+          {% endfor %}
+          <div class="dynamic-row source-row" data-source-row data-index="{{ form.source_refs | length }}">
+            <input name="source_refs.{{ form.source_refs | length }}.message_id" type="text" value="" placeholder="原话编号，例如 m-001" aria-label="原话编号">
+            <input name="source_refs.{{ form.source_refs | length }}.field" type="text" value="" placeholder="字段名，例如 readers_total" aria-label="对应字段">
+            <input name="source_refs.{{ form.source_refs | length }}.span" type="text" value="" placeholder="原文片段（可选）" aria-label="原文片段">
+            <button class="btn btn-small btn-row-remove" type="button" data-remove-row>移除</button>
+          </div>
+        </div>
+        <div class="row-tools">
+          <button class="btn btn-small" type="button" data-add-source>添加依据</button>
+        </div>
+      </div>
+      <div class="actions form-actions">
+        <button class="btn" type="submit" name="intent" value="save_draft">保存草稿</button>
+        <button class="btn btn-primary" type="submit" name="intent" value="confirm">确认需求</button>
+      </div>
+      <p class="field-hint">确认时会按当前版本提交；若版本已变化，请刷新页面后重试。</p>
+    </form>
+  </section>
+  <aside class="side-column">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>最新需求状态</h2>
+      </div>
+      <div class="pad">
+        {% if requirement %}
+        <dl class="kv">
+          <div><dt>状态</dt><dd><span class="tag {% if requirement.status == 'CONFIRMED' %}tag-ok{% else %}tag-warn{% endif %}">{{ requirement.status }}</span></dd></div>
+          <div><dt>版本</dt><dd>v{{ requirement.revision }}</dd></div>
+          <div><dt>创建人</dt><dd>{{ requirement.created_by }}</dd></div>
+          <div><dt>创建时间</dt><dd class="mono">{{ requirement.created_at }}</dd></div>
+          {% if requirement.confirmed %}
+          <div><dt>确认人</dt><dd>{{ requirement.confirmed_by }}</dd></div>
+          <div><dt>确认时间</dt><dd class="mono">{{ requirement.confirmed_at }}</dd></div>
+          {% endif %}
+        </dl>
+        {% if requirement.missing %}
+        <p class="field-hint">缺失项：{% for name in requirement.missing %}<code>{{ name }}</code>{% if not loop.last %}、{% endif %}{% endfor %}</p>
+        {% else %}
+        <p class="field-hint">必填项齐全。</p>
+        {% endif %}
+        {% else %}
+        <p class="muted">尚未保存任何需求版本。</p>
+        {% endif %}
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>客户原话对照（只读）</h2>
+      </div>
+      <div class="pad">
+        {% if message %}
+        <p class="mono">原话编号 {{ message.message_id }} · {{ message.created_at }}</p>
+        <pre class="quote">{{ message.body }}</pre>
+        {% else %}
+        <p class="muted">该商机没有登记客户原话。</p>
+        {% endif %}
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

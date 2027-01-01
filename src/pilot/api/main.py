@@ -1,15 +1,33 @@
 """Application factory. Versioned API and database probes."""
 
+import importlib
+import importlib.util
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 
 from pilot.adapters.database import health_engine
 from pilot.api.opportunities import router
+from pilot.api.requirements import router as requirements_router
 from pilot.api.responses import install_handlers
 from pilot.config import Settings
+
+
+def _web_router() -> APIRouter | None:
+    """Mount the optional T10-FE web router without importing a missing package."""
+    try:
+        spec = importlib.util.find_spec("pilot.web.routes")
+    except ModuleNotFoundError:
+        return None
+    if spec is None:
+        return None
+    module = importlib.import_module("pilot.web.routes")
+    router = getattr(module, "router", None)
+    if isinstance(router, APIRouter):
+        return router
+    return None
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -30,6 +48,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     install_handlers(app)
     app.include_router(router)
+    app.include_router(requirements_router)
+    web = _web_router()
+    if web is not None:
+        app.include_router(web)
 
     @app.get("/health/live", tags=["health"])
     def live() -> dict[str, str]:

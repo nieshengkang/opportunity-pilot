@@ -1,4 +1,4 @@
-"""Import only the synthetic identities, customer and opportunity from a local fixture."""
+"""Import only the synthetic identities, customer, opportunity and P2 catalog/price book."""
 
 import argparse
 from decimal import Decimal
@@ -15,6 +15,21 @@ from pilot.adapters.database import database_url
 from pilot.config import Settings
 
 Identifier = Annotated[str, Field(min_length=1, max_length=128)]
+Stage = Literal["p1", "p2"]
+
+PRODUCTS = (
+    ("READER", "门禁读头", "个", None),
+    ("CTRL", "控制器", "台", 20),
+    ("PLATFORM", "统一管理平台", "套", None),
+    ("INSTALL", "安装调试", "项", None),
+)
+PRICE_BOOK_ID = "PL-01"
+PRICE_ITEMS = (
+    ("READER", Decimal("800.00")),
+    ("CTRL", Decimal("4600.00")),
+    ("PLATFORM", Decimal("68000.00")),
+    ("INSTALL", Decimal("24800.00")),
+)
 
 
 class Actor(BaseModel):
@@ -89,13 +104,65 @@ def seed_fixture(conn: sa.Connection, path: Path) -> int:
     return count
 
 
+def seed_p2_fixture(conn: sa.Connection, path: Path, settings: Settings) -> int:
+    """Add the fixed catalog and frozen PL-01 price rows for the fixture's lead tenant."""
+    data = Fixture.model_validate_json(path.read_bytes())
+    tenant_id = data.opportunity.tenant_id
+    count = _insert(
+        conn,
+        tables.products,
+        [
+            {
+                "tenant_id": tenant_id,
+                "sku": sku,
+                "name": name,
+                "unit": unit,
+                "capacity_per_controller": capacity,
+            }
+            for sku, name, unit, capacity in PRODUCTS
+        ],
+    )
+    count += _insert(
+        conn,
+        tables.price_books,
+        [
+            {
+                "tenant_id": tenant_id,
+                "id": PRICE_BOOK_ID,
+                "currency": "CNY",
+                "tax_rate": Decimal("0.130000"),
+                "rounding": "ROUND_HALF_UP",
+                "quantum": Decimal("0.010000"),
+                "effective_from": settings.demo_price_effective_from,
+                "effective_to": settings.demo_price_effective_to,
+            }
+        ],
+    )
+    count += _insert(
+        conn,
+        tables.price_items,
+        [
+            {
+                "tenant_id": tenant_id,
+                "price_book_id": PRICE_BOOK_ID,
+                "sku": sku,
+                "unit_price_excl_tax": price,
+            }
+            for sku, price in PRICE_ITEMS
+        ],
+    )
+    return count
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixture", type=Path, required=True)
-    import_local(parser.parse_args().fixture)
+    parser.add_argument("--stage", choices=["p1", "p2"], default="p1")
+    args = parser.parse_args()
+    import_local(args.fixture, stage=args.stage)
 
 
-def import_local(path: Path) -> None:
+def import_local(path: Path, stage: Stage = "p1") -> None:
     settings = Settings()
     if settings.db_host not in {"127.0.0.1", "::1", "localhost"}:
         raise SystemExit("合成数据仅支持本机开发库。")
@@ -105,7 +172,10 @@ def import_local(path: Path) -> None:
     engine = sa.create_engine(url, hide_parameters=True)
     try:
         with engine.begin() as conn:
-            count = seed_fixture(conn, path)
+            if stage == "p2":
+                count = seed_p2_fixture(conn, path, settings)
+            else:
+                count = seed_fixture(conn, path)
     except (OSError, ValueError, SQLAlchemyError):
         raise SystemExit("导入失败，请检查样例格式、数据库和迁移版本。") from None
     finally:
