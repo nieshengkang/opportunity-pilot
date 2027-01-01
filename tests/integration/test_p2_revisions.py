@@ -485,6 +485,18 @@ class Scenario:
                 .values(**values)
             )
 
+    def expire_quote_clock(self, quote_id: str, rev: int = 1) -> None:
+        with self.db.begin() as conn:
+            conn.execute(
+                text(
+                    "UPDATE quotes SET created_at = now() - interval '40 days', "
+                    "updated_at = now() - interval '40 days', "
+                    "valid_until = now() - interval '10 days' "
+                    "WHERE tenant_id = :tenant_id AND id = :quote_id AND rev = :rev"
+                ),
+                {"tenant_id": self.tenant, "quote_id": quote_id, "rev": rev},
+            )
+
     def make_round(
         self,
         *,
@@ -2339,30 +2351,16 @@ def test_lazy_expiry_get_expires_draft_once(case: Scenario) -> None:
     assert len(case.audit_rows(action="quote.expired", resource_id=quote_id)) == 1
 
 
-def test_lazy_expiry_guard_persists_on_independent_transaction(case: Scenario) -> None:
+def test_lazy_expiry_guard_commits_expiry_on_same_connection(case: Scenario) -> None:
     _, _, v1 = case.make_quote()
     quote_id = str(v1["quote_id"])
-    with case.db.begin() as conn:
-        conn.execute(
-            text(
-                "UPDATE quotes SET created_at = now() - interval '40 days', "
-                "updated_at = now() - interval '40 days', "
-                "valid_until = now() - interval '10 days' "
-                "WHERE tenant_id = :tenant_id AND id = :quote_id AND rev = 1"
-            ),
-            {"tenant_id": case.tenant, "quote_id": quote_id},
-        )
+    case.expire_quote_clock(quote_id)
     actor = Member(case.tenant, case.owner, "sales")
-    conn = case.db.connect()
-    try:
-        transaction = conn.begin()
+    with case.db.begin() as conn:
         with pytest.raises(Problem) as exc:
             lifecycle.assert_quote_submittable(conn, actor, quote_id, trace_id="guard-lazy-trace")
         assert exc.value.status == 409
         assert exc.value.code == "quote_expired"
-        transaction.rollback()
-    finally:
-        conn.close()
 
     row = case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=1)[0]
     assert row["status"] == "EXPIRED"
@@ -2376,22 +2374,509 @@ def test_lazy_expiry_guard_persists_on_independent_transaction(case: Scenario) -
     assert case.tenant_count(t.review_rounds) == 0
     assert case.tenant_count(t.review_tasks) == 0
 
-    second_conn = case.db.connect()
-    try:
+    with case.db.begin() as conn:
         with pytest.raises(Problem) as second_exc:
-            lifecycle.assert_quote_submittable(
-                second_conn, actor, quote_id, trace_id="guard-lazy-trace-2"
-            )
+            lifecycle.assert_quote_submittable(conn, actor, quote_id, trace_id="guard-lazy-trace-2")
         assert second_exc.value.status == 409
         assert second_exc.value.code == "quote_expired"
-    finally:
-        second_conn.close()
     row_after = case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=1)[0]
     assert row_after["status"] == "EXPIRED"
     assert row_after["row_version"] == 2
+    assert row_after["updated_at"] == row["updated_at"]
     audits_after = case.audit_rows(action="quote.expired", resource_id=quote_id)
     assert len(audits_after) == 1
     assert audits_after[0]["trace_id"] == "guard-lazy-trace"
+
+
+def test_submission_guard_preconditions_take_priority_over_expired_quote(
+    case: Scenario,
+) -> None:
+    _, _, v1 = case.make_quote()
+    expired_quote_id = str(v1["quote_id"])
+    case.expire_quote_clock(expired_quote_id)
+    before = case.fetch(t.quotes, tenant_id=case.tenant, id=expired_quote_id, rev=1)[0]
+    actor = Member(case.tenant, case.owner, "sales")
+
+    def guard_problem(
+        *,
+        expected_row_version: int | None = None,
+        expected_revision: int | None = None,
+        expected_content_hash: str | None = None,
+    ) -> Problem:
+        with case.db.begin() as conn:
+            with pytest.raises(Problem) as exc:
+                lifecycle.assert_quote_submittable(
+                    conn,
+                    actor,
+                    expired_quote_id,
+                    expected_row_version=expected_row_version,
+                    expected_revision=expected_revision,
+                    expected_content_hash=expected_content_hash,
+                )
+        return exc.value
+
+    def assert_unchanged_draft() -> None:
+        after = case.fetch(t.quotes, tenant_id=case.tenant, id=expired_quote_id, rev=1)[0]
+        assert after == before
+        assert after["status"] == "DRAFT"
+        assert after["row_version"] == 1
+        assert case.audit_rows(action="quote.expired", resource_id=expired_quote_id) == []
+
+    problem = guard_problem(expected_row_version=99)
+    assert problem.status == 412
+    assert problem.code == "version_mismatch"
+    assert_unchanged_draft()
+    problem = guard_problem(expected_revision=99)
+    assert problem.status == 412
+    assert problem.code == "version_mismatch"
+    assert_unchanged_draft()
+    problem = guard_problem(expected_content_hash="0" * 64)
+    assert problem.status == 412
+    assert problem.code == "content_hash_mismatch"
+    assert_unchanged_draft()
+
+    _, _, second_v1 = case.make_quote()
+    second_quote_id = str(second_v1["quote_id"])
+    revision = case.post_revision(
+        second_quote_id,
+        case.revision_payload(reason="构造过期的最新版本"),
+        key=uid(),
+        if_match='"1"',
+    )
+    assert revision.status_code == 201, revision.text
+    case.expire_quote_clock(second_quote_id, rev=2)
+    before_v2 = case.fetch(t.quotes, tenant_id=case.tenant, id=second_quote_id, rev=2)[0]
+    assert before_v2["status"] == "DRAFT"
+    assert before_v2["row_version"] == 1
+    with case.db.begin() as conn:
+        with pytest.raises(Problem) as old_exc:
+            lifecycle.assert_quote_submittable(conn, actor, second_quote_id, revision=1)
+    assert old_exc.value.status == 409
+    assert old_exc.value.code == "version_superseded"
+    after_v2 = case.fetch(t.quotes, tenant_id=case.tenant, id=second_quote_id, rev=2)[0]
+    assert after_v2 == before_v2
+    assert after_v2["status"] == "DRAFT"
+    assert after_v2["row_version"] == 1
+    assert case.audit_rows(action="quote.expired", resource_id=second_quote_id) == []
+
+
+def test_submission_guard_requires_sales_owner_before_lazy_expiry(case: Scenario) -> None:
+    _, _, v1 = case.make_quote()
+    quote_id = str(v1["quote_id"])
+    case.expire_quote_clock(quote_id)
+    before = case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=1)[0]
+    actors = [
+        Member(case.tenant, case.colleague, "sales"),
+        Member(case.tenant, case.technician, "technical"),
+        Member(case.tenant, case.accountant, "finance"),
+        Member(case.tenant, case.manager, "product_manager"),
+        Member(case.tenant, case.knowledge_admin, "knowledge_admin"),
+        Member(case.other, case.outsider, "sales"),
+    ]
+    for actor in actors:
+        with case.db.begin() as conn:
+            with pytest.raises(Problem) as exc:
+                lifecycle.assert_quote_submittable(conn, actor, quote_id, trace_id="owner-gate")
+        assert exc.value.status == 404, actor
+        assert exc.value.code == "not_found", actor
+        after = case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=1)[0]
+        assert after == before
+        assert after["status"] == "DRAFT"
+        assert after["row_version"] == 1
+        assert case.audit_rows(action="quote.expired", resource_id=quote_id) == []
+        assert case.tenant_count(t.review_rounds) == 0
+        assert case.tenant_count(t.review_tasks) == 0
+
+
+def test_submission_guard_expiry_rolls_back_placeholder_without_deadlock(
+    case: Scenario,
+) -> None:
+    opp, _, v1 = case.make_quote()
+    quote_id = str(v1["quote_id"])
+    case.expire_quote_clock(quote_id)
+    actor = Member(case.tenant, case.owner, "sales")
+    placeholder_key = uid()
+    with case.db.begin() as conn:
+        conn.execute(
+            select(t.opportunities.c.id)
+            .where(
+                t.opportunities.c.tenant_id == case.tenant,
+                t.opportunities.c.id == opp,
+            )
+            .with_for_update()
+        )
+        conn.execute(
+            select(t.quotes.c.rev)
+            .where(
+                t.quotes.c.tenant_id == case.tenant,
+                t.quotes.c.id == quote_id,
+                t.quotes.c.rev == 1,
+            )
+            .with_for_update()
+        )
+        conn.execute(
+            t.idempotency_records.insert().values(
+                tenant_id=case.tenant,
+                actor_id=case.owner,
+                operation="quote.revise",
+                route=REVISION_ROUTE,
+                resource_id=quote_id,
+                key=placeholder_key,
+                request_hash="0" * 64,
+            )
+        )
+        with pytest.raises(Problem) as exc:
+            lifecycle.assert_quote_submittable(conn, actor, quote_id, trace_id="h1-prelock-trace")
+    assert exc.value.status == 409
+    assert exc.value.code == "quote_expired"
+
+    assert case.fetch(t.idempotency_records, tenant_id=case.tenant, key=placeholder_key) == []
+    row = case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=1)[0]
+    assert row["status"] == "EXPIRED"
+    assert row["row_version"] == 2
+    assert row["superseded_by_rev"] is None
+    assert row["content_hash"] == VECTOR_1
+    assert row["gross_total"] == Decimal("353464.00")
+    audits = case.audit_rows(action="quote.expired", resource_id=quote_id)
+    assert len(audits) == 1
+    audit = audits[0]
+    assert audit["actor_id"] == case.owner
+    assert audit["trace_id"] == "h1-prelock-trace"
+    assert set(audit["details"]) == {"revision", "cause", "expired_at"}
+    assert audit["details"]["revision"] == 1
+    assert audit["details"]["cause"] == "quote_validity"
+    assert str(audit["details"]["expired_at"]).endswith("Z")
+    assert len(case.audit_rows(action="quote.created", resource_id=quote_id)) == 1
+    assert case.tenant_count(t.review_rounds) == 0
+    assert case.tenant_count(t.review_tasks) == 0
+
+    with case.db.begin() as conn:
+        with pytest.raises(Problem) as second_exc:
+            lifecycle.assert_quote_submittable(conn, actor, quote_id, trace_id="h1-prelock-trace-2")
+        assert second_exc.value.status == 409
+        assert second_exc.value.code == "quote_expired"
+    row_after = case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=1)[0]
+    assert row_after["status"] == "EXPIRED"
+    assert row_after["row_version"] == 2
+    assert row_after["updated_at"] == row["updated_at"]
+    audits_after = case.audit_rows(action="quote.expired", resource_id=quote_id)
+    assert len(audits_after) == 1
+    assert audits_after[0]["trace_id"] == "h1-prelock-trace"
+
+
+def test_revision_discount_out_of_range_precedes_idempotency_replay(case: Scenario) -> None:
+    _, _, v1 = case.make_quote()
+    quote_id = str(v1["quote_id"])
+    key = uid()
+    original_payload = case.revision_payload(reason="首次成功修订")
+    first = case.post_revision(quote_id, original_payload, key=key, if_match='"1"')
+    assert first.status_code == 201, first.text
+    assert first.headers["ETag"] == '"1"'
+    first_body: dict[str, Any] = first.json()
+    audits_after_first = case.tenant_count(t.audit_events)
+    records_after_first = [
+        record for record in case.idempotency_rows(key=key) if record["operation"] == "quote.revise"
+    ]
+    assert len(records_after_first) == 1
+    assert records_after_first[0]["response_json"] == first_body
+
+    invalid_payload: dict[str, object] = {
+        "base_rev": 2,
+        "changes": {"discount_requested": "0.1001"},
+        "reason": "复用幂等键但折扣越界",
+    }
+    rejected = case.post_revision(quote_id, invalid_payload, key=key, if_match='"1"')
+    error = assert_error(rejected, 422, code="discount_out_of_range", fields=["discount_requested"])
+    assert error["retryable"] is False
+    assert "0.1001" not in rejected.text
+    rows = sorted(
+        case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id), key=lambda row: row["rev"]
+    )
+    assert len(rows) == 2
+    assert rows[0]["status"] == "SUPERSEDED"
+    assert rows[0]["row_version"] == 2
+    assert rows[1]["status"] == "DRAFT"
+    assert rows[1]["discount_rate"] == Decimal("0.100000")
+    assert rows[1]["row_version"] == 1
+    assert rows[1]["content_hash"] == VECTOR_2
+    assert case.tenant_count(t.quote_lines, quote_id=quote_id) == 8
+    assert case.tenant_count(t.audit_events) == audits_after_first
+    assert len(case.audit_rows(action="quote.revised", resource_id=quote_id)) == 1
+    records = [
+        record for record in case.idempotency_rows(key=key) if record["operation"] == "quote.revise"
+    ]
+    assert len(records) == 1
+    assert records[0]["status_code"] == 201
+    assert records[0]["response_json"] == first_body
+
+    replay = case.post_revision(quote_id, original_payload, key=key, if_match='"1"')
+    assert replay.status_code == 201, replay.text
+    assert replay.headers["ETag"] == '"1"'
+    assert replay.json() == first_body
+    assert case.tenant_count(t.quotes, id=quote_id) == 2
+    assert case.tenant_count(t.quote_lines, quote_id=quote_id) == 8
+    assert case.tenant_count(t.audit_events) == audits_after_first
+
+
+def test_compare_triggers_lazy_expiry_and_audits_once(case: Scenario) -> None:
+    _, _, v1 = case.make_quote()
+    quote_id = str(v1["quote_id"])
+    revision = case.post_revision(
+        quote_id,
+        case.revision_payload(reason="构造两版本比较"),
+        key=uid(),
+        if_match='"1"',
+    )
+    assert revision.status_code == 201, revision.text
+    case.expire_quote_clock(quote_id, rev=2)
+
+    response = case.get_compare(quote_id)
+    assert response.status_code == 200, response.text
+    body: dict[str, Any] = response.json()
+    assert body["quote_id"] == quote_id
+    assert body["from_revision"] == 1
+    assert body["to_revision"] == 2
+    assert body["old_status"] == "SUPERSEDED"
+    assert body["new_status"] == "EXPIRED"
+    assert body["approval_invalidated"] is False
+    assert body["totals"]["gross_total"]["to"] == "345780.00"
+    v1_row = case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=1)[0]
+    assert v1_row["status"] == "SUPERSEDED"
+    assert v1_row["row_version"] == 2
+    v2_row = case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=2)[0]
+    assert v2_row["status"] == "EXPIRED"
+    assert v2_row["row_version"] == 2
+    audits = case.audit_rows(action="quote.expired", resource_id=quote_id)
+    assert len(audits) == 1
+    audit = audits[0]
+    assert audit["actor_id"] == case.owner
+    assert audit["trace_id"] == response.headers["X-Trace-ID"]
+    assert set(audit["details"]) == {"revision", "cause", "expired_at"}
+    assert audit["details"]["revision"] == 2
+    assert audit["details"]["cause"] == "quote_validity"
+    assert str(audit["details"]["expired_at"]).endswith("Z")
+    assert case.audit_rows(action="review.round_expired") == []
+
+    second = case.get_compare(quote_id)
+    assert second.status_code == 200, second.text
+    assert second.json()["new_status"] == "EXPIRED"
+    v2_row_after = case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=2)[0]
+    assert v2_row_after["status"] == "EXPIRED"
+    assert v2_row_after["row_version"] == 2
+    assert v2_row_after["updated_at"] == v2_row["updated_at"]
+    audits_after = case.audit_rows(action="quote.expired", resource_id=quote_id)
+    assert len(audits_after) == 1
+    assert audits_after[0]["trace_id"] == response.headers["X-Trace-ID"]
+
+
+def test_revision_triggers_lazy_expiry_for_expired_in_review_round(case: Scenario) -> None:
+    opp, _, v1 = case.make_quote()
+    quote_id = str(v1["quote_id"])
+    now = datetime.now(UTC)
+    case.set_quote_state(
+        quote_id,
+        1,
+        status="IN_REVIEW",
+        row_version=2,
+        submitted_by=case.owner,
+        submitted_at=now,
+    )
+    round_id = case.make_round(
+        quote_id=quote_id,
+        quote_rev=1,
+        content_hash=VECTOR_1,
+        status="PENDING",
+        created_at=now - timedelta(days=3),
+        deadline_at=now - timedelta(days=1),
+    )
+    task_ids = [
+        case.make_task(
+            round_id=round_id,
+            quote_id=quote_id,
+            quote_rev=1,
+            opportunity_id=opp,
+            assignee_id=actor,
+            required_role=role,
+            status="PENDING",
+            deadline_at=now - timedelta(days=1),
+        )
+        for actor, role in ((case.technician, "technical"), (case.accountant, "finance"))
+    ]
+    response = case.post_revision(
+        quote_id,
+        {
+            "base_rev": 1,
+            "changes": {"discount_requested": "0.10"},
+            "reason": "轮次超时后修订",
+        },
+        key=uid(),
+        if_match='"2"',
+    )
+    assert response.status_code == 201, response.text
+    assert response.headers["ETag"] == '"1"'
+    body: dict[str, Any] = response.json()
+    assert body["approval_invalidated"] is False
+    assert body["quote"]["revision"] == 2
+    assert body["quote"]["status"] == "DRAFT"
+    assert body["quote"]["content_hash"] == VECTOR_2
+    assert body["quote"]["gross_total"] == "345780.00"
+    assert body["comparison"]["old_status"] == "EXPIRED"
+    assert body["comparison"]["new_status"] == "DRAFT"
+    assert body["comparison"]["approval_invalidated"] is False
+
+    v1_row = case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=1)[0]
+    assert v1_row["status"] == "EXPIRED"
+    assert v1_row["superseded_by_rev"] == 2
+    assert v1_row["row_version"] == 4
+    assert v1_row["content_hash"] == VECTOR_1
+    v2_row = case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=2)[0]
+    assert v2_row["status"] == "DRAFT"
+    assert v2_row["base_rev"] == 1
+    assert v2_row["row_version"] == 1
+    assert v2_row["content_hash"] == VECTOR_2
+    round_row = case.fetch(t.review_rounds, tenant_id=case.tenant, id=round_id)[0]
+    assert round_row["status"] == "EXPIRED"
+    assert round_row["resolved_at"] is not None
+    assert round_row["row_version"] == 2
+    for task_id in task_ids:
+        task_row = case.fetch(t.review_tasks, tenant_id=case.tenant, id=task_id)[0]
+        assert task_row["status"] == "EXPIRED"
+        assert task_row["decided_at"] is None
+        assert task_row["row_version"] == 2
+
+    round_audits = case.audit_rows(action="review.round_expired", resource_id=round_id)
+    assert len(round_audits) == 1
+    round_audit = round_audits[0]
+    assert round_audit["actor_id"] == case.owner
+    assert round_audit["trace_id"] == response.headers["X-Trace-ID"]
+    assert set(round_audit["details"]) == {
+        "quote_id",
+        "quote_rev",
+        "round_no",
+        "cause",
+        "expired_at",
+    }
+    assert round_audit["details"]["quote_id"] == quote_id
+    assert round_audit["details"]["quote_rev"] == 1
+    assert round_audit["details"]["round_no"] == 1
+    assert round_audit["details"]["cause"] == "deadline"
+    assert str(round_audit["details"]["expired_at"]).endswith("Z")
+    quote_audits = case.audit_rows(action="quote.expired", resource_id=quote_id)
+    assert len(quote_audits) == 1
+    quote_audit = quote_audits[0]
+    assert quote_audit["actor_id"] == case.owner
+    assert quote_audit["trace_id"] == response.headers["X-Trace-ID"]
+    assert set(quote_audit["details"]) == {"revision", "cause", "expired_at"}
+    assert quote_audit["details"]["revision"] == 1
+    assert quote_audit["details"]["cause"] == "round_timeout"
+    assert str(quote_audit["details"]["expired_at"]).endswith("Z")
+    assert case.audit_rows(action="review.round_cancelled") == []
+    revised_audits = case.audit_rows(action="quote.revised", resource_id=quote_id)
+    assert len(revised_audits) == 1
+    assert revised_audits[0]["trace_id"] == response.headers["X-Trace-ID"]
+    assert revised_audits[0]["details"] == {
+        "opportunity_id": opp,
+        "base_revision": 1,
+        "revision": 2,
+        "content_hash": VECTOR_2,
+        "discount_rate": "0.100000",
+        "gross_total": "345780.00",
+        "approval_invalidated": False,
+    }
+
+
+def test_revision_replay_by_disabled_member_is_forbidden(case: Scenario) -> None:
+    _, _, v1 = case.make_quote()
+    quote_id = str(v1["quote_id"])
+    key = uid()
+    payload = case.revision_payload(reason="停用后重放测试")
+    first = case.post_revision(quote_id, payload, key=key, if_match='"1"')
+    assert first.status_code == 201, first.text
+    first_body: dict[str, Any] = first.json()
+    audits_before = case.tenant_count(t.audit_events)
+    with case.db.begin() as conn:
+        conn.execute(
+            update(t.memberships)
+            .where(
+                t.memberships.c.tenant_id == case.tenant,
+                t.memberships.c.user_id == case.owner,
+            )
+            .values(active=False)
+        )
+
+    replay = case.post_revision(quote_id, payload, key=key, if_match='"1"')
+    error = assert_error(replay, 403, code="forbidden")
+    assert error["retryable"] is False
+    assert "345780.00" not in replay.text
+    assert "content_hash" not in replay.text
+    assert VECTOR_2 not in replay.text
+    assert first_body["quote"]["content_hash"] == VECTOR_2
+    assert case.tenant_count(t.quotes, id=quote_id) == 2
+    assert case.tenant_count(t.quote_lines, quote_id=quote_id) == 8
+    assert case.tenant_count(t.audit_events) == audits_before
+    assert len(case.audit_rows(action="quote.revised", resource_id=quote_id)) == 1
+    records = [
+        record for record in case.idempotency_rows(key=key) if record["operation"] == "quote.revise"
+    ]
+    assert len(records) == 1
+    assert records[0]["status_code"] == 201
+    rows = sorted(
+        case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id), key=lambda row: row["rev"]
+    )
+    assert rows[0]["status"] == "SUPERSEDED"
+    assert rows[0]["row_version"] == 2
+    assert rows[1]["status"] == "DRAFT"
+    assert rows[1]["row_version"] == 1
+
+
+def test_revision_concurrent_same_key_returns_identical_201(case: Scenario) -> None:
+    _, _, v1 = case.make_quote()
+    quote_id = str(v1["quote_id"])
+    key = uid()
+    payload = case.revision_payload(reason="同键并发修订")
+    barrier = Barrier(2, timeout=15)
+
+    def send() -> Response:
+        barrier.wait()
+        return case.post_revision(quote_id, payload, key=key, if_match='"1"')
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(send), pool.submit(send)]
+        responses = [future.result(timeout=30) for future in futures]
+
+    assert [response.status_code for response in responses] == [201, 201]
+    bodies = [response.json() for response in responses]
+    assert bodies[0] == bodies[1]
+    assert [response.headers["ETag"] for response in responses] == ['"1"', '"1"']
+    assert all(response.headers["X-Trace-ID"] for response in responses)
+    body = bodies[0]
+    assert body["quote"]["revision"] == 2
+    assert body["quote"]["status"] == "DRAFT"
+    assert body["quote"]["content_hash"] == VECTOR_2
+    assert body["quote"]["gross_total"] == "345780.00"
+
+    rows = sorted(
+        case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id), key=lambda row: row["rev"]
+    )
+    assert len(rows) == 2
+    assert rows[0]["rev"] == 1
+    assert rows[0]["status"] == "SUPERSEDED"
+    assert rows[0]["superseded_by_rev"] == 2
+    assert rows[0]["row_version"] == 2
+    assert rows[1]["rev"] == 2
+    assert rows[1]["base_rev"] == 1
+    assert rows[1]["status"] == "DRAFT"
+    assert rows[1]["row_version"] == 1
+    assert rows[1]["content_hash"] == VECTOR_2
+    assert case.tenant_count(t.quote_lines, quote_id=quote_id) == 8
+    assert len(case.audit_rows(action="quote.created", resource_id=quote_id)) == 1
+    assert len(case.audit_rows(action="quote.revised", resource_id=quote_id)) == 1
+    records = [
+        record for record in case.idempotency_rows(key=key) if record["operation"] == "quote.revise"
+    ]
+    assert len(records) == 1
+    assert records[0]["status_code"] == 201
+    assert records[0]["response_json"] == body
 
 
 def test_lazy_expiry_in_review_round_deadline_expires_round_tasks_and_quote(
