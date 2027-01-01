@@ -11,11 +11,11 @@ expiry on the database UTC clock.
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
-from sqlalchemy import Connection, func, insert, or_, select, update
+from sqlalchemy import Connection, and_, func, insert, or_, select, update
 
 from pilot.adapters.tables import (
     memberships,
@@ -174,9 +174,44 @@ def submit_review(
     digest = idempotency.request_hash(
         {"revision": data.revision, "content_hash": data.content_hash}
     )
-    # Reserve before the guard (E07 pattern): a replay returns the cached 201
-    # even though the original submission already moved the row_version; the
-    # guard then re-verifies ownership and preconditions only for new keys.
+    # H1: live authorization runs BEFORE the idempotency reserve so a replayed
+    # key cannot bypass a role change or ownership transfer (§6.1 step 3).
+    # Assigned reviewers get the guiding 403; every other non-sales identity
+    # and a former owner get the hidden 404.
+    if actor.role != "sales":
+        if actor.role in states.REVIEWER_ROLES:
+            assigned_anywhere = conn.scalar(
+                select(review_tasks.c.id).where(
+                    review_tasks.c.tenant_id == actor.tenant_id,
+                    review_tasks.c.assignee_id == actor.user_id,
+                    review_tasks.c.quote_id == quote_id,
+                )
+            )
+            if assigned_anywhere is not None:
+                raise errors.forbidden()
+        raise errors.not_found()
+    q_gate = quotes.c
+    submit_opportunity_id = conn.scalar(
+        select(q_gate.opportunity_id)
+        .where(q_gate.tenant_id == actor.tenant_id, q_gate.id == quote_id)
+        .limit(1)
+    )
+    if submit_opportunity_id is None:
+        raise errors.not_found()
+    o_gate = opportunities.c
+    owned = conn.scalar(
+        select(o_gate.id).where(
+            o_gate.tenant_id == actor.tenant_id,
+            o_gate.id == submit_opportunity_id,
+            o_gate.owner_id == actor.user_id,
+        )
+    )
+    if owned is None:
+        raise errors.not_found()
+    # Reserve after the live authorization (E07 pattern): a replay returns the
+    # cached 201 even though the original submission already moved the
+    # row_version; the guard then re-verifies the remaining preconditions only
+    # for new keys.
     cached = idempotency.reserve(
         conn,
         actor,
@@ -428,17 +463,27 @@ def _listed_rows(conn: Connection, actor: Member, *, status: str, limit: int, of
 
     Contract §4.1: P1 legacy rows (``round_id IS NULL``) appear only while
     PENDING; closed legacy rows stay hidden under every status filter while P2
-    rows are returned in whatever state was requested.
+    rows are returned in whatever state was requested. The outer join carries
+    the full composite key so rows never mix across tenants. A P2 task is only
+    listed while the actor's current role still matches its required role
+    (M2): after a technical -> finance transfer the old technical tasks no
+    longer appear, while P1 legacy rows (required_role IS NULL) stay visible
+    for their owner.
     """
     rt = review_tasks.c
     rr = review_rounds.c
     query = (
         select(review_tasks, rr.round_no)
-        .join(review_rounds, rr.id == rt.round_id, isouter=True)
+        .join(
+            review_rounds,
+            and_(rr.tenant_id == rt.tenant_id, rr.id == rt.round_id),
+            isouter=True,
+        )
         .where(
             rt.tenant_id == actor.tenant_id,
             rt.assignee_id == actor.user_id,
             or_(rt.round_id.is_not(None), rt.status == states.ReviewTaskStatus.PENDING.value),
+            or_(rt.required_role.is_(None), rt.required_role == actor.role),
         )
     )
     if status != "ALL":
@@ -514,6 +559,10 @@ def read_review_task(
     row = _assigned_task_row(conn, actor, task_id, lock=False)
     if row is None:
         raise errors.not_found()
+    # M2: a reviewer who changed role (technical -> finance/sales) must not
+    # read the old role's cropped snapshot; the 403 mirrors the decision gate.
+    if row["required_role"] is not None and actor.role != str(row["required_role"]):
+        raise errors.forbidden()
     body = _task_summary(row)
     body.update(_task_extensions(conn, actor, row))
     return body
@@ -807,8 +856,46 @@ def record_decision(
             "reason": reason_text,
         }
     )
-    if _assigned_task_row(conn, actor, task_id, lock=False) is None:
+    # H1: live authorization runs BEFORE the idempotency reserve so a replayed
+    # key cannot bypass a role change or revocation (§6.1 step 3). The task
+    # must belong to this tenant and stay assigned to the actor; the actor's
+    # current role must still match the task's role — unless the actor is the
+    # submitter/owner, whose self-approval 403 outranks the role gate (AC6,
+    # also for tasks wrongly assigned to the submitter).
+    probe = _assigned_task_row(conn, actor, task_id, lock=False)
+    if probe is None:
         raise errors.not_found()
+    if probe["round_id"] is None:
+        raise errors.state_conflict()
+    probe_quote_id = str(probe["quote_id"])
+    probe_quote_rev = int(probe["quote_rev"])
+    probe_round_id = str(probe["round_id"])
+    probe_owner_id = conn.scalar(
+        select(opportunities.c.owner_id).where(
+            opportunities.c.tenant_id == actor.tenant_id,
+            opportunities.c.id
+            == (
+                select(quotes.c.opportunity_id)
+                .where(
+                    quotes.c.tenant_id == actor.tenant_id,
+                    quotes.c.id == probe_quote_id,
+                    quotes.c.rev == probe_quote_rev,
+                )
+                .scalar_subquery()
+            ),
+        )
+    )
+    probe_submitted_by = conn.scalar(
+        select(review_rounds.c.submitted_by).where(
+            review_rounds.c.tenant_id == actor.tenant_id, review_rounds.c.id == probe_round_id
+        )
+    )
+    self_gate = actor.user_id in {probe_submitted_by, probe_owner_id}
+    if not self_gate and (
+        not review_rules.reviewer_role_allowed(actor.role)
+        or actor.role != str(probe["required_role"])
+    ):
+        raise errors.forbidden()
     cached = idempotency.reserve(
         conn,
         actor,
@@ -821,15 +908,13 @@ def record_decision(
     if cached is not None:
         return ReviewResult(cached.status_code, cached.body)
 
-    # §5.3 lock order: quote -> round -> task. The earlier unlocked read only
-    # filtered visibility; the locked rows below are the authoritative state.
-    task = _assigned_task_row(conn, actor, task_id, lock=True)
-    if task is None:
-        raise errors.not_found()
-    if task["round_id"] is None:
-        raise errors.state_conflict()
-    quote_id = str(task["quote_id"])
-    quote_rev = int(task["quote_rev"])
+    # B1 §5.3 unified lock order: quotes -> review_rounds -> review_tasks.
+    # The unlocked probe above supplied the coordinates; every authoritative
+    # read below re-locks in exactly the order revise_quote and the lazy
+    # expiry helper use, so opposite decisions and revisions cannot AB-BA.
+    quote_id = str(probe["quote_id"])
+    quote_rev = int(probe["quote_rev"])
+    round_id_ref = str(probe["round_id"])
     q = quotes.c
     quote_row = (
         conn.execute(
@@ -846,13 +931,25 @@ def record_decision(
     round_row = (
         conn.execute(
             select(review_rounds)
-            .where(rr.tenant_id == actor.tenant_id, rr.id == str(task["round_id"]))
+            .where(rr.tenant_id == actor.tenant_id, rr.id == round_id_ref)
             .with_for_update()
         )
         .mappings()
         .first()
     )
     if round_row is None:
+        raise errors.not_found()
+    rt = review_tasks.c
+    task = (
+        conn.execute(
+            select(review_tasks)
+            .where(rt.tenant_id == actor.tenant_id, rt.id == task_id)
+            .with_for_update()
+        )
+        .mappings()
+        .first()
+    )
+    if task is None or str(task["assignee_id"]) != actor.user_id:
         raise errors.not_found()
     round_id = str(round_row["id"])
     round_no = int(round_row["round_no"])
@@ -863,11 +960,6 @@ def record_decision(
     # the submitter/owner — the 403 outranks every other mapping.
     if actor.user_id == str(round_row["submitted_by"]) or actor.user_id == owner_id:
         raise _for_domain("self_approval_forbidden")
-
-    # Role gate: after the assignee check above, only a technical/finance
-    # member whose current role still matches the task may decide.
-    if not review_rules.reviewer_role_allowed(actor.role) or actor.role != required_role:
-        raise errors.forbidden()
 
     # R4 lazy expiry inside the decision transaction: deadline first, then the
     # quote validity window. The 409 must not roll the EXPIRED state back, so
@@ -896,12 +988,20 @@ def record_decision(
                     actor.user_id == str(round_row["submitted_by"]) or actor.user_id == owner_id
                 ),
                 task_decided=decided_before,
+                round_deadline_passed=cast(datetime, round_row["deadline_at"]) <= db_now,
                 verdict=verdict_value,
                 reason=data.reason,
             )
         )
     except review_rules.ApproverProblem as problem:
         raise _for_domain(problem.code) from None
+    # B2 (R3 / §5.4 step 6): a decision must never approve work priced on an
+    # expired price book. Checked after every other precondition and before
+    # any write, on the same locked db_now; the 409 rolls the transaction back
+    # so no round/task/quote state changes and no idempotency placeholder is
+    # kept — the same key retries cleanly once PL-01 regains its window.
+    if not lifecycle.price_book_valid(lifecycle.load_price_book(conn, actor.tenant_id), db_now):
+        raise errors.price_expired()
     return _persist_decision(
         conn,
         actor,
