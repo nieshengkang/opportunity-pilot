@@ -120,7 +120,7 @@ def validate_quote_for_submission(
     otherwise raises a Problem. Order follows contract §2.2.9: (1) revision/If-Match/
     content-hash preconditions (412, non-destructive) → (2) old version / non-DRAFT
     state (409, non-destructive) → (3) lazy expiry and price window re-checked after the
-    row lock using fresh database now() → (4) can_submit/blockers (409 quote_blocked).
+    row lock using the current database clock → (4) can_submit/blockers (409 quote_blocked).
 
     Callers such as T13 POST /v1/quotes/{id}/reviews must still perform §2.3 assigned
     reviewer 403 / disabled member 403 checks first; this guard additionally enforces a

@@ -21,8 +21,8 @@ __all__ = [
 
 
 def database_now(conn: Connection) -> datetime:
-    """Database UTC clock; never trust the application host clock."""
-    return cast(datetime, conn.scalar(text("SELECT now()")))
+    """Read PostgreSQL wall time after locking. now() is frozen at transaction start."""
+    return cast(datetime, conn.scalar(text("SELECT clock_timestamp()")))
 
 
 def _pending_round(
