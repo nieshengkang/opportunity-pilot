@@ -25,7 +25,7 @@ Python 3.12，uv 固定环境与依赖。P1 增加租户、客户、商机、受
 - 仅 T10/T13/T14 提供 Jinja2 页面与交付模板（`src/pilot/web/**`）；Jinja2 依赖与 `uv.lock` 由 `T10-BE` 一次性引入，T11–T14 不改锁文件。当前仓库尚未引入 Jinja2，`src/pilot/web/` 尚不存在。
 - 交付文件写入本地私有目录 `PILOT_ARTIFACT_DIR`（默认 `tmp/artifacts`），由应用代理流式下载，不静态挂载、不对外暴露路径；S3/MinIO、PDF 与 OpenSandbox 仍待 P9。
 - `/web/**` 复用同一 JWT（Bearer 头或 HttpOnly cookie `pilot_access_token`），表单采用 `pilot_csrf`/`csrf_token` 双提交与隐藏幂等键；不新增登录或发令牌接口，真实身份供应商待接入。
-- 不引入后台 Worker 或队列：48h 审批截止与报价有效期（`PILOT_REVIEW_DEADLINE_HOURS`、`PILOT_QUOTE_VALID_DAYS`）采用请求内同步懒过期，以数据库 UTC `now()` 判定；P3 再接持久化运行、发件箱与 SSE。
+- 不引入后台 Worker 或队列：48h 审批截止与报价有效期（`PILOT_REVIEW_DEADLINE_HOURS`、`PILOT_QUOTE_VALID_DAYS`）采用请求内同步懒过期，按 [CCR-T12](../01-prd/11-P2数据库时间判定人工裁决补充-v1.0.md) 在取得相关锁后以数据库 UTC `clock_timestamp()` 判定，同次判定复用一个样本。创建时间默认值和新报价有效期起算仍用 `now()`；P3 再接持久化运行、发件箱与 SSE。
 
 ## 本地检查
 

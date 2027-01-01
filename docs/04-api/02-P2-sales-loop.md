@@ -15,7 +15,7 @@
 - **Base URL**：`/v1`（JSON API）；`/web`（Jinja2 页面，仅 T10/T13/T14）；`/health/live`、`/health/ready` 保持 P1 语义（`src/pilot/api/main.py`）。
 - **ID**：`String(128)`，与 P1 一致（`src/pilot/adapters/tables.py`）；`quote_id` 生成后跨 revision 稳定（UUID4 hex/短横线 36 字符或项目自定义均可，≤128）；`tenant_id`、`user_id` 沿用 P1。
 - **金额/比率**：数据库 `numeric(18,2)`（金额）、`numeric(9,6)`（比率/quantum）；API 一律十进制字符串；比率输出固定 6 位小数（如 `"0.080000"`、`"0.130000"`、`"0.010000"`），金额输出固定 2 位小数（如 `"353464.00"`）。禁止科学计数法、`NaN`、`Infinity`、负零。
-- **时间**：`timestamptz`（UTC）；P2 新增 API 时间字段输出 ISO-8601 UTC 且以 `Z` 结尾（如 `2026-12-31T12:00:00Z`）；判定有效期/超时一律以 PostgreSQL `now()`（UTC）为准，**不信任应用主机时钟**。
+- **时间**：`timestamptz`（UTC）；P2 新增 API 时间字段输出 ISO-8601 UTC 且以 `Z` 结尾（如 `2026-12-31T12:00:00Z`）；按 [CCR-T12](../01-prd/11-P2数据库时间判定人工裁决补充-v1.0.md)，有效期、超时和价表窗口使用 PostgreSQL 实时时钟 `db_now = clock_timestamp()`（UTC），需要加锁时在取得相关锁后读取，同一次判定只采样一次。创建时间默认值与报价有效期起算仍用事务时间 `now()`，**不信任应用主机时钟**。
 - **JSON**：请求体 `extra="forbid"`（P1 `CreateOpportunity` 同风格，`src/pilot/api/opportunities.py`）；未知字段 422 `invalid_request`；响应默认 `omit` 无意义字段？为避免键漂移，P2 新接口响应**固定返回所有定义字段**（nullable 字段返回 `null`，集合返回 `[]`），P1 既有响应保持原字段并只做向后兼容追加。
 - **认证**：API 沿用 P1 Bearer JWT（`Authorization: Bearer <token>`，HS256/issuer `opportunity-pilot`/audience `pilot-api`，校验 `sub/tenant_id/iss/aud/iat/exp`，角色/租户来自实时 `memberships`，`src/pilot/api/identity.py`、`tests/unit/test_identity.py`）。`/web/**` 使用同一 JWT，来源为 cookie `pilot_access_token` 或 Bearer 头（详见模块 8.4）。P2 仍**不提供登录或发令牌接口**（`docs/04-api/README.md`）。
 - **追踪/错误包络**：所有响应带 `X-Trace-ID`；错误体固定 `{"code","message","trace_id","retryable","field_errors"}`；401 带 `WWW-Authenticate: Bearer`；不返回堆栈、SQL、原始输入、令牌、文件路径、客户原话（`src/pilot/api/responses.py`、`docs/04-api/README.md`）。
@@ -219,7 +219,7 @@
   2. 请求体格式 → 422；折扣 >0.10 → 422 `discount_out_of_range`。
   3. 该商机尚无任何报价链（`quotes` 存在任意行则 409 `quote_exists`，提示走修订端点）；若同键重放在前先按幂等缓存返回原 201。
   4. 最新需求 `CONFIRMED` 且 `requirement_rev`/`proposal_rev`/`match_id` 属于该商机且最新（否则 409 `requirement_not_confirmed` / 412 `version_mismatch` / 404）。
-  5. 价表 `PL-01` 在数据库 `now()` 是否处于 `[effective_from, effective_to)`：否 → **409 `price_expired`**（不落库）。
+  5. 价表 `PL-01` 在数据库判定时刻 `db_now` 是否处于 `[effective_from, effective_to)`：否 → **409 `price_expired`**（不落库）。
   6. 计算定价（Decimal，模块 3）：逐 SKU 行；`budget_incl_tax` 取已确认需求/商机快照；`over_budget_by = max(gross_total - budget_incl_tax, 0)`；`blockers = []` 或 `[{"code":"over_budget","message":"超出预算 {over_budget_by} 元，禁止送审。","over_budget_by":"..."}]`；`can_submit = (gross_total <= budget_incl_tax)`；`required_roles = ["technical"] + (discount_rate > 0.05 ? ["finance"] : [])`（严格大于 5%；5%=`0.05` 仅技术，5.01%=`0.0501` 双审，8%=双审，10%=双审）。
   7. `content_hash` 按模块 3 规范计算；`valid_until` = 数据库 `now() + make_interval(days => PILOT_QUOTE_VALID_DAYS)`（默认 30 天，须 > created_at）；`status='DRAFT'`；`rev=1, base_rev=null, change_reason=null, row_version=1`；`price_book_id='PL-01'`, `release_id='K1'`, `approval_policy_version='P2-AP-1'`, `template_version='P2-TPL-1'`。
   8. 插入 `quotes` + `quote_lines`；同事务写审计 `quote.created`；返回 201 完整 QuoteDetail（销售视角）。同键重放返回缓存 201 与原对象，不重复建。
@@ -323,7 +323,7 @@
 - 校验顺序（事务内锁最新 quote 行）：
   1. `revision` 必须等于最新 revision，且 If-Match 等于该行 `row_version` → 否则 412 `version_mismatch`；`content_hash` 必须等于该行 `content_hash` → 否则 412 `content_hash_mismatch`。
   2. 状态必须 `DRAFT` → 否则 409 `state_conflict`（若 `REJECTED`→409 `quote_rejected`；`EXPIRED`→409 `quote_expired`；`SUPERSEDED`→409 `version_superseded`；`IN_REVIEW`→409 `state_conflict`）。
-  3. 懒过期检查（见模块 5）：轮次/报价有效期/价表有效期；价表过期 → 409 `price_expired`；报价 `valid_until <= now()` → 懒过期置 `EXPIRED` → 409 `quote_expired`。
+  3. 懒过期检查（见模块 5）：轮次/报价有效期/价表有效期；价表过期 → 409 `price_expired`；报价 `valid_until <= db_now` → 懒过期置 `EXPIRED` → 409 `quote_expired`。
   4. `can_submit=false` / `blockers` 非空（超预算）→ 409 `quote_blocked`（不创建轮次/任务；`message` 提示需调整折扣/预算，不自动改价）。
   5. 审批人配置校验（R5）：按 `required_roles` 逐岗位查询当前租户 `memberships` 中 `active=true` 且 `role=岗位` 的成员：必须**每岗位恰有 1 名**；该唯一成员不能等于 `quotes.created_by`/`opportunity.owner_id`（提交人）；`technical` 与 `finance` 的 `user_id` 必须不同；任一不满足 → **422 `no_eligible_approver`**（`docs/02-architecture/02-V0.1-decisions.md` 口径“缺字段或违反业务规则为 422”；R5 允许 409/422，本契约统一取 422；不创建任何轮次/任务；`message="需管理员配置审批成员：每个必审岗位须恰有 1 名有效成员，且审批人不能是申请人。"`；`field_errors:[]`）。
   6. 创建 `review_rounds`：`id=uuid`、`quote_id`、`quote_rev=revision`、`round_no = max(round_no)+1`（P2 正常 1）、`subject_type='QUOTE'`、`subject_id=quote_id`、`subject_rev=revision`、`content_hash`、`approval_policy_version`、`required_roles`、`status='PENDING'`、`submitted_by=actor.user_id`、`deadline_at=now()+PILOT_REVIEW_DEADLINE_HOURS`（默认 48h）、`row_version=1`；创建 `review_tasks`（每个 required_role 一行）：`id=uuid`、`opportunity_id`、`assignee_id=该岗位唯一 active 成员`、`status='PENDING'`、`round_id`、`quote_id`、`quote_rev`、`required_role`、`content_hash`、`deadline_at=round.deadline_at`。
@@ -420,7 +420,7 @@
   4. quote/版本/状态校验（对 artifact 对应的 `quote_id, quote_rev`）：
      - `quote_rev != 最新 revision` 或 quote `status='SUPERSEDED'`/`superseded_by_rev` 非空 → 409 `version_superseded`；
      - quote `status='REJECTED'` → 409 `quote_rejected`；
-     - quote `status='EXPIRED'` 或 `valid_until <= now()`（先懒过期）→ 409 `quote_expired`；
+     - quote `status='EXPIRED'` 或 `valid_until <= db_now`（先懒过期）→ 409 `quote_expired`；
      - quote `status IN ('DRAFT','IN_REVIEW')` → 409 `not_approved`；
      - quote `status IN ('APPROVED','DELIVERED')` 通过（`APPROVED` 尚未生成包则 artifact 不存在 → 404，不触及）。
   5. package/artifact：package `status='FORMAL'`、artifact `status='FORMAL'`、`object_key` 合法且解析路径位于 `PILOT_ARTIFACT_DIR` 内（模块 8.5）；否则 503 `service_unavailable`（`retryable=true`）或 404（DB 行不存在）。
@@ -464,7 +464,7 @@
 | 409 | `state_conflict` | 状态不允许且无更具体码（如 `IN_REVIEW` 再次送审、`DELIVERED` 修订、P1 旧任务决定） | false | `[]` |
 | 409 | `version_superseded` | 操作旧 revision / 旧版 artifact / 已 SUPERSEDED 轮次 | false | `[]` |
 | 409 | `quote_rejected` | 报价为 `REJECTED`，送审/生成/下载被拒 | false | `[]` |
-| 409 | `quote_expired` | 报价 `valid_until <= now()`（读取/懒过期后）；送审/生成/下载 | false | `[]` |
+| 409 | `quote_expired` | 报价 `valid_until <= db_now`（读取/懒过期后）；送审/生成/下载 | false | `[]` |
 | 409 | `price_expired` | 价表在当前 DB UTC 时间不在 `[effective_from, effective_to)`；定价/修订/送审/生成/下载 | false | `[]` |
 | 409 | `quote_blocked` | 报价 `can_submit=false`（超预算）仍尝试送审 | false | `[]` |
 | 409 | `quote_exists` | 商机已有报价链，仍 `POST /opportunities/{id}/quotes`（非重放） | false | `[]` |
@@ -824,7 +824,7 @@ def price_line(qty: int, unit_price: Decimal, discount: Decimal, tax_rate: Decim
 
 | 当前态 | 动作/触发 | 执行者 | 前置校验（全部满足） | 目标态 | 联动关闭/作废 | 失败码 |
 |---|---|---|---|---|---|---|
-| （无报价） | E06 创建 `POST /opportunities/{id}/quotes` | sales owner | 需求最新 CONFIRMED、proposal 最新匹配、0≤discount≤0.10、价表有效（`now()` 在窗口内）、商机无报价链 | `DRAFT`（rev=1） | 无 | 422 `discount_out_of_range`；409 `price_expired`/`quote_exists`/`requirement_not_confirmed`；412 `version_mismatch` |
+| （无报价） | E06 创建 `POST /opportunities/{id}/quotes` | sales owner | 需求最新 CONFIRMED、proposal 最新匹配、0≤discount≤0.10、价表有效（`db_now` 在窗口内）、商机无报价链 | `DRAFT`（rev=1） | 无 | 422 `discount_out_of_range`；409 `price_expired`/`quote_exists`/`requirement_not_confirmed`；412 `version_mismatch` |
 | `DRAFT` | E07 修订 `POST /quotes/{id}/revisions` | sales owner | 最新 revision；`If-Match`+`base_rev` 匹配；可变更集合法；0≤discount≤0.10；价表有效 | 源→`SUPERSEDED`，新版本→`DRAFT`（rev+1） | 旧版不可提交；无旧活动轮次（DRAFT 无轮次）；写 `superseded_by_rev=新 rev` | 412 `version_mismatch`；422 `discount_out_of_range`/`invalid_request`；409 `price_expired`/`state_conflict` |
 | `IN_REVIEW` | E07 修订 | sales owner | 同上 | 源→`SUPERSEDED`，新版本→`DRAFT` | 活动轮次→`CANCELLED`，PENDING 任务→`CANCELLED`；旧决定保留历史；旧版不可提交 | 同上 |
 | `APPROVED` | E07 修订 | sales owner | 同上 | 源→`SUPERSEDED`，新版本→`DRAFT` | 旧批准失效（`approval_invalidated=true`）；旧版不可提交；旧交付件若有？P2 APPROVED 尚无包 | 同上 |
@@ -833,8 +833,8 @@ def price_line(qty: int, unit_price: Decimal, discount: Decimal, tax_rate: Decim
 | `DRAFT` | E08 送审 `POST /quotes/{id}/reviews` | sales owner | 最新 revision；`If-Match`、`revision`、`content_hash` 匹配；价表有效；报价未过 `valid_until`；`can_submit=true`/`blockers=[]`；每必审岗位恰 1 active 成员、审批人≠提交人/owner、技术≠财务 | `IN_REVIEW` | 创建 `review_rounds`（PENDING）+ 每岗位 `review_tasks`（PENDING）；`deadline_at=now()+48h`；写 `submitted_by/at` | 412 `version_mismatch`/`content_hash_mismatch`；409 `price_expired`/`quote_expired`/`quote_blocked`/`state_conflict`；422 `no_eligible_approver` |
 | `IN_REVIEW` | 全部必审岗位 `APPROVE`（最后一项决定） | 受派审批人 | 任务 PENDING、round PENDING、actor=assignee、非提交人/owner、round_no+content_hash 匹配、未过 deadline/quote validity、价表有效 | `APPROVED` | round→`APPROVED`、`resolved_at=now()`；所有任务已 APPROVED；写 `quote.approved` 审计 | 412 `content_hash_mismatch`/`version_mismatch`；409 `round_expired`/`quote_expired`/`round_closed`/`already_decided`/`price_expired`；403 `self_approval_forbidden`/`forbidden` |
 | `IN_REVIEW` | 任一岗位首个有效 `REJECT` | 受派审批人 | 同上；`reason` 必填 1–100 | `REJECTED`（终态） | round→`REJECTED`、`resolved_at=now()`；其余 PENDING 任务→`CANCELLED`；旧版关闭不可交付；修订需新版本（C04） | 同上 + 422 `invalid_request`（缺理由/超长） |
-| `IN_REVIEW` | 轮次 `deadline_at <= now()`（同步懒过期） | 系统（任何读待办/决定/送审/详情触发） | round PENDING 且 db `now() >= deadline_at` | `EXPIRED`（终态） | round→`EXPIRED`、`resolved_at=now()`；PENDING 任务→`EXPIRED`；写 `review.round_expired`+`quote.expired(cause=round_timeout)` | 后续决定 409 `round_expired` |
-| `DRAFT`/`IN_REVIEW`/`APPROVED`/`DELIVERED` | `valid_until <= now()`（同步懒过期） | 系统（读/决定/送审/生成/下载触发） | db `now() >= valid_until` | `EXPIRED`（终态；历史交付包保留私有目录，销售不可下载） | 若有 PENDING 轮次→`EXPIRED`、PENDING 任务→`EXPIRED`；写 `quote.expired(cause=quote_validity)`（有轮次再写 `review.round_expired(cause=quote_validity)`） | 后续操作 409 `quote_expired`；决定按 5.4 |
+| `IN_REVIEW` | 轮次 `deadline_at <= db_now`（同步懒过期） | 系统（任何读待办/决定/送审/详情触发） | round PENDING 且 `db_now >= deadline_at` | `EXPIRED`（终态） | round→`EXPIRED`、`resolved_at=db_now`；PENDING 任务→`EXPIRED`；写 `review.round_expired`+`quote.expired(cause=round_timeout)` | 后续决定 409 `round_expired` |
+| `DRAFT`/`IN_REVIEW`/`APPROVED`/`DELIVERED` | `valid_until <= db_now`（同步懒过期） | 系统（读/决定/送审/生成/下载触发） | `db_now >= valid_until` | `EXPIRED`（终态；历史交付包保留私有目录，销售不可下载） | 若有 PENDING 轮次→`EXPIRED`、PENDING 任务→`EXPIRED`；写 `quote.expired(cause=quote_validity)`（有轮次再写 `review.round_expired(cause=quote_validity)`） | 后续操作 409 `quote_expired`；决定按 5.4 |
 | `APPROVED` | E09 生成交付包 `POST /quotes/{id}/artifacts` | sales owner | 最新 revision；`revision`/`content_hash` 匹配；最新轮次 APPROVED 且全员决定；价表/报价有效；包不存在（或已存在返回 200） | `DELIVERED`（终态） | 创建 `delivery_packages` FORMAL + 4 `artifacts`；写 `artifact.generated` + `quote.delivered` | 412 `version_mismatch`/`content_hash_mismatch`；409 `quote_expired`/`price_expired`/`not_approved`/`quote_rejected`/`version_superseded`；503 存储/DB |
 | `DELIVERED` | 下载 `GET /artifacts/{id}/download` | sales owner | 实时鉴权 R6 + 最新 version + quote/价表有效 | 保持 `DELIVERED`（若 `valid_until` 到期→懒过期 `EXPIRED`） | 无状态变化；写 `artifact.downloaded`（成功流） | 401/403/404/409（`version_superseded`/`quote_rejected`/`quote_expired`/`price_expired`）/503 |
 | `DELIVERED` | E07 修订 | sales owner | — | 拒绝 | — | 409 `state_conflict`（P2 不支持交付后修订） |
@@ -849,8 +849,8 @@ def price_line(qty: int, unit_price: Decimal, discount: Decimal, tax_rate: Decim
 | round `PENDING` | 第 1 个有效 `REJECT` 决定 | 任务 PENDING、摘要/轮次匹配、未过期 | `REJECTED` | 该任务→`REJECTED`；其余 PENDING 任务→`CANCELLED`；round `resolved_at=now()`；quote→`REJECTED` | 见 2.2.9 |
 | round `PENDING` | 全部必审岗位有效 `APPROVE`（最后一个通过） | 所有 required_roles 各有 1 条 `APPROVE` 决定 | `APPROVED` | 所有任务已 `APPROVED`；round `resolved_at=now()`；quote→`APPROVED` | 见 2.2.9 |
 | round `PENDING` | 部分 `APPROVE`，仍有岗位未决 | 当前决定合法、未否决 | 保持 `PENDING` | 仅该任务→`APPROVED`、写 decision；quote 保持 `IN_REVIEW` | 见 2.2.9 |
-| round `PENDING` | 懒过期（deadline 到达） | db `now() >= deadline_at` | `EXPIRED` | PENDING 任务→`EXPIRED`；quote→`EXPIRED`；`resolved_at=now()` | 后续决定 409 `round_expired` |
-| round `PENDING` | 报价 `valid_until` 到期懒过期 | db `now() >= quote.valid_until` | `EXPIRED` | PENDING 任务→`EXPIRED`；quote→`EXPIRED`；`resolved_at=now()` | 后续决定 409 `quote_expired`（若同时 `deadline_at <= now()` 则 `round_expired` 优先） |
+| round `PENDING` | 懒过期（deadline 到达） | `db_now >= deadline_at` | `EXPIRED` | PENDING 任务→`EXPIRED`；quote→`EXPIRED`；`resolved_at=db_now` | 后续决定 409 `round_expired` |
+| round `PENDING` | 报价 `valid_until` 到期懒过期 | `db_now >= quote.valid_until` | `EXPIRED` | PENDING 任务→`EXPIRED`；quote→`EXPIRED`；`resolved_at=db_now` | 后续决定 409 `quote_expired`（若同时 `deadline_at <= db_now` 则 `round_expired` 优先） |
 | round `PENDING` | 修订替代（E07） | 源 quote 处于 `IN_REVIEW` 且修订成功 | `CANCELLED` | PENDING 任务→`CANCELLED`；`resolved_at=now()`；旧决定保留只读 | 后续决定 409 `version_superseded`（若 quote 已 `SUPERSEDED`） |
 | round 终态 | 再次决定 | — | 保持 | — | 409：`already_decided`（同一 task 已有决定）/`round_expired`（EXPIRED 且 deadline 已到）/`quote_expired`（EXPIRED 因报价有效期）/`version_superseded`（CANCELLED 因替代）/`round_closed`（APPROVED/REJECTED 后其他任务决定） |
 
@@ -872,7 +872,7 @@ def price_line(qty: int, unit_price: Decimal, discount: Decimal, tax_rate: Decim
   3. 同一任务不同 key 并发：先提交者 200；后到者阻塞于 task 行锁/唯一约束 → 409 `already_decided`；仅 1 条决定。
   4. 相反决定并发（技术同意 vs 财务驳回）：按锁获得顺序第一个有效决定生效；若驳回先到 → round `REJECTED`、其余任务 `CANCELLED`，后到同意请求返回 409 `round_closed`/`already_decided`（若同任务）或 `round_closed`（其他任务）；若技术先通过且财务仍 PENDING，财务后驳回 → `REJECTED`；若双通过先完成 → 后续驳回 409 `round_closed`；绝不出现 `APPROVED` 与 `REJECTED` 并存。
   5. 决定 vs 修订并发：修订先获锁 → quote `SUPERSEDED`、round `CANCELLED`、旧任务 `CANCELLED`，决定后到 409 `version_superseded`；决定先获锁且使 round 终结 → 修订读取最新状态仍允许从 `APPROVED/REJECTED` 创建新版本，旧决定保留历史。
-  6. 决定 vs 懒过期并发：先获锁者决定；若决定在 deadline 前提交则有效，即使后续时间越过 deadline；若过期先写入则决定 409 `round_expired`；使用数据库 `now()` 判断，只有一种终态。
+  6. 决定 vs 懒过期并发：先获锁者决定；若锁后判定时尚未到 deadline 且其他检查均通过，后续越过 deadline 不改变该次判定；若过期先写入则决定 409 `round_expired`；使用锁后 `db_now` 判断，只有一种终态。
   7. 同一报价并发修订：两请求同 `If-Match`/`base_rev`，行锁 + 唯一 `(tenant_id,opportunity_id,rev)` 只允许一个创建 rev+1，另一个 412 `version_mismatch` 或 409；旧行只 `SUPERSEDED` 一次。
   8. 同一商机并发首次创建报价：唯一 `(tenant_id,opportunity_id,rev=1)` + 部分唯一活动索引，一个 201，其余 409 `quote_exists`（不同幂等键）；同键重放返回同一 201。
   9. 同一版本并发生成交付包：唯一 `(tenant_id,quote_id,quote_rev)`/artifacts 唯一键，一个 201 其余 200 同一包（不同键）；不产生第二份正式文件；文件系统临时目录/原子 rename 保证不残留半成品（重试清理）。
@@ -880,10 +880,10 @@ def price_line(qty: int, unit_price: Decimal, discount: Decimal, tax_rate: Decim
 
 ### 5.4 超时/有效期同步懒过期精确算法（R3/R4）
 
-在以下入口执行（均在同一请求事务内，使用数据库 `now()`）：
+在以下入口执行（使用数据库实时时钟，判定与过期写入按各入口事务规则执行）：
 - 触发点：`GET /v1/review-tasks`、`GET /v1/review-tasks/{task_id}`、`POST /v1/review-tasks/{task_id}/decisions`、`GET /v1/quotes/{quote_id}`、`GET /v1/quotes/{quote_id}/compare`、`POST /v1/quotes/{quote_id}/reviews`、`POST /v1/quotes/{quote_id}/revisions`、`POST /v1/quotes/{quote_id}/artifacts`、`GET /v1/artifacts/{artifact_id}/download`（以及 web 对应页面）。`POST /opportunities/{id}/quotes` 无既有轮次/quote，仅校验价表窗口。
 - 算法（对目标 quote 最新 revision；先 `FOR UPDATE` 锁 quote）：
-  1. 取 `db_now = SELECT now()`。
+  1. 取得所需锁后执行 `SELECT clock_timestamp()`，保存为 `db_now`。本次轮次、报价和价表检查共用该值。只读预检后若加锁重检，或回滚后开启独立短事务持久化过期，须在重新取得锁后重新采样。
   2. 若 `quote.status` 为终态（`REJECTED/EXPIRED/SUPERSEDED/CANCELLED`）或 `DRAFT`：只做第 4 步的 `valid_until` 检查（DRAFT 过期也置 `EXPIRED`）；无轮次。
   3. 若 `quote.status = 'IN_REVIEW'`：查 `review_rounds WHERE quote_id, quote_rev, status='PENDING'`：
      - 若存在且 `deadline_at <= db_now`：round→`EXPIRED`、`resolved_at=db_now`、`row_version+1`；该轮 PENDING tasks→`EXPIRED`、`decided_at=null`、`row_version+1`；quote→`EXPIRED`、`row_version+1`、`updated_at=db_now`；审计 `review.round_expired`（details：quote_id, quote_rev, round_no, cause=`deadline`）+ `quote.expired`（cause=`round_timeout`）。**后续决定返回 409 `round_expired`**（即使 quote 同时过了 valid_until；deadline 优先）。

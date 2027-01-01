@@ -14,4 +14,4 @@
 
 [D01–D15 交互原型](docs/05-ui-design/README.md)已接入本地 UI 设计中心。[原型复核](planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md)单独登记，产品功能待后续开发。
 
-W1 已确认首批范围。W2 已完成 T01–T12，累计 12/60 项（20%）。T12 补充修复在独立分支 `fix/t12-revalidation` 复验，尚未合入。演示使用合成数据，审核人和真实财务规则见[待确认事项](planning/OPEN_DECISIONS.md)。
+W1 已确认首批范围。W2 已完成 T01–T12，累计 12/60 项（20%）。[CCR-T12](planning/ccr/CCR-T12-db-clock.md) 已批准，数据库时间判定与审批失效标记的[补充复验](planning/progress/2027-01-01/p2/T12/REVALIDATION.md)单独归档。演示使用合成数据，审核人和真实财务规则见[待确认事项](planning/OPEN_DECISIONS.md)。
