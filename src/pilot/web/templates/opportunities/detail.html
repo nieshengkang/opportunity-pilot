@@ -20,6 +20,17 @@
 {% if not is_owner %}
 <div class="alert alert-info" role="status">当前以受派查看身份访问，仅展示商机摘要；客户原话与需求明细仅销售负责人可见。</div>
 {% endif %}
+{% if errors %}
+<div class="alert alert-error" role="alert">
+  <div>
+    <strong>{{ errors.message }}</strong>
+    <span class="code-pill">{{ errors.code }}</span>
+    {% if errors.field_errors %}
+    <p class="error-fields-line">请检查字段：{% for field in errors.field_errors %}<code>{{ field }}</code>{% if not loop.last %}、{% endif %}{% endfor %}</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 <div class="split-layout">
   <section class="panel">
     <div class="panel-head">
@@ -80,7 +91,7 @@
     </section>
     <section class="panel">
       <div class="panel-head">
-        <h2>报价摘要</h2>
+        <h2>报价与审批</h2>
       </div>
       <div class="pad">
         {% if quote_summary %}
@@ -88,10 +99,91 @@
           <div><dt>报价编号</dt><dd><code>{{ quote_summary.quote_id }}</code></dd></div>
           <div><dt>版本</dt><dd>v{{ quote_summary.revision }}</dd></div>
           <div><dt>状态</dt><dd>{{ quote_summary.status }}</dd></div>
-          <div><dt>含税总额</dt><dd class="num">{{ quote_summary.gross_total }}</dd></div>
+          <div><dt>含税总额</dt><dd class="num">{{ quote_summary.gross_total }} {{ opportunity.currency }}</dd></div>
           <div><dt>折扣率</dt><dd>{{ quote_summary.discount_rate }}</dd></div>
+          <div><dt>必审岗位</dt><dd>{% for role in quote_summary.required_roles %}{{ role }}{% if not loop.last %}、{% endif %}{% endfor %}</dd></div>
           <div><dt>有效期至</dt><dd class="mono">{{ quote_summary.valid_until }}</dd></div>
+          <div><dt>内容摘要</dt><dd><code class="hash-code">{{ quote_summary.content_hash }}</code></dd></div>
         </dl>
+        {% if quote_summary.blockers %}
+        <div class="alert alert-warning" role="status">
+          <div>
+            <strong>暂不可送审</strong>
+            {% for blocker in quote_summary.blockers %}
+            <p>{{ blocker.message }}</p>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        {% if quote_summary.review_progress and quote_summary.review_progress.current_round %}
+        {% set current_round = quote_summary.review_progress.current_round %}
+        <div class="panel-head sub-head review-subhead">
+          <h2>审批进度（第 {{ current_round.round_no }} 轮）</h2>
+          <span class="tag tag-neutral">{{ current_round.status }}</span>
+        </div>
+        <div class="pad">
+          <dl class="kv">
+            <div><dt>截止时间</dt><dd class="mono">{{ current_round.deadline_at }}</dd></div>
+            {% if current_round.resolved_at %}
+            <div><dt>处理完成时间</dt><dd class="mono">{{ current_round.resolved_at }}</dd></div>
+            {% endif %}
+          </dl>
+          <div class="table-wrap review-tasks-table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">审批岗位</th>
+                  <th scope="col">审批人</th>
+                  <th scope="col">状态</th>
+                  <th scope="col">决定时间</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for review_task in current_round.tasks %}
+                <tr>
+                  <td>{{ review_task.required_role }}</td>
+                  <td><code>{{ review_task.assignee_id }}</code></td>
+                  <td>{{ review_task.status }}</td>
+                  <td class="mono">{{ review_task.decided_at if review_task.decided_at else '—' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if current_round.rejection %}
+          <div class="alert alert-error" role="status">
+            <div>
+              <strong>报价已被驳回</strong>
+              <p>驳回岗位：{{ current_round.rejection.role }}</p>
+              <p>驳回理由：{{ current_round.rejection.reason }}</p>
+              <p>驳回时间：{{ current_round.rejection.decided_at }}</p>
+            </div>
+          </div>
+          <p class="hint">被驳回的报价不可重提：需新建报价修订版本后方可重新送审。</p>
+          {% endif %}
+        </div>
+        {% elif quote_summary.status == 'DRAFT' and quote_summary.can_submit and is_owner %}
+        {% set if_match_value = '"' ~ quote_summary.row_version ~ '"' %}
+        <form class="form review-submit-form" method="post" action="/web/quotes/{{ quote_summary.quote_id | urlencode }}/reviews" data-single-submit>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+          <input type="hidden" name="revision" value="{{ quote_summary.revision }}">
+          <input type="hidden" name="content_hash" value="{{ quote_summary.content_hash }}">
+          <input type="hidden" name="if_match" value="{{ if_match_value }}">
+          <p class="field-hint">提交后将按必审岗位生成审批任务（48 小时内有效），报价进入「审批中」状态。</p>
+          <div class="actions">
+            <button class="btn btn-primary" type="submit">提交审批</button>
+          </div>
+        </form>
+        {% elif quote_summary.status == 'DRAFT' and not quote_summary.can_submit %}
+        <p class="muted">报价当前不可送审：请先调整折扣或预算，使含税总额不超过预算。</p>
+        {% elif quote_summary.status == 'APPROVED' %}
+        <p class="muted">报价已批准，可进入交付流程。</p>
+        {% elif quote_summary.status == 'EXPIRED' %}
+        <p class="muted">报价已过期，需新建报价修订版本。</p>
+        {% elif quote_summary.status == 'SUPERSEDED' %}
+        <p class="muted">该版本已被新版本替代。</p>
+        {% endif %}
         {% if links.delivery %}
         <div class="actions">
           <a class="btn btn-small" href="{{ links.delivery }}">进入交付中心</a>
@@ -107,7 +199,9 @@
         <h2>快捷入口</h2>
       </div>
       <div class="pad actions actions-stack">
+        {% if actor and actor.role in ['technical', 'finance'] %}
         <a class="btn btn-small" href="{{ links.reviews }}">审批待办</a>
+        {% endif %}
         <a class="btn btn-small" href="{{ links.new_opportunity }}">新建商机</a>
       </div>
     </section>

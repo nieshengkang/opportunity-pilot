@@ -841,6 +841,78 @@ textarea[aria-invalid="true"] {
   color: var(--body);
 }
 
+/* 审批待办 */
+.stack-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.stack-main .panel + .panel {
+  margin-top: 0;
+}
+
+.hash-code {
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.citation-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.review-subhead {
+  margin-top: 14px;
+}
+
+.review-submit-form {
+  gap: 10px;
+  padding: 0;
+  margin-top: 14px;
+}
+
+.field-legend {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0;
+}
+
+.choice-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #cfd6d0;
+  border-radius: 8px;
+  background: var(--paper);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.choice:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+
+.choice input[type="radio"] {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 /* 错误页 */
 .error-panel {
   display: grid;
