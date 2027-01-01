@@ -98,14 +98,25 @@ def decision_reason_error(verdict: str, reason: str | None) -> bool:
     return bool(trimmed)
 
 
-def closed_decision_code(round_status: str, quote_status: str) -> str:
-    """Contract §2.2.12 step 4/5 mapping for a task or round no longer open."""
+def closed_decision_code(
+    round_status: str,
+    quote_status: str,
+    *,
+    round_deadline_passed: bool = True,
+) -> str:
+    """Contract §2.2.12 step 4/5 mapping for a task or round no longer open.
+
+    An ``EXPIRED`` round maps to ``round_expired`` only while its deadline has
+    actually passed (§5.2); a round lazily expired solely by the quote's
+    ``valid_until`` (deadline still ahead) answers ``quote_expired`` so the
+    second decision call stays consistent with the first.
+    """
     if round_status == ReviewRoundStatus.CANCELLED.value:
         return "version_superseded"
     if round_status in {ReviewRoundStatus.APPROVED.value, ReviewRoundStatus.REJECTED.value}:
         return "round_closed"
     if round_status == ReviewRoundStatus.EXPIRED.value:
-        return "round_expired"
+        return "round_expired" if round_deadline_passed else "quote_expired"
     if quote_status == "EXPIRED":
         return "quote_expired"
     return "state_conflict"
@@ -122,8 +133,9 @@ class DecisionInputs:
     content_hash_matches: bool
     self_approval: bool
     task_decided: bool
-    verdict: str
-    reason: str | None
+    round_deadline_passed: bool = True
+    verdict: str = ""
+    reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -153,13 +165,25 @@ def decide(inputs: DecisionInputs) -> DecisionOutcome:
     if inputs.task_status != ReviewTaskStatus.PENDING.value:
         if inputs.task_decided:
             raise ApproverProblem("already_decided")
-        raise ApproverProblem(closed_decision_code(inputs.round_status, inputs.quote_status))
+        raise ApproverProblem(
+            closed_decision_code(
+                inputs.round_status,
+                inputs.quote_status,
+                round_deadline_passed=inputs.round_deadline_passed,
+            )
+        )
     if not inputs.round_no_matches:
         raise ApproverProblem("version_mismatch")
     if not inputs.content_hash_matches:
         raise ApproverProblem("content_hash_mismatch")
     if inputs.round_status != ReviewRoundStatus.PENDING.value:
-        raise ApproverProblem(closed_decision_code(inputs.round_status, inputs.quote_status))
+        raise ApproverProblem(
+            closed_decision_code(
+                inputs.round_status,
+                inputs.quote_status,
+                round_deadline_passed=inputs.round_deadline_passed,
+            )
+        )
     if inputs.self_approval:
         raise ApproverProblem("self_approval_forbidden")
     task_status = (
