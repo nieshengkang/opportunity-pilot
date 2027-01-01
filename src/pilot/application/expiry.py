@@ -180,7 +180,12 @@ def persist_quote_expiry(
     *,
     trace_id: str,
 ) -> bool:
-    """Persist expiry on an independent transaction so a later 409 cannot roll it back."""
+    """Persist expiry on a separate connection; unlocked callers only.
+
+    Never call this while the caller holds a quote row lock in another transaction:
+    the nested FOR UPDATE would self-deadlock. The submission guard performs locked
+    expiry on the caller's own connection instead (no second pooled connection).
+    """
     with engine.begin() as conn:
         q = quotes.c
         row = (
