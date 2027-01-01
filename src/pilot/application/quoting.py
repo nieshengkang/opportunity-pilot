@@ -885,6 +885,8 @@ def revise_quote(
     if provided_discount:
         assert changes.discount_requested is not None
         discount_value = Decimal(changes.discount_requested)
+        if approval.discount_out_of_range(discount_value):
+            raise discount_out_of_range()
         normalized_changes["discount_requested"] = pricing.format_rate(discount_value)
     if "requirement_rev" in changes.model_fields_set:
         normalized_changes["requirement_rev"] = changes.requirement_rev
@@ -939,8 +941,6 @@ def revise_quote(
         raise errors.for_code(source_error)
     if provided_discount:
         assert discount_value is not None
-        if approval.discount_out_of_range(discount_value):
-            raise discount_out_of_range()
         effective_discount = discount_value
     else:
         effective_discount = Decimal(source_row["discount_rate"])
@@ -1236,7 +1236,7 @@ def get_quote(
     query = select(quotes).where(q.tenant_id == actor.tenant_id, q.id == quote_id)
     if revision is not None:
         query = query.where(q.rev == revision)
-    row = conn.execute(query.order_by(q.rev.desc()).limit(1).with_for_update()).mappings().first()
+    row = conn.execute(query.order_by(q.rev.desc()).limit(1)).mappings().first()
     if row is None:
         raise not_found()
     owner_id = conn.scalar(
@@ -1248,7 +1248,22 @@ def get_quote(
     if owner_id != actor.user_id:
         raise not_found()
     db_now = expiry.database_now(conn)
-    current = expiry.expire_quote_if_needed(conn, actor, row, db_now=db_now, trace_id=trace_id)
+    current: Mapping[Any, Any] = row
+    if expiry.quote_will_expire(conn, row, db_now):
+        lock_query = select(quotes).where(q.tenant_id == actor.tenant_id, q.id == quote_id)
+        if revision is not None:
+            lock_query = lock_query.where(q.rev == revision)
+        locked = (
+            conn.execute(lock_query.order_by(q.rev.desc()).limit(1).with_for_update())
+            .mappings()
+            .first()
+        )
+        if locked is None:
+            raise not_found()
+        locked_now = expiry.database_now(conn)
+        current = expiry.expire_quote_if_needed(
+            conn, actor, locked, db_now=locked_now, trace_id=trace_id
+        )
     line_rows = _stored_line_rows(conn, actor.tenant_id, quote_id, int(current["rev"]))
     body = _quote_detail(
         current,

@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlalchemy import Connection, select
 
-from pilot.adapters.tables import price_books, quotes
+from pilot.adapters.tables import opportunities, price_books, quotes
 from pilot.application import errors, expiry
 from pilot.application.context import Member
 from pilot.domain import approval, reference_data, states
@@ -55,6 +55,54 @@ def _latest_quote_row(
     return conn.execute(query).mappings().first()
 
 
+def _require_sales_owner(conn: Connection, actor: Member, quote_id: str) -> None:
+    """Read-only owner gate before any row lock or lazy-expiry write (404 fallback)."""
+    if actor.role != "sales":
+        raise errors.not_found()
+    q = quotes.c
+    opportunity_id = conn.scalar(
+        select(q.opportunity_id).where(q.tenant_id == actor.tenant_id, q.id == quote_id).limit(1)
+    )
+    if opportunity_id is None:
+        raise errors.not_found()
+    o = opportunities.c
+    owned = conn.scalar(
+        select(o.owner_id).where(
+            o.tenant_id == actor.tenant_id,
+            o.id == opportunity_id,
+            o.owner_id == actor.user_id,
+        )
+    )
+    if owned is None:
+        raise errors.not_found()
+
+
+def _expire_in_fresh_transaction(
+    conn: Connection, actor: Member, quote_id: str, *, trace_id: str
+) -> None:
+    """Persist lazy expiry on the same connection without second-connection locking.
+
+    The caller's current transaction is rolled back so pre-locked rows are released
+    and uncommitted placeholders (e.g. idempotency.reserve) are discarded; a short
+    committed transaction on the same DBAPI connection then locks the quote row and
+    writes EXPIRED plus its audit. SQLAlchemy 2.0 refuses a new transaction while a
+    closed context-manager transaction is still attached, so that context token is
+    temporarily detached and restored around the short transaction.
+    """
+    context = getattr(conn, "_trans_context_manager", None)
+    conn.rollback()
+    conn._trans_context_manager = None
+    try:
+        with conn.begin():
+            fresh = _latest_quote_row(conn, actor.tenant_id, quote_id, lock=True)
+            if fresh is None:
+                return
+            fresh_now = expiry.database_now(conn)
+            expiry.expire_quote_if_needed(conn, actor, fresh, db_now=fresh_now, trace_id=trace_id)
+    finally:
+        conn._trans_context_manager = context
+
+
 def validate_quote_for_submission(
     conn: Connection,
     actor: Member,
@@ -68,21 +116,20 @@ def validate_quote_for_submission(
 ) -> dict[str, Any]:
     """Guard E08 submission: latest revision, state, validity, price window and budget.
 
-    Returns the locked latest quote row mapping when submission may proceed; otherwise
-    raises a Problem. When lazy expiry applies, the EXPIRED transition and its audits
-    are persisted on an independent transaction before raising 409 quote_expired.
+    Returns the FOR UPDATE locked latest quote row mapping when submission may proceed;
+    otherwise raises a Problem. Order follows contract §2.2.9: (1) revision/If-Match/
+    content-hash preconditions (412, non-destructive) → (2) old version / non-DRAFT
+    state (409, non-destructive) → (3) lazy expiry and price window re-checked after the
+    row lock using fresh database now() → (4) can_submit/blockers (409 quote_blocked).
 
-    ``expected_revision``/``expected_content_hash``/``expected_row_version`` map a
-    mismatched request precondition to 412; ``revision`` names an old version and maps
-    to 409 version_superseded (T12 AC2 shared guard semantics).
+    Callers such as T13 POST /v1/quotes/{id}/reviews must still perform §2.3 assigned
+    reviewer 403 / disabled member 403 checks first; this guard additionally enforces a
+    sales-owner 404 fallback before any lock or lazy-expiry write so misuse cannot let
+    another user trigger state changes. On expiry, the caller's current transaction is
+    rolled back and the EXPIRED transition plus audits are committed on the same
+    connection before raising 409 quote_expired (no second pooled connection).
     """
-    row = _latest_quote_row(conn, actor.tenant_id, quote_id, lock=False)
-    if row is None:
-        raise errors.not_found()
-    now = expiry.database_now(conn)
-    if expiry.quote_will_expire(conn, row, now):
-        expiry.persist_quote_expiry(conn.engine, actor, quote_id, trace_id=trace_id)
-        raise errors.quote_expired()
+    _require_sales_owner(conn, actor, quote_id)
     locked = _latest_quote_row(conn, actor.tenant_id, quote_id, lock=True)
     if locked is None:
         raise errors.not_found()
@@ -94,9 +141,14 @@ def validate_quote_for_submission(
         raise errors.content_hash_mismatch()
     if revision is not None and revision != int(locked["rev"]):
         raise errors.version_superseded()
-    state_code = states.quote_submission_error(str(locked["status"]), is_latest=True)
-    if state_code is not None:
-        raise errors.for_code(state_code)
+    status = str(locked["status"])
+    if status != states.QuoteStatus.DRAFT.value:
+        state_code = states.quote_submission_error(status, is_latest=True)
+        raise errors.for_code(state_code or "state_conflict")
+    now = expiry.database_now(conn)
+    if expiry.quote_will_expire(conn, locked, now):
+        _expire_in_fresh_transaction(conn, actor, quote_id, trace_id=trace_id)
+        raise errors.quote_expired()
     if not price_book_valid(load_price_book(conn, actor.tenant_id), now):
         raise errors.price_expired()
     raw_blockers = locked["blockers"]
