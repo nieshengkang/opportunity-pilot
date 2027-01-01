@@ -1571,7 +1571,11 @@ def test_review_endpoint_role_scoping_and_cross_tenant_visibility(case: Scenario
 
 def test_p1_legacy_task_rows_keep_pending_only_semantics(case: Scenario) -> None:
     quote = case.make_quote(discount="0.08")
+    quote_id = str(quote["quote_id"])
     opportunity_id = str(quote["opportunity_id"])
+    submitted = case.submit_fresh(quote_id)
+    assert submitted.status_code == 201, submitted.text
+    tech_task_id = case.task_for(case.technician, role="technical")
     legacy_id = "RT-" + uid()
     with case.db.begin() as conn:
         conn.execute(
@@ -1618,15 +1622,26 @@ def test_p1_legacy_task_rows_keep_pending_only_semantics(case: Scenario) -> None
             .values(status="APPROVED")
         )
     assert_error(case.task_detail(legacy_id, actor=case.technician), 404)
-    closed_list = case.list_tasks(case.technician)
-    assert legacy_id not in {row["id"] for row in closed_list.json()["items"]}
-    # CONTRACT DEVIATION (M1, reported to the coordinator, not patched here):
-    # §4.1 requires closed P1 legacy rows to be hidden from every listing, but
-    # status=ALL currently still returns them. Only the non-ALL default view is
-    # asserted so the test records the frozen PENDING-only semantics.
-    all_list = case.list_tasks(case.technician, status="ALL")
-    all_rows = {row["id"]: row["status"] for row in all_list.json()["items"]}
-    assert all_rows.get(legacy_id, "APPROVED") == "APPROVED"
+    # M1 regression (fixed in T13-BE 290d650): a closed P1 legacy row stays
+    # hidden under every status filter, while P2 rows keep their states and the
+    # still-PENDING legacy row above remains visible.
+    all_before = case.list_tasks(case.technician, status="ALL")
+    assert tech_task_id in {row["id"] for row in all_before.json()["items"]}
+
+    fin_task_id = case.task_for(case.accountant, role="finance")
+    assert case.approve(tech_task_id, actor=case.technician).status_code == 200
+    assert case.approve(fin_task_id, actor=case.accountant).status_code == 200
+
+    for status in ("PENDING", "ALL", "APPROVED", "REJECTED", "EXPIRED", "CANCELLED"):
+        view = case.list_tasks(case.technician, status=status)
+        assert view.status_code == 200, view.text
+        ids = {row["id"] for row in view.json()["items"]}
+        assert legacy_id not in ids, (status, ids)
+        if status in ("ALL", "APPROVED"):
+            assert tech_task_id in ids, (status, ids)
+    approved_view = case.list_tasks(case.technician, status="ALL")
+    statuses = {row["id"]: row["status"] for row in approved_view.json()["items"]}
+    assert statuses[tech_task_id] == "APPROVED"
 
 
 def test_concurrent_decisions_different_keys_produce_exactly_one_winner(case: Scenario) -> None:
