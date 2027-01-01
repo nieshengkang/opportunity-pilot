@@ -2,16 +2,16 @@
 
 - **PROJECT**: `商机智航`
 - **MODE**: `FULL`
-- **STATE_VERSION**: `1.2`
-- **UPDATED_AT**: `2026-12-31`
+- **STATE_VERSION**: `2.0`
+- **UPDATED_AT**: `2027-01-01`
 - **CURRENT_PHASE**: `W2_WAVE_IN_PROGRESS`
-- **CURRENT_STATUS**: `P0、P1 首批 T01–T09 已验收，待集成`
-- **NEXT_PHASE**: `合入 develop 后进入 W3 复核，P2 的 T10 尚未启动`
-- **CURRENT_AUTHORIZATION**: `完成 T01–T09、本机验收、更新全景及推送至公开仓库 nieshengkang/opportunity-pilot。追加 D01–D15 设计原型、全景与远端同步，未合并或发布。`
-- **VERIFIED_BASELINE**: `16fb2de`
+- **CURRENT_STATUS**: `T01–T12 已验收合入 feat/w1-p0-p1（累计 12/60 项，CI 53109050689 全绿）；T13 三切片开发中`
+- **NEXT_PHASE**: `完成 T13 三切片验收与异源独立盲审，按序推进 T14 完成 P2 本地销售闭环`
+- **CURRENT_AUTHORIZATION**: `T12（PR #4）已合入（b3f0d8d，CI 53109050689 通过）并核销 DONE；主人已授权按 BE/FE/QA 三切片启动 T13（本地待办、双人决定、驳回与权限校验及 W08–W10 页面）开发。未合并 develop 或发布 main。`
+- **VERIFIED_BASELINE**: `b3f0d8d`
 
 [首批任务](planning/FIRST_WAVE.md) · [状态台账](planning/ISSUE_CATALOG.csv) · [首批验收](planning/progress/2026-12-31/w1/VERIFICATION.md) · [分支交付](planning/progress/2026-12-31/w1/DELIVERY.md) · [前期验证](planning/progress/2026-12-31/w0/VERIFICATION.md)
 
 [D01–D15 交互原型](docs/05-ui-design/README.md)已接入本地 UI 设计中心。[原型复核](planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md)单独登记，产品功能待后续开发。
 
-W1 已确认首批范围。W2 在 `feat/w1-p0-p1` 完成业务建模和工程底座，累计 9/60 项。演示使用合成数据，审核人和真实财务规则见[待确认事项](planning/OPEN_DECISIONS.md)。
+W1 已确认首批范围。W2 已完成 T01–T12，累计 12/60 项（20%）。[CCR-T12](planning/ccr/CCR-T12-db-clock.md) 已批准，数据库时间判定与审批失效标记的[补充复验](planning/progress/2027-01-01/p2/T12/REVALIDATION.md)单独归档。演示使用合成数据，审核人和真实财务规则见[待确认事项](planning/OPEN_DECISIONS.md)。

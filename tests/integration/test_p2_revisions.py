@@ -2980,3 +2980,67 @@ def test_lazy_expiry_in_review_round_deadline_expires_round_tasks_and_quote(
         assert task_row["row_version"] == 2
     assert len(case.audit_rows(action="review.round_expired", resource_id=round_id)) == 1
     assert len(case.audit_rows(action="quote.expired", resource_id=quote_id)) == 1
+
+
+def test_submission_rechecks_expiry_after_transaction_start(case: Scenario) -> None:
+    _, _, v1 = case.make_quote()
+    quote_id = str(v1["quote_id"])
+    actor = Member(case.tenant, case.owner, "sales")
+    with case.db.begin() as conn:
+        started = conn.scalar(text("SELECT now()"))
+        # Set the boundary on another connection so guard rollback cannot undo it.
+        with case.db.begin() as writer:
+            deadline = writer.scalar(
+                text(
+                    "UPDATE quotes SET valid_until = clock_timestamp() "
+                    "WHERE tenant_id = :tenant AND id = :qid AND rev = 1 RETURNING valid_until"
+                ),
+                {"tenant": case.tenant, "qid": quote_id},
+            )
+        assert started < deadline <= conn.scalar(text("SELECT clock_timestamp()"))
+        with pytest.raises(Problem) as error:
+            lifecycle.assert_quote_submittable(conn, actor, quote_id, trace_id="elapsed-guard")
+        assert (error.value.status, error.value.code) == (409, "quote_expired")
+    assert case.fetch(t.quotes, tenant_id=case.tenant, id=quote_id, rev=1)[0]["status"] == "EXPIRED"
+    assert len(case.audit_rows(action="quote.expired", resource_id=quote_id)) == 1
+    assert case.tenant_count(t.review_rounds) == 0
+
+
+@pytest.mark.parametrize("expire_before_revision", [False, True])
+def test_expired_approval_is_not_invalidated_by_revision(
+    case: Scenario, expire_before_revision: bool
+) -> None:
+    _, _, v1 = case.make_quote()
+    quote_id = str(v1["quote_id"])
+    now = datetime.now(UTC) - timedelta(days=20)
+    case.set_quote_state(
+        quote_id, 1, status="APPROVED", row_version=2, submitted_by=case.owner, submitted_at=now
+    )
+    case.make_round(
+        quote_id=quote_id,
+        quote_rev=1,
+        status="APPROVED",
+        created_at=now,
+        deadline_at=now + timedelta(hours=48),
+        resolved_at=now + timedelta(hours=1),
+    )
+    case.expire_quote_clock(quote_id)
+    if expire_before_revision:
+        assert case.get_quote(quote_id).json()["status"] == "EXPIRED"
+    response = case.post_revision(
+        quote_id,
+        case.revision_payload(),
+        key=uid(),
+        if_match='"3"' if expire_before_revision else '"2"',
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["comparison"]["old_status"] == "EXPIRED"
+    assert body["approval_invalidated"] is body["comparison"]["approval_invalidated"] is False
+    assert (
+        case.audit_rows(action="quote.revised", resource_id=quote_id)[0]["details"][
+            "approval_invalidated"
+        ]
+        is False
+    )
+    assert case.get_compare(quote_id).json()["approval_invalidated"] is False

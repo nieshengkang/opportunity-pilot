@@ -164,11 +164,11 @@ def _unit_prices(conn: Connection, tenant_id: str, price_book_id: str) -> dict[s
 
 
 def _db_window(conn: Connection, quote_valid_days: int) -> tuple[datetime, datetime]:
-    """Read the database UTC clock plus the configured demo quote validity."""
+    """Check expiry at wall time, keeping valid_until anchored to created_at (now())."""
     row = (
         conn.execute(
             text(
-                "SELECT now() AS db_now, now() + make_interval(days => :days) AS valid_until"
+                "SELECT clock_timestamp() db_now, now() + make_interval(days => :days) valid_until"
             ).bindparams(days=quote_valid_days)
         )
         .mappings()
@@ -1190,7 +1190,10 @@ def compare_quotes(
     to_row = rows[target_to]
     from_lines = _stored_line_rows(conn, actor.tenant_id, quote_id, target_from)
     to_lines = _stored_line_rows(conn, actor.tenant_id, quote_id, target_to)
-    approval_invalidated = _revision_approval_invalidated(
+    # EXPIRED and REJECTED retain their terminal status even when a new revision
+    # exists. A historical approval did not end because of that revision.
+    superseded = from_row["status"] == states.QuoteStatus.SUPERSEDED.value
+    approval_invalidated = superseded and _revision_approval_invalidated(
         conn, actor.tenant_id, quote_id, target_from
     )
     full = comparison.build_comparison(
