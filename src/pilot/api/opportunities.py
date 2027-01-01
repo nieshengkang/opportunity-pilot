@@ -37,11 +37,22 @@ class OpportunityCreated(OpportunitySummary):
     updated_at: str
 
 
+class LatestQuoteSummary(BaseModel):
+    quote_id: str
+    revision: int
+    status: str
+    gross_total: str
+    discount_rate: str
+    can_submit: bool
+    valid_until: str
+
+
 class OpportunityDetail(OpportunityCreated):
     raw_request: str | None
     latest_quote_id: str | None
     latest_quote_rev: int | None
     quote_status: str | None
+    latest_quote_summary: LatestQuoteSummary | None
 
 
 class Page(BaseModel):
