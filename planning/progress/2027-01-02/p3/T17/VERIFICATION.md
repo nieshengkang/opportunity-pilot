@@ -8,7 +8,7 @@
 
 | 项 | 值 |
 |---|---|
-| 工作区 | `C:\Users\Lenovo\orca\workspaces\opportunity-pilot\qa-t17`（分支 `feat/p3-t17`，已合入 `feat/p3-t17-be` @ `9b396c6`） |
+| 工作区 | `C:\Users\Lenovo\orca\workspaces\opportunity-pilot\qa-t17`（分支 `feat/p3-t17`，已合入 `feat/p3-t17-be` @ `bb0f1d1`） |
 | 基线 | `origin/feat/w1-p0-p1` @ `6558442` |
 | Python / uv | CPython 3.12.14，uv（70 包锁定） |
 | 数据库 | 本机 PostgreSQL 16（`127.0.0.1:55432`），`alembic current = 0004_p3_workflow_reliability (head)` |
@@ -42,10 +42,10 @@ uv run --frozen mypy src tests migrations scripts/init_local.py scripts/start_lo
   Success: no issues found in 96 source files
 
 uv run --frozen pytest -q -m "not postgres"
-  276 passed, 170 deselected in 11.26s
+  276 passed, 171 deselected in 4.32s
 
 $env:PILOT_TEST_POSTGRES = '1'; uv run --frozen pytest -q
-  446 passed in 201.65s (0:03:21)
+  447 passed in 204.31s (0:03:24)
 
 uv run --frozen alembic check
   No new upgrade operations detected.
@@ -54,11 +54,11 @@ uv run --frozen python -X utf8 scripts/verify_postgres.py
   No new upgrade operations detected.
   新增 16 行，已有记录保持不变。
   新增 0 行，已有记录保持不变。
-  170 passed, 276 deselected in 206.31s (0:03:26)
+  171 passed, 276 deselected in 196.68s (0:03:16)
   隔离验证完成，临时数据库已清理。
 ```
 
 ## 4. 实接 / 替身 / 待接入声明与回滚方案
 
-- **实接 / 替身 / 待接入声明**：`PostgresSaver` 在 `langgraph_ckpt` 隔离持久化、`sales_review` 图骨架中断与跨 OS 进程重启恢复、短脉冲会话级 `pg_try_advisory_lock` 与 `WAITING` 零持锁、E08 送审同事务协同、`GET /v1/runs/{run_id}` C1 权限与脱敏投影及全量 446 项真库回归均为**实接**；本地演示数据、合成财务规则（`OD-02` 保持 `OPEN`）与发卡模拟 `outbox(CARD_DISPATCH_SIM)` 为**替身**；`Send` 多角色隔离表单并行扇出（`T18`）、销售撤回与 `POST /v1/reviews/callbacks` 回调去重及 `C05`/`C06` 对账循环（`T19`）、SSE `/v1/runs/{run_id}/events` 与 `W15` 时间线页（`T20`）仍为**待接入**。
+- **实接 / 替身 / 待接入声明**：`PostgresSaver` 在 `langgraph_ckpt` 隔离持久化、`sales_review` 图骨架中断与跨 OS 进程重启恢复、短脉冲会话级 `pg_try_advisory_lock` 与 `WAITING` 零持锁、E08 送审同事务协同、`GET /v1/runs/{run_id}` C1 权限与脱敏投影及全量 447 项真库回归均为**实接**；本地演示数据、合成财务规则（`OD-02` 保持 `OPEN`）与发卡模拟 `outbox(CARD_DISPATCH_SIM)` 为**替身**；`Send` 多角色隔离表单并行扇出（`T18`）、销售撤回与 `POST /v1/reviews/callbacks` 回调去重及 `C05`/`C06` 对账循环（`T19`）、SSE `/v1/runs/{run_id}/events` 与 `W15` 时间线页（`T20`）仍为**待接入**。
 - **回滚方案**：若合入前需撤回，关闭 PR 并删除分支 `feat/p3-t17` / `feat/p3-t17-be` 即可；本任务未修改锁文件或数据库迁移，无库表结构回滚风险。

@@ -18,6 +18,8 @@ import jwt
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.runnables import RunnableConfig
+from langgraph.types import Command
 from psycopg import sql
 from pydantic import SecretStr
 from sqlalchemy import Connection, Engine, create_engine, delete, select, text, update
@@ -30,8 +32,15 @@ from pilot.api.main import create_app
 from pilot.application import jobs, runs
 from pilot.application.jobs import JobExecutionError, ReplayJobRejectedError
 from pilot.config import Settings
-from pilot.domain.workflow import card_outbox_key, resume_outbox_key
+from pilot.domain.workflow import (
+    SALES_REVIEW_GRAPH_VERSION,
+    SALES_REVIEW_STATE_SCHEMA_VERSION,
+    card_outbox_key,
+    resume_outbox_key,
+    validate_sales_review_state,
+)
 from pilot.worker import JobContext, WorkerRunner
+from pilot.workflows.sales_review import build_sales_review_graph
 
 pytestmark = [
     pytest.mark.postgres,
@@ -1081,3 +1090,183 @@ def test_ac4_get_run_detail_permissions_and_strict_sanitization(env: T17Scenario
     assert str(final_data["resolved_at"]).endswith("Z")
     assert REJECT_SECRET not in final_resp.text
     assert RAW_SECRET not in final_resp.text
+
+    # 6. Ownership transfer -> former sales owner receives hidden 404
+    with env.db.begin() as conn:
+        conn.execute(
+            update(t.opportunities)
+            .where(
+                t.opportunities.c.tenant_id == env.tenant,
+                t.opportunities.c.id == submitted["opportunity_id"],
+            )
+            .values(owner_id=env.colleague)
+        )
+    former_owner_resp = env.client.get(f"/v1/runs/{run_id}", headers=env.headers(env.owner))
+    assert former_owner_resp.status_code == 404
+    new_owner_resp = env.client.get(f"/v1/runs/{run_id}", headers=env.headers(env.colleague))
+    assert new_owner_resp.status_code == 200
+
+
+def test_ac3_r1_edge_cases_mid_superstep_crash_end_projection_c1_and_queued_outbox(
+    env: T17Scenario,
+) -> None:
+    """R1 regression: (1) mid-superstep pre-interrupt checkpoint crash recovery,
+    (2) crash-after-END projection without re-running Command(resume),
+    (3) OUTBOX_DISPATCH failure during QUEUED never clobbers workflow_runs,
+    (4) Worker C1 live membership deactivation fails closed.
+    """
+    params = CheckpointerParams.from_engine(env.db, settings=env.settings)
+    checkpointer.setup_checkpointer(params)
+
+    # 1. Mid-superstep pre-interrupt checkpoint crash recovery (M1) + crash-after-END projection
+    sub = env.create_and_submit_quote(discount="0.05", budget="370000.00")
+    run_id = str(sub["run_id"])
+    thread_id = str(sub["thread_id"])
+    round_id = str(sub["round_id"])
+    tech_task_id = str(sub["tasks"][0]["task_id"])
+    cfg: RunnableConfig = {"configurable": {"thread_id": thread_id}}
+
+    # Persist only the post-load_round_context superstep (snap.next non-empty, interrupts empty)
+    with checkpointer.open_checkpointer(params, setup=False) as saver:
+        graph = build_sales_review_graph(
+            checkpointer=saver, round_outcome_loader=lambda _t, _r: "APPROVED"
+        )
+        init_state = validate_sales_review_state(
+            {
+                "schema_version": SALES_REVIEW_STATE_SCHEMA_VERSION,
+                "tenant_id": env.tenant,
+                "run_id": run_id,
+                "thread_id": thread_id,
+                "graph_version": SALES_REVIEW_GRAPH_VERSION,
+                "opportunity_id": sub["opportunity_id"],
+                "quote_id": sub["quote_id"],
+                "quote_rev": 1,
+                "round_id": round_id,
+                "round_no": 1,
+                "content_hash": sub["content_hash"],
+                "release_id": "K1",
+                "price_book_id": "PL-01",
+                "required_roles": ["technical"],
+                "task_ids": [tech_task_id],
+                "prepared_task_ids": [],
+                "resolved_round_id": None,
+                "outcome": None,
+            }
+        )
+        graph.invoke(init_state, config=cfg, interrupt_before=["collect_forms_and_wait"])
+        mid_snap = graph.get_state(cfg)
+        assert mid_snap.next == ("collect_forms_and_wait",)
+        assert mid_snap.interrupts == ()
+
+    # Worker continues from pre-interrupt checkpoint smoothly into WAITING
+    w1 = WorkerRunner(env.db, settings=env.settings, worker_id="w-r1-mid")
+    assert w1.run_once(reconcile=False, tenant_id=env.tenant).succeeded == 1
+    with env.db.connect() as conn:
+        waiting_run = workflow_store.get_workflow_run(conn, env.tenant, run_id)
+        assert waiting_run is not None
+        assert waiting_run.status == "WAITING"
+        assert waiting_run.live_interrupt_id is not None
+        live_intr = waiting_run.live_interrupt_id
+
+    # Approve round, then simulate crash AFTER graph reached END and BEFORE DB projection committed
+    env.decide_task(
+        tech_task_id,
+        actor=env.technician,
+        content_hash=sub["content_hash"],
+        decision="approve",
+    )
+    with checkpointer.open_checkpointer(params, setup=False) as saver:
+        graph2 = build_sales_review_graph(
+            checkpointer=saver, round_outcome_loader=lambda _t, _r: "APPROVED"
+        )
+        graph2.invoke(Command(resume={live_intr: {"round_id": round_id}}), config=cfg)
+        end_snap = graph2.get_state(cfg)
+        assert end_snap.next == ()
+        assert end_snap.interrupts == ()
+
+    with env.db.begin() as conn:
+        runs.enqueue_workflow_resume(
+            conn,
+            tenant_id=env.tenant,
+            run_id=run_id,
+            round_id=round_id,
+            outcome="APPROVED",
+            trace_id=jobs.new_trace_id(),
+        )
+    w2 = WorkerRunner(env.db, settings=env.settings, worker_id="w-r1-end")
+    assert w2.run_once(reconcile=False, tenant_id=env.tenant).succeeded == 1
+    with env.db.connect() as conn:
+        done_run = workflow_store.get_workflow_run(conn, env.tenant, run_id)
+        assert done_run is not None
+        assert done_run.status == "SUCCEEDED"
+        assert done_run.outcome == "APPROVED"
+
+    # 2. M2: OUTBOX_DISPATCH failing while workflow_runs is QUEUED never clobbers QUEUED
+    sub_q = env.create_and_submit_quote(discount="0.05", budget="370000.00")
+    run_q = str(sub_q["run_id"])
+    round_q = str(sub_q["round_id"])
+    with env.db.begin() as conn:
+        # Delay WORKFLOW_START so our OUTBOX_DISPATCH job runs first while run is QUEUED
+        conn.execute(
+            text(
+                "UPDATE jobs SET available_at = clock_timestamp() + interval '1 hour' "
+                "WHERE tenant_id = :t AND run_id = :r"
+            ),
+            {"t": env.tenant, "r": run_q},
+        )
+        bad_outbox_job = workflow_store.enqueue_job(
+            conn,
+            tenant_id=env.tenant,
+            kind="OUTBOX_DISPATCH",
+            dedupe_key=f"bad-queued-ob:{_uid()[:8]}",
+            run_id=run_q,
+            round_id=round_q,
+            payload_ref={"outbox_id": "OUT-missing"},
+            max_attempts=1,
+            on_conflict="raise",
+        )
+        assert bad_outbox_job is not None
+
+    w_ob = WorkerRunner(env.db, settings=env.settings, worker_id="w-r1-ob")
+    assert w_ob.process_one(tenant_id=env.tenant) is not None
+    with env.db.connect() as conn:
+        queued_still = workflow_store.get_workflow_run(conn, env.tenant, run_q)
+        assert queued_still is not None
+        assert queued_still.status == "QUEUED"
+
+    # 3. Worker C1 live membership check: deactivated assignee fails closed
+    with env.db.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE jobs SET available_at = clock_timestamp() - interval '1 second' "
+                "WHERE tenant_id = :t AND run_id = :r AND kind = 'WORKFLOW_START'"
+            ),
+            {"t": env.tenant, "r": run_q},
+        )
+        conn.execute(
+            update(t.memberships)
+            .where(
+                t.memberships.c.tenant_id == env.tenant,
+                t.memberships.c.user_id == env.technician,
+            )
+            .values(active=False)
+        )
+    try:
+        w_c1 = WorkerRunner(env.db, settings=env.settings, worker_id="w-r1-c1")
+        stats_c1 = w_c1.run_once(reconcile=False, tenant_id=env.tenant)
+        assert stats_c1.dead_lettered == 1
+        with env.db.connect() as conn:
+            c1_failed = workflow_store.get_workflow_run(conn, env.tenant, run_q)
+            assert c1_failed is not None
+            assert c1_failed.status == "FAILED"
+            assert c1_failed.error_code == "member_inactive_or_conflict"
+    finally:
+        with env.db.begin() as conn:
+            conn.execute(
+                update(t.memberships)
+                .where(
+                    t.memberships.c.tenant_id == env.tenant,
+                    t.memberships.c.user_id == env.technician,
+                )
+                .values(active=True)
+            )

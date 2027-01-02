@@ -3,7 +3,7 @@
 - **任务 / 切片**：`T17` / `T17-BE`（持久化 `PostgresSaver` 检查点适配器、可恢复 `sales_review` 图骨架、会话级 `pg_try_advisory_lock` 短脉冲串行化、E08 送审同事务协同与 `GET /v1/runs/{run_id}`）
 - **日期**：2027-01-02
 - **工作树**：`C:\Users\Lenovo\orca\workspaces\opportunity-pilot\t17-be`
-- **分支 / 提交**：`feat/p3-t17-be` @ `9b396c6`（含首提交 `5e17827` 与真实 PostgreSQL `CREATE INDEX CONCURRENTLY` 自死锁修复 `9b396c6`；基线 `origin/feat/w1-p0-p1` @ `6558442`）
+- **分支 / 提交**：`feat/p3-t17-be` @ `bb0f1d1`（含首提交 `5e17827`、真实 PostgreSQL `CREATE INDEX CONCURRENTLY` 自死锁修复 `9b396c6` 与 R1 盲审收口 `bb0f1d1`；基线 `origin/feat/w1-p0-p1` @ `6558442`）
 
 ## 1. 修改文件清单（共 11 个文件）
 
