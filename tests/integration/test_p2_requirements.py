@@ -1745,7 +1745,7 @@ def test_ac10_migration_0003_roundtrip_in_isolated_database() -> None:
             )
             assert scalar("SELECT count(*) FROM opportunities WHERE tenant_id = 't_demo'") == 1
 
-            _run_module(["alembic", "upgrade", "head"], env)
+            _run_module(["alembic", "upgrade", "0003_p2_sales_loop"], env)
             assert scalar("SELECT version_num FROM alembic_version") == "0003_p2_sales_loop"
             assert P2_TABLES <= public_tables()
             assert "updated_at" in columns("opportunities")
@@ -1848,7 +1848,7 @@ def test_ac10_migration_0003_roundtrip_in_isolated_database() -> None:
                 == "idempotency_records_pkey"
             )
 
-            _run_module(["alembic", "upgrade", "head"], env)
+            _run_module(["alembic", "upgrade", "0003_p2_sales_loop"], env)
             assert scalar("SELECT version_num FROM alembic_version") == "0003_p2_sales_loop"
             assert P2_TABLES <= public_tables()
             assert execute(
