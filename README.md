@@ -6,11 +6,11 @@
 
 ## 当前实现 · P0–P2 本地销售闭环
 
-[首批 P0/P1（T01–T09）](planning/FIRST_WAVE.md)、[P2 本地销售闭环（T10–T14）](planning/issues/P2.md) 与 P3 首项纯领域工作流契约（[T15](planning/issues/T15.md)）已通过验收，共完成 15/60 项（25.0%）。[角色及流程](docs/01-prd/02-业务模型.md) · [样例底稿](docs/07-testing/01-样例矩阵.md) · [接口说明](docs/04-api/README.md) · [持续集成](https://github.com/nieshengkang/opportunity-pilot/actions)
+[首批 P0/P1（T01–T09）](planning/FIRST_WAVE.md)、[P2 本地销售闭环（T10–T14）](planning/issues/P2.md) 与 P3 工作流基础设施（[T15](planning/issues/T15.md)、[T16](planning/issues/T16.md)：迁移 `0004`、`langgraph_ckpt`、`jobs`/`inbox`/`outbox` 与 `pilot worker` CLI）已通过验收，共完成 16/60 项（26.7%）。[角色及流程](docs/01-prd/02-业务模型.md) · [样例底稿](docs/07-testing/01-样例矩阵.md) · [接口说明](docs/04-api/README.md) · [持续集成](https://github.com/nieshengkang/opportunity-pilot/actions)
 
 - 业务示例为三园区门禁合成样例（`fixtures/park.json`）。当前已落地双租户隔离底座与 E01–E09 本地确定性销售闭环：商机录入与客户历史、需求版本确认与缺项拦截（C03）、固定目录容量计算与 Decimal 逐行舍入定价、报价修订与超预算阻断（C02）、技术/财务本地双审与数据库 `clock_timestamp()` 同步懒过期（C04/CCR-T12）、一版一包 4 文件冻结交付渲染与 R6 实时授权下载（C01/C07），以及 W01–W13 Jinja2 SSR 页面。
 - 商机写入、请求重放记录与审计同一事务提交。提供 JWT 校验与 Cookie+CSRF 双提交，未接入登录签发服务；价格、13% 模拟税率、折扣阈值与演示有效期均属合成演练规则（[OD-02](planning/OPEN_DECISIONS.md) 仍待财务签认）。
-- P3 后台持久化执行、迁移 `0004`、`jobs`/`inbox`/`outbox`、`pilot worker`、回调去重与 SSE（`T16–T20`），以及结构化 Agent（P4）、文档检索与本体知识发布（P5–P6）、飞书协作（P7）、长期记忆（P8）和 PDF/S3/沙箱交付（P9）仍属后续阶段。
+- P3 图持久化执行、多角色 `Send` 表单、回调去重与 SSE（`T17–T20`），以及结构化 Agent（P4）、文档检索与本体知识发布（P5–P6）、飞书协作（P7）、长期记忆（P8）和 PDF/S3/沙箱交付（P9）仍属后续阶段。
 
 ## 本地工程
 
