@@ -1,1 +1,1 @@
-"""Pure-Python P2 domain layer: no FastAPI, SQLAlchemy, HTTP or model SDK types."""
+"""Pure-Python P2/P3 domain layer: no FastAPI, SQLAlchemy, LangGraph, HTTP or SDK types."""
