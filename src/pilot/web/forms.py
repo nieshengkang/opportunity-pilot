@@ -229,3 +229,15 @@ def parse_review_submit_form(params: FormParams) -> dict[str, Any]:
         "content_hash": _content_hash_field(params, "content_hash"),
         "if_match": first_value(params, "if_match").strip() or None,
     }
+
+
+def parse_delivery_request_form(params: FormParams) -> dict[str, Any]:
+    """W12 fields: hidden revision/content_hash snapshot binding (contract §8.6.4).
+
+    The idempotency key and CSRF token travel as separate hidden inputs and are
+    validated by the route handler (CSRF double-submit + ``validate_idempotency_key``).
+    """
+    return {
+        "revision": _positive_int_field(params, "revision"),
+        "content_hash": _content_hash_field(params, "content_hash"),
+    }

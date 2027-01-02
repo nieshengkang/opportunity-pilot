@@ -25,6 +25,7 @@ _FLASH_MESSAGES: dict[str, tuple[str, str]] = {
     "review_submitted": ("success", "报价已提交审批，等待审批人处理。"),
     "decision_approved": ("success", "已同意该报价，决定已记录。"),
     "decision_rejected": ("success", "已驳回该报价，决定已记录。"),
+    "delivery_generated": ("success", "正式交付包已生成，共 4 份交付文件，可逐一授权下载。"),
 }
 
 
