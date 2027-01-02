@@ -3,6 +3,8 @@
 {% block crumb %}商机 / 详情{% endblock %}
 {% block content %}
 {% set is_owner = actor and actor.role == 'sales' and opportunity.owner_id == actor.user_id %}
+{% set quote_status_labels = {'DRAFT': '草稿（未送审）', 'IN_REVIEW': '审批中', 'APPROVED': '已批准', 'DELIVERED': '已交付', 'REJECTED': '已驳回', 'EXPIRED': '已过期', 'SUPERSEDED': '已替代', 'CANCELLED': '已取消'} %}
+{% set quote_status_classes = {'DRAFT': 'tag-neutral', 'IN_REVIEW': 'tag-warn', 'APPROVED': 'tag-ok', 'DELIVERED': 'tag-ok', 'REJECTED': 'tag-danger', 'EXPIRED': 'tag-neutral', 'SUPERSEDED': 'tag-neutral', 'CANCELLED': 'tag-neutral'} %}
 <div class="page-heading">
   <div>
     <p class="eyebrow">商机详情</p>
@@ -98,7 +100,7 @@
         <dl class="kv">
           <div><dt>报价编号</dt><dd><code>{{ quote_summary.quote_id }}</code></dd></div>
           <div><dt>版本</dt><dd>v{{ quote_summary.revision }}</dd></div>
-          <div><dt>状态</dt><dd>{{ quote_summary.status }}</dd></div>
+          <div><dt>状态</dt><dd><span class="tag {{ quote_status_classes.get(quote_summary.status, 'tag-neutral') }}">{{ quote_status_labels.get(quote_summary.status, quote_summary.status) }}</span></dd></div>
           <div><dt>含税总额</dt><dd class="num">{{ quote_summary.gross_total }} {{ opportunity.currency }}</dd></div>
           <div><dt>折扣率</dt><dd>{{ quote_summary.discount_rate }}</dd></div>
           <div><dt>必审岗位</dt><dd>{% for role in quote_summary.required_roles %}{{ role }}{% if not loop.last %}、{% endif %}{% endfor %}</dd></div>
@@ -179,6 +181,8 @@
         <p class="muted">报价当前不可送审：请先调整折扣或预算，使含税总额不超过预算。</p>
         {% elif quote_summary.status == 'APPROVED' %}
         <p class="muted">报价已批准，可进入交付流程。</p>
+        {% elif quote_summary.status == 'DELIVERED' %}
+        <p class="muted">报价已交付，可在交付中心下载 4 份正式交付文件。</p>
         {% elif quote_summary.status == 'EXPIRED' %}
         <p class="muted">报价已过期，需新建报价修订版本。</p>
         {% elif quote_summary.status == 'SUPERSEDED' %}

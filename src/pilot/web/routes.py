@@ -1,4 +1,4 @@
-"""W01-W10 Jinja2 page routes for the local sales loop (T10/T13 frontend slices)."""
+"""W01-W13 Jinja2 page routes for the local sales loop (T10/T13/T14 frontend slices)."""
 
 import logging
 import re
@@ -11,7 +11,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import Connection
 from sqlalchemy.exc import SQLAlchemyError
 
+from pilot.adapters.artifact_store import ArtifactStore
 from pilot.api.identity import Identity
+from pilot.application import delivery as delivery_service
 from pilot.application import opportunities as opportunity_service
 from pilot.application import quoting as quote_service
 from pilot.application import requirements as requirement_service
@@ -1005,6 +1007,245 @@ async def quote_review_submit(request: Request, quote_id: str) -> Response:
     except Exception as exc:
         _log_unexpected(exc)
         return rendering.render_error(request, _internal_error(), actor=actor)
+
+
+_DELIVERY_STATE_HINTS: dict[str, str] = {
+    "DRAFT": "报价尚未送审，暂不可申请交付。",
+    "IN_REVIEW": "报价审批进行中，暂不可申请交付。",
+    "REJECTED": "报价已被驳回，需创建新版本后重新送审。",
+    "EXPIRED": "报价已过期，需创建新版本。",
+    "SUPERSEDED": "该版本已被新版本替代，请进入最新版本的交付中心。",
+    "CANCELLED": "该版本已取消，不可交付。",
+}
+_DOWNLOADABLE_QUOTE_STATES = {"APPROVED", "DELIVERED"}
+
+
+def _delivery_blockers(status: str, package: dict[str, Any] | None) -> list[str]:
+    """Server-computed Chinese hints explaining why delivery/download is blocked."""
+    blockers: list[str] = []
+    hint = _DELIVERY_STATE_HINTS.get(status)
+    if hint is not None:
+        blockers.append(hint)
+    if package is not None and status not in _DOWNLOADABLE_QUOTE_STATES:
+        blockers.append("已生成过的历史交付包不再提供下载。")
+    return blockers
+
+
+def _web_artifacts(package: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Package artifacts with the /web download URL (contract §8.6.3)."""
+    if package is None:
+        return []
+    items: list[dict[str, Any]] = []
+    for row in package.get("artifacts", []):
+        item = dict(row)
+        item["download_url"] = f"/web/artifacts/{str(row['id'])}/download"
+        items.append(item)
+    return items
+
+
+def _delivery_center_context(
+    conn: Connection,
+    current: Member,
+    request: Request,
+    quote_id: str,
+    csrf_token: str,
+    *,
+    errors: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """W11 context per contract §8.6.3 from the frozen get_quote/package_manifest data.
+
+    ``quoting.get_quote`` runs the §5.4 lazy expiry inside the application layer,
+    so the status shown here is always the persisted one; ``package_manifest``
+    only ever exposes the latest revision's FORMAL package to the sales owner.
+    """
+    detail = quote_service.get_quote(conn, current, quote_id, trace_id=request.state.trace_id)
+    body = detail.body
+    status = str(body["status"])
+    package = delivery_service.package_manifest(conn, current, quote_id)
+    can_request = package is None and status in _DOWNLOADABLE_QUOTE_STATES
+    quote_ctx: dict[str, Any] = {
+        "quote_id": str(body["quote_id"]),
+        "opportunity_id": str(body["opportunity_id"]),
+        "revision": int(body["revision"]),
+        "status": status,
+        "currency": str(body["currency"]),
+        "gross_total": str(body["gross_total"]),
+        "discount_rate": str(body["discount_rate"]),
+        "content_hash": str(body["content_hash"]),
+        "valid_until": body["valid_until"],
+        "row_version": int(body["row_version"]),
+        "can_request": can_request,
+        "price_version": str(body["price_version"]),
+        "release_id": str(body["release_id"]),
+        "template_version": str(body["template_version"]),
+    }
+    return rendering.page_context(
+        request,
+        current,
+        csrf_token,
+        active="opportunities",
+        errors=errors,
+        quote=quote_ctx,
+        package=package,
+        artifacts=_web_artifacts(package),
+        request_form={
+            "idempotency_key": uuid4().hex,
+            "revision": int(body["revision"]),
+            "content_hash": str(body["content_hash"]),
+        },
+        blockers=_delivery_blockers(status, package),
+        delivery_count=1 if package is not None else 0,
+    )
+
+
+@router.get("/quotes/{quote_id}/delivery")
+def delivery_center_page(request: Request, quote_id: str) -> Response:
+    """W11: sales-owner delivery center for the quote's latest revision."""
+    csrf_token, csrf_is_new = resolve_csrf(request)
+    actor: Member | None = None
+    try:
+        auth = authenticate_request(request)
+        with web_transaction(request, auth.identity) as (conn, current):
+            actor = current
+            context = _delivery_center_context(conn, current, request, quote_id, csrf_token)
+        return rendering.render_page(
+            "delivery/center.html",
+            context,
+            csrf_cookie=csrf_token if csrf_is_new else None,
+        )
+    except Problem as exc:
+        return rendering.render_error(request, exc, actor=actor)
+    except SQLAlchemyError:
+        return rendering.render_error(request, unavailable(), actor=actor)
+    except Exception as exc:
+        _log_unexpected(exc)
+        return rendering.render_error(request, _internal_error(), actor=actor)
+
+
+@router.post("/quotes/{quote_id}/artifacts")
+async def delivery_request_submit(request: Request, quote_id: str) -> Response:
+    """W12: sales owner applies for the formal package via the E09 use case."""
+    csrf_token, csrf_is_new = resolve_csrf(request)
+    try:
+        auth = authenticate_request(request)
+    except Problem as exc:
+        return rendering.render_error(request, exc, actor=None)
+    try:
+        params = await forms.read_form(request)
+    except Problem as exc:
+        return rendering.render_error(request, exc, actor=None)
+    if not auth.used_bearer and not csrf_matches(request, forms.first_value(params, "csrf_token")):
+        return rendering.render_error(request, forbidden(), actor=None)
+
+    actor: Member | None = None
+    try:
+        form = forms.parse_delivery_request_form(params)
+        key_text = forms.first_value(params, "idempotency_key")
+        settings: Settings = request.app.state.settings
+        with web_transaction(request, auth.identity) as (conn, current):
+            actor = current
+            key = validate_idempotency_key(key_text)
+            if key is None:
+                raise invalid_request(("idempotency_key",))
+            delivery_service.generate_package(
+                conn,
+                current,
+                quote_id,
+                payload={"revision": form["revision"], "content_hash": form["content_hash"]},
+                idempotency_key=key,
+                trace_id=request.state.trace_id,
+                artifact_store=ArtifactStore(settings.artifact_dir),
+            )
+        return RedirectResponse(
+            url=f"/web/quotes/{quote_id}/delivery?flash=delivery_generated",
+            status_code=303,
+        )
+    except Problem as exc:
+        if exc.status in {409, 412, 422, 503}:
+            return _rerender_delivery_center(
+                request,
+                auth,
+                csrf_token,
+                csrf_is_new,
+                quote_id,
+                errors=rendering.error_context(exc),
+                status_code=exc.status,
+            )
+        return rendering.render_error(request, exc, actor=actor)
+    except SQLAlchemyError:
+        return rendering.render_error(request, unavailable(), actor=actor)
+    except Exception as exc:
+        _log_unexpected(exc)
+        return rendering.render_error(request, _internal_error(), actor=actor)
+
+
+def _rerender_delivery_center(
+    request: Request,
+    auth: AuthResult,
+    csrf_token: str,
+    csrf_is_new: bool,
+    quote_id: str,
+    *,
+    errors: dict[str, Any],
+    status_code: int,
+) -> Response:
+    """Reload the latest quote state and re-render W11 with the error and a fresh key."""
+    actor: Member | None = None
+    try:
+        with web_transaction(request, auth.identity) as (conn, current):
+            actor = current
+            context = _delivery_center_context(
+                conn, current, request, quote_id, csrf_token, errors=errors
+            )
+    except (Problem, SQLAlchemyError) as reload_exc:
+        problem = reload_exc if isinstance(reload_exc, Problem) else unavailable()
+        return rendering.render_error(request, problem, actor=actor)
+    return rendering.render_page(
+        "delivery/center.html",
+        context,
+        status_code=status_code,
+        csrf_cookie=csrf_token if csrf_is_new else None,
+    )
+
+
+@router.get("/artifacts/{artifact_id}/download")
+def artifact_download(request: Request, artifact_id: str) -> Response:
+    """W13: page-side authorized download sharing the /v1 R6 use case and headers."""
+    try:
+        auth = authenticate_request(request)
+    except Problem as exc:
+        return rendering.render_error(request, exc, actor=None)
+    actor: Member | None = None
+    try:
+        settings: Settings = request.app.state.settings
+        with web_transaction(request, auth.identity) as (conn, current):
+            actor = current
+            download = delivery_service.read_download(
+                conn,
+                current,
+                artifact_id,
+                trace_id=request.state.trace_id,
+                artifact_store=ArtifactStore(settings.artifact_dir),
+            )
+    except Problem as exc:
+        return rendering.render_error(request, exc, actor=actor)
+    except SQLAlchemyError:
+        return rendering.render_error(request, unavailable(), actor=actor)
+    except Exception as exc:
+        _log_unexpected(exc)
+        return rendering.render_error(request, _internal_error(), actor=actor)
+    headers = {
+        "Content-Disposition": f'attachment; filename="{download.body["filename"]}"',
+        "X-Content-SHA256": str(download.body["digest"]),
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+    }
+    return Response(
+        content=download.data,
+        status_code=200,
+        media_type=str(download.body["content_type"]),
+        headers=headers,
+    )
 
 
 @router.api_route(
