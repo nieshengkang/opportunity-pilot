@@ -4,19 +4,22 @@
 - **基线**：`feat/w1-p0-p1` @ `ecdd109` / `b34ba47`（P0–P2 已收官，**14/60 项 DONE**，23.3%）
 - **门禁状态**：
   - **门禁 #1（规则与范围裁决 `CCR-P3-01`~`04`）**：**已批准**（2027-01-02 人工 CTO 确认 `P3-R1` ~ `P3-R4`，详见 [GATE1-DECISIONS.md](GATE1-DECISIONS.md)）
-  - **门禁 #3（P3 共享契约包 `CCR-P3-05`~`12`）**：**已起草待审**（详见 [CONTRACT-PACKAGE-DRAFT.md](CONTRACT-PACKAGE-DRAFT.md)）
-  - **门禁 #4（启动 `T15–T20` 代码开发）**：未授权（暂不写 P3 代码）
+  - **门禁 #3（P3 共享契约包 `CCR-P3-05`~`12`）**：**已批准并提交 PR #9（建议合并）**（详见 [GATE3-DECISIONS.md](GATE3-DECISIONS.md) · [CONTRACTS-LAND-REPORT.md](CONTRACTS-LAND-REPORT.md) · [BLIND-REVIEW-PR9.md](BLIND-REVIEW-PR9.md)）
+  - **门禁 #4（启动 `T15–T20` 代码开发）**：未授权（待 PR #9 合入 `feat/w1-p0-p1` 且获人工 CTO 批复后启动 `T15`）
 - **归档文档**：
   - 契约与规则缺口审计：[CONTRACT-AUDIT.md](CONTRACT-AUDIT.md)
   - `T15–T20` 单任务卡草案与 READY 体检：[TASK-BREAKDOWN.md](TASK-BREAKDOWN.md)
   - 门禁 #1 批复记录：[GATE1-DECISIONS.md](GATE1-DECISIONS.md)
   - 门禁 #3 共享契约包草案：[CONTRACT-PACKAGE-DRAFT.md](CONTRACT-PACKAGE-DRAFT.md)
+  - 门禁 #3 批复记录：[GATE3-DECISIONS.md](GATE3-DECISIONS.md)
+  - 契约与任务卡落盘报告：[CONTRACTS-LAND-REPORT.md](CONTRACTS-LAND-REPORT.md)
+  - PR #9 独立盲审报告：[BLIND-REVIEW-PR9.md](BLIND-REVIEW-PR9.md)
 
 ## 1. 一句话现状与规划边界
 
 P0–P2 本地确定性销售闭环（`T01–T14`）已全部验收收官；**Wave 04（P3 · 工作流与可靠恢复，9 人日）的目标是在不破坏 P2 定价与审批规则的前提下，把 E08 审批等待接入 LangGraph 持久化工作流与 `jobs/inbox/outbox` 任务机制，实现进程重启恢复、十次回调去重（`C05`）、迟到旧回调拦截（`C06`）与 SSE 过程时间线（`T20`）**。
 
-当前已按已批门禁 #1 规则（`P3-R1`~`P3-R4`）起草完成 P3 共享契约包草案，提交人工 CTO **门禁 #3** 审阅；待门禁 #3 批准并经独立文档 PR 正式落盘 `docs/03-database/03-P3-schema.md`、`docs/04-api/03-P3-workflow.md` 与 `planning/issues/T15.md`–`T20.md` 后，再请人工 CTO 下达 **门禁 #4** 启动 `T15`。
+当前人工 CTO 已批准 **门禁 #3**，共享契约与 `T15–T20` 单任务卡已在独立分支 `chore/p3-contracts-and-cards`（PR [#9](https://github.com/nieshengkang/opportunity-pilot/pull/9)）落盘并通过本机全套真库测试与 R2 独立盲审（`0 Blocking / 0 High`，`建议合并`）；待人工 CTO 批准合并 PR #9 入 `feat/w1-p0-p1` 并下达 **门禁 #4** 后启动 `T15`。
 
 ## 2. 门禁 #1 已批准裁决摘要（`P3-R1` ~ `P3-R4`，不重复询问）
 
