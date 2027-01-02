@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实施方案 · {{ opportunity.title }}</title>
+<style>
+:root { font-family: system-ui, sans-serif; }
+body { margin: 0 auto; max-width: 56rem; padding: 2rem; color: #1c2430; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 1.75rem 0 .5rem; }
+.meta, .fineprint { color: #5b6675; font-size: .85rem; }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0; }
+th, td { border: 1px solid #d5dbe3; padding: .4rem .6rem; font-size: .9rem; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+ul { padding-left: 1.25rem; }
+li { margin: .2rem 0; font-size: .9rem; }
+.fineprint { margin-top: 1.5rem; line-height: 1.6; }
+</style>
+</head>
+<body>
+<h1>实施方案</h1>
+<p class="meta">客户项目：{{ opportunity.title }}
+（客户编号 {{ opportunity.account_id }} · 商机 {{ opportunity.id }}）</p>
+<p class="meta">报价编号 {{ quote.quote_id }} · 版本 r{{ quote.revision }}
+· 方案版本 r{{ proposal.revision }} · 知识发布 {{ proposal.release_id }}</p>
+<p class="meta">需求版本 r{{ requirement.revision }}
+· 各园区读头 {{ requirement.site_readers | join(' / ') }}
+· 合计 {{ requirement.readers_total }} 个</p>
+<h2>配置方案</h2>
+<table>
+<thead><tr>
+<th>序号</th><th>产品</th><th>SKU</th><th>数量</th><th>单位</th><th>数量依据</th>
+</tr></thead>
+<tbody>
+{% for line in proposal.lines -%}
+<tr>
+<td>{{ line.line_no }}</td><td>{{ line.name }}</td><td>{{ line.sku }}</td>
+<td>{{ line.qty }}</td><td>{{ line.unit }}</td><td>{{ line.basis }}</td>
+</tr>
+{% endfor -%}
+</tbody>
+</table>
+<h2>部署范围</h2>
+<ul>
+<li>统一管理平台：{{ '包含' if requirement.needs_platform else '不包含' }}</li>
+<li>安装调试服务：{{ '包含' if requirement.needs_install else '不包含' }}</li>
+</ul>
+<h2>配置依据（客户可见引用）</h2>
+<ul>
+{% for citation in citations -%}
+<li>{{ citation.title }}（{{ citation.release_id }} · {{ citation.document_id }}）
+第 {{ citation.page }} 页第 {{ citation.paragraph }} 段：{{ citation.quote }}</li>
+{% endfor -%}
+</ul>
+<p class="fineprint">本文件按批准快照冻结渲染。
+配套交付物：正式报价单（quote.html）、客户可见引用清单（citations.csv）、
+文件清单（manifest.json）。演示有效期/合成规则，非真实财务政策。</p>
+</body>
+</html>
