@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     quote_valid_days: int = Field(default=30, ge=1)
     review_deadline_hours: int = Field(default=48, ge=1)
     artifact_dir: Path = Path("tmp/artifacts")
+    job_lease_seconds: int = Field(default=30, ge=1)
+    job_max_attempts: int = Field(default=3, ge=1)
+    job_retry_base_seconds: int = Field(default=2, ge=0)
+    sse_poll_interval_ms: int = Field(default=500, ge=50)
+    sse_max_stream_seconds: int = Field(default=15, ge=1)
 
     @field_validator("demo_price_effective_from", "demo_price_effective_to", mode="before")
     @classmethod

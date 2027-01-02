@@ -118,6 +118,60 @@ AUDIT_ACTIONS: dict[str, dict[str, str]] = {
         "format": "str",
         "digest": "str",
     },
+    "workflow.started": {
+        "round_id": "str",
+        "quote_id": "str",
+        "quote_rev": "int",
+        "attempt_no": "int",
+        "graph_version": "str",
+    },
+    "workflow.waiting": {
+        "round_id": "str",
+        "quote_id": "str",
+        "quote_rev": "int",
+        "required_roles": "str_list",
+    },
+    "workflow.resumed": {
+        "round_id": "str",
+        "outcome": "str",
+        "attempt_no": "int",
+    },
+    "workflow.succeeded": {
+        "round_id": "str",
+        "outcome": "str",
+    },
+    "workflow.cancelled": {
+        "round_id": "str",
+        "quote_id": "str",
+        "quote_rev": "int",
+        "cause": "str",
+    },
+    "workflow.failed": {
+        "round_id": "str",
+        "error_code": "str",
+        "attempt": "int",
+    },
+    "workflow.reconciled": {
+        "round_id": "str",
+        "repair_kind": "str",
+    },
+    "review.callback_ignored": {
+        "event_key": "str",
+        "quote_rev": "int",
+        "round_no": "int",
+        "ignore_reason": "str",
+    },
+    "job.dead_lettered": {
+        "kind": "str",
+        "run_id": "str",
+        "attempt": "int",
+        "error_code": "str",
+    },
+    "job.replayed": {
+        "kind": "str",
+        "run_id": "str",
+        "previous_attempt": "int",
+    },
 }
 
 MAX_DETAIL_BYTES = 4096
