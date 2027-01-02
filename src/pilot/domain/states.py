@@ -1,4 +1,4 @@
-"""Shared P2 object state enumerations for T11-T14 (pure Python, stdlib only)."""
+"""Shared P2 and P3 object state enumerations (pure Python, stdlib only)."""
 
 from enum import StrEnum
 
@@ -56,6 +56,62 @@ class ArtifactStatus(StrEnum):
     FORMAL = "FORMAL"
 
 
+class WorkflowRunStatus(StrEnum):
+    QUEUED = "QUEUED"
+    RUNNING = "RUNNING"
+    WAITING = "WAITING"
+    SUCCEEDED = "SUCCEEDED"
+    RETRYABLE = "RETRYABLE"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+
+
+class WorkflowOutcome(StrEnum):
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    EXPIRED = "EXPIRED"
+    CANCELLED = "CANCELLED"
+
+
+class JobStatus(StrEnum):
+    QUEUED = "QUEUED"
+    CLAIMED = "CLAIMED"
+    SUCCEEDED = "SUCCEEDED"
+    RETRYABLE = "RETRYABLE"
+    DEAD_LETTER = "DEAD_LETTER"
+    CANCELLED = "CANCELLED"
+
+
+class JobKind(StrEnum):
+    WORKFLOW_START = "WORKFLOW_START"
+    WORKFLOW_RESUME = "WORKFLOW_RESUME"
+    OUTBOX_DISPATCH = "OUTBOX_DISPATCH"
+
+
+class InboxStatus(StrEnum):
+    PROCESSED = "PROCESSED"
+    IGNORED = "IGNORED"
+
+
+class InboxSource(StrEnum):
+    API = "API"
+    WEB = "WEB"
+    CALLBACK_SIM = "CALLBACK_SIM"
+    RECONCILER = "RECONCILER"
+
+
+class OutboxStatus(StrEnum):
+    PENDING = "PENDING"
+    DISPATCHED = "DISPATCHED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+
+
+class OutboxKind(StrEnum):
+    WORKFLOW_RESUME = "WORKFLOW_RESUME"
+    CARD_DISPATCH_SIM = "CARD_DISPATCH_SIM"
+
+
 ACTIVE_QUOTE_STATUSES: frozenset[QuoteStatus] = frozenset(
     {QuoteStatus.DRAFT, QuoteStatus.IN_REVIEW, QuoteStatus.APPROVED}
 )
@@ -74,6 +130,35 @@ TERMINAL_REVIEW_STATUSES: frozenset[ReviewRoundStatus] = frozenset(
         ReviewRoundStatus.REJECTED,
         ReviewRoundStatus.EXPIRED,
         ReviewRoundStatus.CANCELLED,
+    }
+)
+ACTIVE_WORKFLOW_RUN_STATUSES: frozenset[WorkflowRunStatus] = frozenset(
+    {
+        WorkflowRunStatus.QUEUED,
+        WorkflowRunStatus.RUNNING,
+        WorkflowRunStatus.WAITING,
+        WorkflowRunStatus.RETRYABLE,
+    }
+)
+TERMINAL_WORKFLOW_RUN_STATUSES: frozenset[WorkflowRunStatus] = frozenset(
+    {
+        WorkflowRunStatus.SUCCEEDED,
+        WorkflowRunStatus.FAILED,
+        WorkflowRunStatus.CANCELLED,
+    }
+)
+ACTIVE_JOB_STATUSES: frozenset[JobStatus] = frozenset(
+    {
+        JobStatus.QUEUED,
+        JobStatus.CLAIMED,
+        JobStatus.RETRYABLE,
+    }
+)
+TERMINAL_JOB_STATUSES: frozenset[JobStatus] = frozenset(
+    {
+        JobStatus.SUCCEEDED,
+        JobStatus.DEAD_LETTER,
+        JobStatus.CANCELLED,
     }
 )
 REVIEWER_ROLES: frozenset[str] = frozenset({ReviewRole.TECHNICAL, ReviewRole.FINANCE})
@@ -121,4 +206,15 @@ def quote_submission_error(status: str, *, is_latest: bool) -> str | None:
         return "quote_rejected"
     if status == QuoteStatus.EXPIRED.value:
         return "quote_expired"
+    return "state_conflict"
+
+
+def quote_cancel_review_error(status: str, *, is_latest: bool) -> str | None:
+    """P3-R2: error code blocking active withdraw, or None when latest quote is IN_REVIEW."""
+    if not is_latest or status == QuoteStatus.SUPERSEDED.value:
+        return "version_superseded"
+    if status == QuoteStatus.EXPIRED.value:
+        return "quote_expired"
+    if status == QuoteStatus.IN_REVIEW.value:
+        return None
     return "state_conflict"
