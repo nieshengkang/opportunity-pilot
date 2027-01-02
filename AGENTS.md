@@ -62,3 +62,5 @@ SSOT（docs/00-ssot/）
 - 2026-12-31：人工 CTO 批准 P2 范围与 7 项规则裁决（CCR-P2-01~06、CB-6，R1–R7）及 P2 共享契约包（CCR-P2-07~15，门禁 #3），见 [docs/01-prd/10-P2范围与规则人工裁决补充-v1.0.md](docs/01-prd/10-P2范围与规则人工裁决补充-v1.0.md)、[docs/03-database/02-P2-schema.md](docs/03-database/02-P2-schema.md)、[docs/04-api/02-P2-sales-loop.md](docs/04-api/02-P2-sales-loop.md)；P2 代码任务（T10–T14）待门禁 #4 另行授权。
 
 - 2027-01-01：项目负责人批准 [CCR-T12 数据库时间判定](docs/01-prd/11-P2数据库时间判定人工裁决补充-v1.0.md)。有效期、超时和价表窗口按锁后 PostgreSQL `clock_timestamp()` 判定，报价有效期起算仍用事务时间 `now()`。
+
+- 2027-01-02：人工 CTO 批准 P3 范围与 4 项规则裁决（CCR-P3-01~04，P3-R1–P3-R4，门禁 #1）及 P3 共享契约包（CCR-P3-05~12，门禁 #3），见 [docs/01-prd/12-P3范围与规则人工裁决补充-v1.0.md](docs/01-prd/12-P3范围与规则人工裁决补充-v1.0.md)、[docs/03-database/03-P3-schema.md](docs/03-database/03-P3-schema.md)、[docs/04-api/03-P3-workflow.md](docs/04-api/03-P3-workflow.md)；P3 代码任务（T15–T20）待门禁 #4 另行授权。
