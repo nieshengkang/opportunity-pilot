@@ -241,7 +241,7 @@ opportunities (按需 FOR UPDATE)
 
 - 保持 P2 全部请求字段、HTTP 状态码与响应体字段 100% 不变。
 - 在 `_persist_decision` 同事务中增量接入 P3 入站/发件箱：
-  1. 以 `event_key = f"api:{task_id}:{idempotency_key}"` 写入 `inbox(source='API', status='PROCESSED')`；
+  1. 以 `event_key = f"api:{task_id}:{idempotency_key}"` 写入 `inbox(source='API', status='PROCESSED')`（`inbox.event_key` 列宽 `varchar(320)` 足以容纳最长 128 字符的 `task_id` 与 `idempotency_key` 组合；`review_decisions.event_key` 对同步 API 决定仍保持 `NULL`）；
   2. 当该轮次关联存在 P3 `workflow_runs` 时：追加 `run_events(seq, 'decision.recorded', {"task_id": task_id, "required_role": required_role, "verdict": verdict_value, "source": "API"})`；
   3. 当且仅当本次决定使 `review_rounds` 从 `PENDING` 首次转为终态（`APPROVED` 或 `REJECTED`）且关联存在 `workflow_runs` 时：同事务写入 `outbox(event_key=f"resume:{tenant_id}:{round_id}", kind='WORKFLOW_RESUME', run_id=run_id, round_id=round_id, payload={"round_id": round_id, "outcome": round_status})` 与 `jobs(kind='WORKFLOW_RESUME', dedupe_key=f"resume:{tenant_id}:{round_id}", run_id=run_id, round_id=round_id)`。
 
@@ -255,7 +255,7 @@ opportunities (按需 FOR UPDATE)
   2. 在当前事务内按 `(tenant_id, event_key)` 原子探测/锁定 `inbox` 行：
      - **分支 A（`inbox` 已存在，`C05` 重复投递）**：若 `payload_hash` 不同 → `409 idempotency_conflict`；若一致 → 递增 `inbox.duplicate_count += 1`（不新增 `review_decisions`、不修改业务状态、不写 `outbox` 新恢复事件、不写业务决策审计），返回 `200`（首次 `cached_response` 并置 `"applied": false, "duplicate": true, "duplicate_count": <new_count>`）。
      - **分支 B（`inbox` 不存在）**：按 §4.1 锁序锁 `quotes → review_rounds → review_tasks → workflow_runs`，执行锁后 `clock_timestamp()` 懒过期：
-       - **B1（过期拦截）**：若本轮/报价已过期，先按 `commit_round_expiry` 持久化 `EXPIRED`（并写唯一 `outbox(WORKFLOW_RESUME)`），随后登记 `inbox(status='IGNORED', ignore_reason='round_expired'|'quote_expired')` 并写 `review.callback_ignored` 审计，返回 `200`（`"applied": false, "duplicate": false, "ignored": true, "ignore_reason": ...`）；
+       - **B1（过期拦截）**：若本轮/报价已过期，先按 `commit_round_expiry` 持久化 `EXPIRED`（回滚当前事务后在独立短事务提交并写唯一 `outbox(WORKFLOW_RESUME)`），随后开启新短事务登记 `inbox(status='IGNORED', ignore_reason='round_expired'|'quote_expired')` 并写 `review.callback_ignored` 审计，提交后返回 `200`（`"applied": false, "duplicate": false, "ignored": true, "ignore_reason": ...`）；
        - **B2（迟到旧版本 / 已关闭轮次 / 已撤销 / 已决定，`C06` 核心场景）**：若目标 `quote.status == 'SUPERSEDED'`（或非当前最新 revision）、`round.status != 'PENDING'`、`round.round_no != body.round_no`、`round.content_hash != body.content_hash` 或 `task.status != 'PENDING'`：
          - **绝不修改最新修订版 V2 的任何状态与待办**；
          - 写 `inbox(status='IGNORED', ignore_reason='version_superseded'|'round_closed'|'round_cancelled'|'content_hash_mismatch'|'already_decided')` 与审计 `review.callback_ignored`；
@@ -286,7 +286,7 @@ opportunities (按需 FOR UPDATE)
 
 ### 5.2 `GET /v1/runs/{run_id}/events`（SSE 断点续传契约）
 
-- **认证与权限**：同 `GET /v1/runs/{run_id}`（支持 Bearer JWT 或 `/web` cookie `pilot_access_token`）；无权限返回 JSON `401/403/404`。
+- **认证与权限**：同 `GET /v1/runs/{run_id}`（支持 Bearer JWT，或在无 Bearer 头时由 `src/pilot/api/runs.py` 读取 `/web` cookie `pilot_access_token` 并直接调用 `pilot.api.identity` 验签与鉴权，不跨模块依赖 `pilot.web`）；无权限返回 JSON `401/403/404`。
 - **请求游标与参数**：
   - 请求头 `Last-Event-ID`：非负十进制整数；格式非法返回 `422 invalid_request`（`field_errors: ["last-event-id"]`）。
   - 查询参数 `?after_seq=<int>`（无 `Last-Event-ID` 时兜底；同时存在以 `Last-Event-ID` 优先），默认 `0`。

@@ -140,7 +140,7 @@
 | 列 | 类型 | 可空 | 默认 | 约束 / 说明 |
 |---|---|---|---|---|
 | `tenant_id` | `varchar(128)` | NOT NULL | — | PK 第 1 列 |
-| `event_key` | `varchar(128)` | NOT NULL | — | PK 第 2 列（如回调 `evt-01` 或 `api:{task_id}:{idempotency_key}`） |
+| `event_key` | `varchar(320)` | NOT NULL | — | PK 第 2 列（如回调 1–128 字符 `evt-01` 或最长可达 261 字符的 `api:{task_id}:{idempotency_key}`） |
 | `source` | `varchar(32)` | NOT NULL | — | `'API'` \| `'WEB'` \| `'CALLBACK_SIM'` \| `'RECONCILER'` |
 | `kind` | `varchar(64)` | NOT NULL | `'REVIEW_DECISION'` | 入站事件种类 |
 | `target_type` | `varchar(32)` | NOT NULL | `'REVIEW_TASK'` | 目标对象类型 |
