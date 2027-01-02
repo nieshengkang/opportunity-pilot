@@ -1,0 +1,35 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Wayfind · signature: opportunity register with original request · states: empty, invalid, draft, confirmed · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: R, stack row labels on small screens */
+.acc-grid {
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:var(--space-md) var(--space-lg)
+}
+.acc-grid>div,.acc-text,.acc-table td {min-width:0;overflow-wrap:anywhere}
+.acc-text {white-space:pre-wrap}
+.acc-grid select {min-height:44px}
+.acc-grid :is(input,select):disabled {opacity:1;color:var(--sub);background:var(--bg);border-color:var(--stroke);cursor:not-allowed}
+.acc-grid input,.acc-grid select {min-width:0;max-width:100%}
+.acc-grid select[aria-invalid=true] {border-color:var(--red)}
+.acc-filter input[type=search] {width:220px;max-width:100%;margin:0}
+.acc-table td {padding-block:var(--space-md)}
+.acc-table td:first-child,.acc-table td:nth-child(5) {max-width:220px;white-space:normal}
+.acc-table td:nth-child(3),.acc-table th:nth-child(3) {text-align:right;padding-right:var(--space-md)}
+.acc-table td:last-child .row {gap:var(--space-2xs)}
+.acc-table td:last-child .btn {min-height:44px}
+.acc-table td:last-child {width:252px}
+.acc-history {margin-top:var(--space-md);padding:var(--space-sm) var(--pad);color:var(--sub)}
+@media(max-width:900px) {
+ .acc-table td:last-child {width:auto}
+ .acc-table,.acc-table tbody,.acc-table td {display:block}
+ .acc-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:clip}
+ .acc-table tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--space-sm);border-bottom:1px solid var(--line)}
+ .acc-table tr td,.acc-table tr td:nth-child(3) {padding:var(--space-xs);border:0;text-align:left;white-space:normal}
+ .acc-table tr td:first-child,.acc-table tr td:last-child {grid-column:1/-1;max-width:none}
+ .acc-table td:not(:first-child,:last-child)::before {content:attr(data-field);display:block;font-size:12px;color:var(--sub)}
+ .acc-filter input[type=search] {flex:1;min-width:140px}
+}
+@media(max-width:680px) {
+ .acc-grid {grid-template-columns:minmax(0,1fr)}
+ .acc-filter {width:100%;min-width:0}
+}

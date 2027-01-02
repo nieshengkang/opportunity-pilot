@@ -1,0 +1,16 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Wayfind · signature: 程序计价 · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · fixed state previews beside editable tokens */
+.palette,.symbols,.samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:var(--space-md)}
+.palette i{display:block;height:42px;border:1px solid var(--line);border-radius:6px;margin-bottom:var(--space-xs)}
+.symbols>div{display:flex;gap:var(--space-xs);align-items:center;overflow-wrap:anywhere}
+.samples .btn{width:100%;margin-top:var(--space-xs);cursor:default}
+.samples .hover{background:var(--hover)}
+.samples .focus{outline:3px solid var(--blue);outline-offset:2px}
+.samples .press{transform:translateY(1px)}
+.samples .bad{color:var(--red);border-color:var(--red)}
+.samples .good{color:var(--green);border-color:var(--green)}
+.logos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.logos .brand:first-child{background:var(--nav)}
+.logos .brand:last-child{color:var(--ink)}
+.logos .brand:last-child .brandmark{--sky:var(--blue);--wing:var(--nav);--ice:var(--aqua)}
+@media(max-width:620px){.logos{grid-template-columns:minmax(0,1fr)}}

@@ -16,6 +16,7 @@ Thumbs.db
 *.log
 tmp/
 temp/
+.hallmark/
 
 # Common Build Artifacts
 node_modules/

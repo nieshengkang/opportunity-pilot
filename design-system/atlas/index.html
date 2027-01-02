@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>商机智航 · 设计图册</title>
+  <link rel="stylesheet" href="gallery.css">
+  <script src="catalog.js" defer></script>
+  <script src="gallery.js" defer></script>
+</head>
+<body>
+  <header>
+    <button id="toggle" aria-controls="sidebar" aria-label="展开或收起目录" title="目录（M）" data-icon="menu"></button>
+    <h1>
+      <svg viewBox="0 0 50 48" width="30" height="30" aria-hidden="true"><defs><linearGradient id="l" x1="0" y1="1" x2=".95" y2=".2"><stop stop-color="#1830c8"/><stop offset=".62" stop-color="#1769fc"/><stop offset="1" stop-color="#50abff"/></linearGradient></defs><path fill="url(#l)" d="M2 20Q0 19 4 17L44 2Q49 0 47 5L34 44Q33 48 30 44L19 30 38 10 14 25Z"/><path d="M14 25 38 10 19 30 15 39Z" fill="#57cfff"/><path d="M15 39 19 30 22 34Z" fill="#134ad1"/></svg>
+      商机智航<span>设计图册</span>
+    </h1>
+    <div class="versions" role="group" aria-label="版本选择">
+      <button data-version="a" title="第一版（1）">原版</button>
+      <button data-version="b" title="第二版（2）">Pilot Desk</button>
+      <button data-version="c" title="第三版（3）">Atlas<i>新</i></button>
+    </div>
+    <label class="mode" data-icon="split" title="并排对比（C）">
+      <select id="compare" aria-label="对比方式">
+        <option value="">并排对比</option>
+        <option value="bc">Pilot Desk + Atlas</option>
+        <option value="ac">原版 + Atlas</option>
+        <option value="ab">原版 + Pilot Desk</option>
+        <option value="abc">三版对比</option>
+      </select>
+    </label>
+    <div class="tools">
+      <button id="info" data-icon="info" aria-label="场景说明与快捷键" title="场景说明与快捷键（I）"></button>
+      <a id="source" target="_blank" rel="noopener" title="打开第三版排版源稿" aria-label="打开 Atlas 源稿" data-icon="out"><span>Atlas 源稿</span></a>
+    </div>
+  </header>
+  <aside id="sidebar" aria-label="图稿目录" hidden>
+    <div class="filter">
+      <label class="search" data-icon="search"><input id="search" type="search" aria-label="搜索编号、场景或需求" placeholder="搜索编号、场景或需求"></label>
+      <div id="types" role="group" aria-label="画面类型">
+        <button data-type="all" aria-pressed="true">全部</button>
+        <button data-type="main">主屏</button>
+        <button data-type="state">状态</button>
+      </div>
+      <div class="filters">
+        <select id="group" aria-label="按业务分组"><option value="">全部业务</option></select>
+        <select id="role" aria-label="按角色筛选"><option value="">全部角色</option></select>
+      </div>
+    </div>
+    <nav id="list" aria-label="场景"></nav>
+    <div class="counter"><span id="count"></span><button id="clear">清除筛选</button></div>
+  </aside>
+  <div id="shade" hidden></div>
+  <main>
+    <div class="heading">
+      <div class="pager">
+        <button id="prev" aria-label="上一张" title="上一张（←）" data-icon="left"></button>
+        <button id="next" aria-label="下一张" title="下一张（→）" data-icon="right"></button>
+      </div>
+      <div class="name" aria-live="polite" aria-atomic="true"><b id="code"></b><h2 id="title"></h2></div>
+      <span id="actor"></span>
+      <select id="related" aria-label="切换本页主屏或关联状态" title="查看同一页面的其他状态"></select>
+      <span id="missing"></span>
+      <button id="expand" title="全屏看图（F）" aria-label="全屏看图" data-icon="expand"></button>
+    </div>
+    <div id="stage"></div>
+    <footer>
+      <button id="description" title="查看场景说明"></button>
+      <div class="zoom" role="group" aria-label="缩放图稿">
+        <button id="smaller" title="缩小（−）" aria-label="缩小" data-icon="minus"></button>
+        <output id="scale" aria-live="polite">适应</output>
+        <button id="larger" title="放大（+）" aria-label="放大" data-icon="plus"></button>
+        <button id="actual" title="按原图像素查看">1:1</button>
+        <button id="fit" title="适应窗口（0）">适应</button>
+      </div>
+    </footer>
+  </main>
+  <dialog id="details" aria-labelledby="detailTitle">
+    <form method="dialog"><button aria-label="关闭说明" data-icon="close"></button></form>
+    <h2 id="detailTitle"></h2>
+    <dl id="facts"></dl>
+    <select id="detailRelated" aria-label="切换本页主屏或关联状态"></select>
+    <p class="note">画面为合成数据的静态设计稿，版本按主题关联，示例内容和画板尺寸可能不同。点击图稿切换原尺寸，放大后可拖动查看细节。</p>
+    <p class="keys">← → 翻页 · 1 / 2 / 3 切换版本 · C 对比 · F 全屏<br>M 目录 · / 搜索 · + / − 缩放 · 0 适应 · I 说明</p>
+  </dialog>
+  <noscript>请在启用 JavaScript 的浏览器中打开此图册。</noscript>
+</body>
+</html>

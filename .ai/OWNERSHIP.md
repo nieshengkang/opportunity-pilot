@@ -10,6 +10,7 @@
 | `docs/00-ssot/**`、`AGENTS.md`、核心共享契约（API / Schema / Event） | 保护基线；任何变更必须走 CCR 并获人工批准 |
 | `src/pilot/**`（不含 web）、`pyproject.toml`、`uv.lock`、`migrations/**`、`compose.yaml` | `Backend` 岗位（复杂项目可细分为 `Backend Core` / `Transaction` 等） |
 | `src/pilot/web/**`、`design-system/admin-web/**` | `Frontend` 主岗位唯一编辑（多端共享同一工程时，其余端不得并发修改公共配置） |
+| `design-system/pilot-desk/**`、`design-system/atlas/**`、`design-system/atlas-prototype/**`、`docs/05-ui-design/**`、`scripts/canvas/**` | `Designer` / 主控 AI 统筹（离线交互原型、静态图册与本地研发全景视图；仅登记设计入口与原型复核证据，严禁触碰 `src/**` 或冒充产品 UI 已交付；`planning/UI_ROUTES.csv` 由主控核对后统一写入） |
 | `tests/**`、集成测试、架构门禁脚本、`.github/workflows/**` | `QA` / 工程治理岗位（变更门禁规则需在 PR 中显式说明） |
 
 ## 共享文件交接规则

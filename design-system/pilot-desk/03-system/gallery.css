@@ -1,0 +1,12 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Wayfind · signature: 报价原型图册 · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · navigation separated from stage previews */
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-lg)}
+.gallery a{display:grid;gap:var(--space-xs)}
+.gallery img{border:1px solid var(--stroke);border-radius:var(--radius);width:100%}
+.catalogue{padding:var(--space-md) 0;gap:var(--space-lg);border-block:1px solid var(--line);margin-bottom:var(--space-xs)}
+.catalogue a{color:var(--blue)}
+a{text-decoration:none}
+a:focus-visible{outline-offset:var(--space-2xs)}
+@media(hover:hover){a:hover{text-decoration:underline}.gallery a:hover img{border-color:var(--blue)}}
+@media(max-width:1000px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.gallery{grid-template-columns:minmax(0,1fr)}}

@@ -31,6 +31,11 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
 dialog{width:min(780px,84vw);max-height:80vh;background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 90px #11265538;padding:24px;color:inherit}dialog::backdrop{background:#16284950}dialog input{width:100%}#results{overflow:auto;max-height:49vh;margin-top:14px}.result{width:100%;text-align:left;display:block;padding:8px 10px;border-radius:6px;overflow-wrap:anywhere}.result:hover{background:#f3f7ff}footer{margin-top:6px;color:var(--sub);font-size:12px}
 @media(max-width:1350px){.bar{gap:12px}nav{gap:8px}.find span{display:none}.brand .clip{max-width:175px}.strip{padding:0 8px}.strip a{padding:14px 5px}.stat{padding:13px 12px;gap:9px}.stat strong{font-size:22px}.stat .tile{width:34px;height:34px}}
 @media print{header,.strip,.sync,.short,.btn{display:none}body{background:white}.box{break-inside:avoid}}
+.design-controls{margin-bottom:14px}.design-image{aspect-ratio:1.44;background:#f5f8fd;border:1px solid var(--line);border-radius:8px}
+.design-image img{object-position:center top;min-height:0}.design-launch{justify-content:center}
+.design-controls .row:empty{display:none}.design-controls .btn:not(.primary){background:white}
+.design-index{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px}
+.design-index .btn{font-size:13px;justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -317,26 +322,60 @@ function designPlan(){
  const plans=Object.entries(D.design);
  return plans.length?table(['平台','设计流程','选定步骤'],plans.map(([k,o])=>[e(platforms[k]||k),e(o.skill)||'按项目约定',o.steps.map(s=>pill(s)).join(' ')||'待规划'])):empty('当前项目没有指定界面设计流程')
 }
-let designGroup='all';
+let designGroup='all',designEdition='compare',designPair='D04';
 function design(){
- const isAgent=u=>/^UI-D(09|1[0-5])$/.test(u.id);
- const count=v.ui.filter(isAgent).length;
- const group=(code,label)=>'<button data-design-group="'+code+'" aria-pressed="'+(code===designGroup)+'" class="btn'+(code===designGroup?' primary':'')+'">'+label+'</button>';
- const groups=count?'<div class="row" style="flex-wrap:wrap;margin-bottom:18px">'+group('all','全部 '+v.ui.length)+group('sales','业务工作台 '+(v.ui.length-count))+group('agent','Agent 交互 '+count)+'</div>':'';
- const items=v.ui.filter(u=>match(...Object.values(u))&&(!filter||filter===u.platform)&&(!count||designGroup==='all'||(designGroup==='agent')===isAgent(u)));
- const fallback=`<svg viewBox="0 0 180 96" fill="none" aria-label="尚无可渲染的缩略图"><rect x="1" y="1" width="178" height="94" rx="9" fill="#fff" stroke="#aec5ef"/><path d="M1 17h178M43 17v78" stroke="#cdddf7"/><circle cx="11" cy="9" r="3" fill="#537cf6"/><path d="M10 28h24M10 38h16M10 48h20M10 58h14M56 70h106m-106 9h66" stroke="#d2dff5" stroke-width="4"/><rect x="55" y="27" width="110" height="32" rx="5" fill="#e7efff"/><path d="M60 50l22-12 17 5 16-8 20 7 22-10" stroke="#688cff" stroke-width="3"/></svg>`;
- const cards=items.map(u=>{
-  const entry=pathUrl(u.entry);
-  // A local HTML prototype may pair with a browser capture of the same name.
-  const preview=u.entry.replace(/\.html$/i,'.png');
+ const pilot=u=>u.id.startsWith('UI-PILOT-');
+ const number=u=>u.id.match(/^UI-(?:PILOT-)?(D\d+)$/)?.[1]||'';
+ const stateScreen=u=>pilot(u)&&!number(u);
+ const isAgent=u=>/^D(09|1[0-5]|2[0-2])$/.test(number(u))||stateScreen(u)&&/^T(20|22|23|25|29|34|35|50)$/.test(u.task);
+ const current=v.ui.filter(pilot),original=v.ui.filter(u=>!pilot(u));
+ const pairs=original.map(u=>[u,current.find(r=>number(r)&&number(r)===number(u))]).filter(pair=>pair[1]);
+ const matchesRoute=u=>match(...Object.values(u))&&(!filter||filter===u.platform);
+ const edition=current.length?designEdition:'all';
+ const toggle=(attr,id,text,selected)=>`<button data-design-${attr}="${e(id)}" aria-pressed="${selected}" class="btn${selected?' primary':''}">${e(text)}</button>`;
+ const tab=(id,title,count)=>toggle('edition',id,title+' '+count,edition===id);
+ const paired=edition==='compare'&&pairs.length;
+ const stateCount=current.filter(stateScreen).length;
+ const tabs=current.length?`<div class="row design-controls">${pairs.length?tab('compare','双版对照',pairs.length):''}${tab('new','新版主屏',current.length-stateCount)}${tab('states','新版状态',stateCount)}${tab('old','原版',original.length)}${tab('all','全部',v.ui.length)}</div>`:'';
+ const candidates=v.ui.filter(u=>edition==='old'?!pilot(u):edition==='states'?stateScreen(u):edition==='new'?pilot(u)&&!stateScreen(u):true);
+ const topic=u=>isAgent(u)?'agent':/^T(13|19)$/.test(u.task)?'review':/^T(14|48)$/.test(u.task)?'delivery':'sales';
+ const bySection=u=>designGroup==='all'||(edition==='states'?topic(u)===designGroup:designGroup==='agent'?isAgent(u):!isAgent(u));
+ const visiblePairs=pairs.filter(pair=>bySection(pair[0])&&pair.some(matchesRoute));
+ const pool=paired?pairs.map(p=>p[0]):candidates;
+ const agentCount=pool.filter(isAgent).length;
+ const section=(code,label)=>toggle('group',code,label,code===designGroup);
+ const groups=edition==='states'?[['sales','商机与报价'],['review','人工审批'],['delivery','交付取件'],['agent','智能协作']]:[['sales','业务工作台'],['agent','Agent 交互']];
+ const sections=agentCount?`<div class="row">${section('all','所有场景')}${groups.map(([id,label])=>section(id,label+' '+pool.filter(u=>edition==='states'?topic(u)===id:(id==='agent')===isAgent(u)).length)).join('')}</div>`:'';
+ const resources=current.length&&isLocal()?`<div class="row">${[['index.html','新版图册'],['03-system/index.html','设计系统'],['04-poses/atlas.png','阿航图鉴'],['07-motion/walkthrough.mp4','操作演示']].map(([p,t])=>pathUrl('design-system/pilot-desk/'+p)?file('design-system/pilot-desk/'+p,t):'').join('')}</div>`:'';
+ const card=u=>{
+  const entry=pathUrl(u.entry),preview=u.entry.replace(/\.html$/i,'.png');
   const image=entry&&/\.(png|jpe?g|webp|gif|svg)$/i.test(preview)&&pathUrl(preview);
-  const prototype=entry&&/\.html$/i.test(u.entry);
-  return `<article class="box stack wrap"><div class="between">${pill(platforms[u.platform]||u.platform||'未登记')}${badge(u.stage)}</div>
-  ${image?`<a class="frame" style="aspect-ratio:8/5" href="${e(entry)}" target="_blank" rel="noopener noreferrer" aria-label="打开${e(u.feature||u.id)}"><img src="${e(image)}" alt="${e(u.feature||u.id)} 预览"></a>`:`<div class="frame">${fallback}</div>`}
-  <h3>${e(u.feature||u.id)}</h3><small>${e(u.flow||'流程待选')}　${taskRef(u.task)}</small>
-  <div>${file(u.entry,prototype?'打开交互稿':'浏览设计稿')}　${u.code?file(u.code,'实现代码')+'　':''}${u.evidence?file(u.evidence,prototype&&!u.code?'原型复核':'验收证据'):''}</div>${image?'':'<small>示意占位 · 尚无可用的本地缩略图</small>'}</article>`
- }).join('');
- return panel('UI 设计中心 · '+items.length,groups+(cards?'<div class="grid three">'+cards+'</div>':empty('未登记匹配的 UI 路线')),searchBar(v.ui.map(u=>u.platform)))+
+  const label=(pilot(u)?'新版':'原版')+' '+(number(u)||'状态');
+  return `<article class="box stack wrap" data-route="${e(u.id)}">
+   <div class="between"><div class="row">${pill(label,pilot(u)?'blue':'green')}<h3>${e(u.feature||u.id)}</h3></div>${taskRef(u.task)}</div>
+   ${image?`<a class="frame design-image" href="${e(entry)}" target="_blank" rel="noopener noreferrer" aria-label="打开${e(label)} ${e(u.feature)}"><img src="${e(image)}" alt="${e(label)} ${e(u.feature)}预览"></a>`:empty(isLocal()?'尚无本地缩略图':'分支快照仅展示路径')}
+   <div class="between"><small>${e(u.stage)}　${e(platforms[u.platform]||u.platform)}</small><div class="row">${image?file(preview,'看大图'):''}${u.code?file(u.code,'实现代码'):''}${u.evidence?file(u.evidence,'复核记录'):''}</div></div>
+   ${entry?`<a class="btn${pilot(u)?' primary':''} design-launch" href="${e(entry)}" target="_blank" rel="noopener noreferrer">${/\.html$/i.test(u.entry)?'体验'+(pilot(u)?'新版':'原版')+'原型':'打开设计稿'}</a>`:`<small>${e(u.entry)}</small>`}
+  </article>`
+ };
+ const items=candidates.filter(u=>matchesRoute(u)&&(!agentCount||bySection(u)));
+ const projectEntry=id=>{const item=current.find(u=>number(u)===id);return item&&isLocal()?pathUrl(item.entry):''};
+ const progress=projectEntry('D26'),create=projectEntry('D17');
+ const journey=progress&&create&&edition!=='old'?`<div class="between design-controls">
+  <div class="row"><a class="btn primary" href="${e(progress)}" data-design-track target="_blank" rel="noopener noreferrer">项目进度 · 销售到交付</a>
+  <a class="btn" href="${e(create)}" data-design-start target="_blank" rel="noopener noreferrer">从新建商机开始</a></div>
+  <small>同一页切换销售、技术和财务。全景可预览，下载请从本地原型开始。</small></div>`:'';
+ let content='';
+ if(paired&&visiblePairs.length){
+  const pos=Math.max(0,visiblePairs.findIndex(pair=>number(pair[0])===designPair));
+  const selected=visiblePairs[pos];
+  const move=(offset,label)=>toggle('pair',number(visiblePairs[(pos+offset+visiblePairs.length)%visiblePairs.length][0]),label,false);
+  const options=visiblePairs.map(([u,r],i)=>`<option value="${e(number(u))}" ${i===pos?'selected':''}>${e(number(u))}　${e(r.feature)}</option>`).join('');
+  content=`<div class="between design-controls"><div class="row">${move(-1,'上一组')}<select id="designSelect" aria-label="选择对照场景">${options}</select>${move(1,'下一组')}<span class="muted">${pos+1} / ${visiblePairs.length}</span></div><small>左右分别打开原型，演示进度互不影响</small></div>
+  <div class="grid">${selected.map(card).join('')}</div>
+  <div class="design-index">${visiblePairs.map(([u,r],i)=>toggle('pair',number(u),number(u)+'　'+r.feature,i===pos)).join('')}</div>`;
+ }else if(!paired&&items.length)content=`<div class="grid three">${items.map(card).join('')}</div>`;
+ return panel('UI 设计中心 · '+v.ui.length+' 项',journey+tabs+`<div class="between design-controls">${sections}${resources}</div>`+(content||empty('没有匹配场景，请修改搜索条件或切换版本。')),searchBar(v.ui.map(u=>u.platform)))+
  panel('按项目平台选择设计流程',designPlan(),file('planning/UI_ROUTES.csv'))
 }
 function audit(){
@@ -394,7 +433,7 @@ function results(term){
  const items=[
  ...[...v.tasks,...v.candidates].filter(t=>hit([t.id,t.title,t.feature,t.wave].join(' '))).slice(0,30).map(t=>task(t,true)),
  ...Object.entries(labels).filter(([,title])=>hit(title)).map(([id,title])=>link(id,'前往 · '+title)),
- ...v.ui.filter(u=>hit([u.id,u.feature,u.flow].join(' '))).slice(0,20).map(u=>link('design','设计 · '+e(u.feature||u.id))),
+ ...v.ui.filter(u=>hit([u.id,u.feature,u.flow].join(' '))).slice(0,20).map(u=>`<a href="${route('design')}" data-design-route="${e(u.id)}">设计 · ${u.id.startsWith('UI-PILOT-')?'新版':'原版'}　${e(u.feature||u.id)}</a>`),
  ...v.files.filter(hit).slice(0,40).map(p=>file(p))];
  $('#results').innerHTML=items.map(x=>'<div class="result">'+x+'</div>').join('')||empty('暂无匹配结果')
 }
@@ -418,6 +457,18 @@ document.addEventListener('click',ev=>{
  if(b.id==='close'||(modal.open&&b.tagName==='A'))modal.close();
  if(b.matches('.find'))search();
  if(a.info)stats();
+ if(a.designEdition){designEdition=a.designEdition;designGroup='all';q=filter='';repaint()}
+ if(a.designRoute){
+  ev.preventDefault();
+  const row=v.ui.find(u=>u.id===a.designRoute);
+  if(row){
+   designGroup='all';filter='';
+   designEdition=row.id.startsWith('UI-PILOT-')?(/^UI-PILOT-D\d+$/.test(row.id)?'new':'states'):'old';
+   if(page!=='design'){history.pushState(null,'',route('design'));page='design'}
+   q=row.id;render();window.scrollTo(0,0)
+  }
+ }
+ if(a.designPair){designPair=a.designPair;repaint()}
  if(a.designGroup){designGroup=a.designGroup;repaint()}
  if(a.task)showTask(a.task);
  if((a.source||a.go)&&D.views[a.source||a.go]){
@@ -435,7 +486,10 @@ document.addEventListener('input',ev=>{
  if(ev.target.id==='query')results(ev.target.value);
  if(ev.target.id==='textFilter'){q=ev.target.value;repaint()}
 });
-document.addEventListener('change',ev=>{if(ev.target.id==='groupFilter'){filter=ev.target.value;repaint()}});
+document.addEventListener('change',ev=>{
+ if(ev.target.id==='designSelect'){designPair=ev.target.value;repaint();$('#designSelect')?.focus({preventScroll:true})}
+ if(ev.target.id==='groupFilter'){filter=ev.target.value;repaint()}
+});
 document.addEventListener('keydown',ev=>{
  if(ev.key==='/'&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey&&!modal.open&&!ev.target.matches('input,select,textarea')){ev.preventDefault();search()}
 });
@@ -450,6 +504,7 @@ try{
  const saved=JSON.parse(sessionStorage.getItem(storageKey));sessionStorage.removeItem(storageKey);
  if(saved&&saved.page===page&&Object.hasOwn(sources,saved.key)&&D.views[saved.key]){
   key=saved.key;v=D.views[key];filter=saved.filter;q=saved.q;requestAnimationFrame(()=>scrollTo(0,saved.y))
+  if(saved.design){[designEdition,designGroup,designPair]=saved.design}
  }
 }catch{}
 render();
@@ -460,7 +515,7 @@ async function poll(){
   state=await response.json();
   queued=!!state.rev&&state.rev!==D.rev;
   if(queued&&!modal.open&&!document.activeElement.matches('input,select,textarea')&&!document.hidden){
-   try{sessionStorage.setItem(storageKey,JSON.stringify({key,page,q,filter,y:scrollY}))}catch{}
+   try{sessionStorage.setItem(storageKey,JSON.stringify({key,page,q,filter,y:scrollY,design:[designEdition,designGroup,designPair]}))}catch{}
    location.reload();return
   }
  }catch{state={error:'同步连接中断 · 保留已有快照'}}

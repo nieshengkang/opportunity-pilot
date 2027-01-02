@@ -2,7 +2,23 @@
 
 [原型复核与复演](../../planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md) · [设计路线与任务](../../planning/UI_ROUTES.csv) · [业务操作路径](01-操作路径.md)
 
-打开[本机研发全景](../09-deployment/README.md#研发全景)，进入「当前研发 → UI 设计中心」。选择「业务工作台 8」或「Agent 交互 7」，点击任意缩略图打开对应原型。也可在本地直接双击 [D09.html](../../design-system/admin-web/D09.html)。GitHub 上可点下表的截图预览。
+打开[本机研发全景](../09-deployment/README.md#研发全景)，进入「当前研发 → UI 设计中心」。默认在「双版对照」左右展示 D04，使用下拉框、上一组、下一组或编号按钮切换 15 组场景。点左右缩略图或体验按钮，分别打开互不影响的原型。
+
+| 版本 | 可直接打开的内容 |
+|---|---|
+| 原版 | [D09 智能工作台](../../design-system/admin-web/D09.html) 及下方 D01–D15 原有路径 |
+| 新版主屏 | [26 屏交互图册](../../design-system/pilot-desk/index.html)　[主屏说明](../../design-system/pilot-desk/01-screens/README.md) |
+| 新版状态 | [52 个状态与恢复入口](../../design-system/pilot-desk/05-states/README.md)，覆盖建档、拒答、审批、交付、知识和协作异常 |
+| 岗位进度 | [销售到交付](../../design-system/pilot-desk/01-screens/D26.html)　[技术待审](../../design-system/pilot-desk/05-states/trackTech.html)　[财务待审](../../design-system/pilot-desk/05-states/trackFin.html)　[驳回重审](../../design-system/pilot-desk/05-states/trackRejected.html)　[待取件](../../design-system/pilot-desk/05-states/trackDelivered.html) |
+| 新版操作 | [报价原型](../../design-system/pilot-desk/pilot.html)　[悬停预览](../../design-system/pilot-desk/07-motion/progress.gif)　[操作演示](../../design-system/pilot-desk/07-motion/walkthrough.mp4)　[全景复测记录](../../planning/progress/2027-01-01/pilot-desk-map/VERIFICATION.md) |
+
+D26 沿用原有分支布局。每张卡只显示步骤、状态和一项摘要，待处理岗位会亮起。悬停或按 Tab 聚焦查看明细，点卡片固定，点连线看交接条件。窄屏直接点按查看。
+
+从 [新版 D17](../../design-system/pilot-desk/01-screens/D17.html) 创建商机，确认需求、生成方案、逐行核验、试算与修订报价。送审后从「项目进度」切换销售、技术和财务。销售看本人项目进度，审核人看本轮受派任务。回到销售身份申请交付并取件。角色与流程的详细说明见[业务核对表](../../design-system/pilot-desk/05-states/flows.md)。
+
+全景内可逐项预览文件。需要下载本单时，请在本机直接打开 D17 或单文件从头操作。各次打开独立，刷新清空进度。仅当前研发视角打开工作区文件，分支快照只列资料路径。两版均使用合成样例，实际产品验收单独记录。
+
+## 原版交互说明
 
 ![报价单与试算侧栏](../../design-system/admin-web/D04.png)
 

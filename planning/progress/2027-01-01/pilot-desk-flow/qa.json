@@ -1,0 +1,336 @@
+{
+  "browser": "159.0.8154.113",
+  "scope": "local synthetic prototype, offline, no product endpoints",
+  "passed": [
+    "component preview with 8 states",
+    "01-screens 26 scenes @1440x1000",
+    "05-states 52 scenes @1440x1000",
+    "D09 to dual manual review, field isolation, one local ZIP / four entries, revoke and restore",
+    "C03 missing, uneven 79/80/81 capacity, restore evidence and recheck",
+    "5% over budget blocked, 8% and 10% math, 10.01% no quote, undo",
+    "C04, C06, C07 reject, V2 reset, stale event, expiry, tenant and search isolation",
+    "W01-W07 account, form validation, history, draft and confirmation",
+    "D20-D22 authorized sources, impact preview, disconnect and replay",
+    "D23-D25 duplicate callback, read-only history, retry, files, access and errors",
+    "D10 timeout recovery, D14 separate review and rollback, D15 filtered URL reload",
+    "1280px / 78 scenes, page width and quote columns",
+    "390px / 78 scenes, page width and quote columns",
+    "reduced motion, narrow menu",
+    "single file copied alone, offline assets, trial"
+  ],
+  "bodySize": {
+    "D09": [
+      1440,
+      791
+    ],
+    "D11": [
+      1440,
+      818
+    ],
+    "D02": [
+      1440,
+      740
+    ],
+    "D03": [
+      1440,
+      844
+    ],
+    "D12": [
+      1440,
+      960
+    ],
+    "D04": [
+      1440,
+      947
+    ],
+    "D13": [
+      1440,
+      950
+    ],
+    "D05": [
+      1440,
+      950
+    ],
+    "D06": [
+      1440,
+      927
+    ],
+    "D07": [
+      1440,
+      658
+    ],
+    "D08": [
+      1440,
+      930
+    ],
+    "D01": [
+      1440,
+      695
+    ],
+    "D10": [
+      1440,
+      695
+    ],
+    "D14": [
+      1440,
+      802
+    ],
+    "D15": [
+      1440,
+      766
+    ],
+    "D16": [
+      1440,
+      579
+    ],
+    "D17": [
+      1440,
+      765
+    ],
+    "D18": [
+      1440,
+      498
+    ],
+    "D19": [
+      1440,
+      878
+    ],
+    "D20": [
+      1440,
+      665
+    ],
+    "D21": [
+      1440,
+      862
+    ],
+    "D22": [
+      1440,
+      581
+    ],
+    "D23": [
+      1440,
+      577
+    ],
+    "D24": [
+      1440,
+      781
+    ],
+    "D25": [
+      1440,
+      437
+    ],
+    "D26": [
+      1440,
+      994
+    ],
+    "missing": [
+      1440,
+      814
+    ],
+    "evidence": [
+      1440,
+      960
+    ],
+    "budget": [
+      1440,
+      950
+    ],
+    "invalid": [
+      1440,
+      829
+    ],
+    "pending": [
+      1440,
+      857
+    ],
+    "finance": [
+      1440,
+      775
+    ],
+    "rejected": [
+      1440,
+      857
+    ],
+    "expired": [
+      1440,
+      658
+    ],
+    "revoked": [
+      1440,
+      902
+    ],
+    "other": [
+      1440,
+      387
+    ],
+    "acctError": [
+      1440,
+      848
+    ],
+    "acctEmpty": [
+      1440,
+      447
+    ],
+    "acctDraft": [
+      1440,
+      940
+    ],
+    "acctMismatch": [
+      1440,
+      940
+    ],
+    "matched": [
+      1440,
+      791
+    ],
+    "clarification": [
+      1440,
+      788
+    ],
+    "originalEvidence": [
+      1440,
+      960
+    ],
+    "noEvidence": [
+      1440,
+      660
+    ],
+    "quotePreview": [
+      1440,
+      947
+    ],
+    "reviseForm": [
+      1440,
+      950
+    ],
+    "submitForm": [
+      1440,
+      947
+    ],
+    "noReviewer": [
+      1440,
+      540
+    ],
+    "oldPrice": [
+      1440,
+      540
+    ],
+    "blockedBudget": [
+      1440,
+      953
+    ],
+    "finList": [
+      1440,
+      577
+    ],
+    "acceptForm": [
+      1440,
+      927
+    ],
+    "rejectForm": [
+      1440,
+      775
+    ],
+    "partial": [
+      1440,
+      857
+    ],
+    "reviewHistory": [
+      1440,
+      839
+    ],
+    "deliveryForm": [
+      1440,
+      658
+    ],
+    "generationFailed": [
+      1440,
+      578
+    ],
+    "uncertain": [
+      1440,
+      578
+    ],
+    "completed": [
+      1440,
+      840
+    ],
+    "quoteFile": [
+      1440,
+      781
+    ],
+    "proposalFile": [
+      1440,
+      781
+    ],
+    "citationFile": [
+      1440,
+      781
+    ],
+    "manifestFile": [
+      1440,
+      781
+    ],
+    "deniedFile": [
+      1440,
+      469
+    ],
+    "conflict": [
+      1440,
+      437
+    ],
+    "pastDue": [
+      1440,
+      437
+    ],
+    "paused": [
+      1440,
+      740
+    ],
+    "timeout": [
+      1440,
+      719
+    ],
+    "disconnected": [
+      1440,
+      581
+    ],
+    "kbPending": [
+      1440,
+      830
+    ],
+    "kbFailed": [
+      1440,
+      947
+    ],
+    "kbPublished": [
+      1440,
+      900
+    ],
+    "evalFailed": [
+      1440,
+      515
+    ],
+    "duplicateDecision": [
+      1440,
+      839
+    ],
+    "trackTech": [
+      1440,
+      994
+    ],
+    "trackFin": [
+      1440,
+      994
+    ],
+    "trackRejected": [
+      1440,
+      994
+    ],
+    "trackDelivered": [
+      1440,
+      994
+    ]
+  },
+  "errors": []
+}

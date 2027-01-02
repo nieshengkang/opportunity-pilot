@@ -1,0 +1,50 @@
+{
+  "greet": {
+    "size": [
+      1024,
+      1024
+    ],
+    "alpha_bounds_exclusive": [
+      41,
+      65,
+      983,
+      959
+    ],
+    "transparent": 606399,
+    "translucent": 3836,
+    "opaque": 438341,
+    "edge_max_alpha": 0
+  },
+  "search": {
+    "size": [
+      1024,
+      1024
+    ],
+    "alpha_bounds_exclusive": [
+      41,
+      66,
+      983,
+      958
+    ],
+    "transparent": 501830,
+    "translucent": 3776,
+    "opaque": 542970,
+    "edge_max_alpha": 0
+  },
+  "deliver": {
+    "size": [
+      1024,
+      1024
+    ],
+    "alpha_bounds_exclusive": [
+      130,
+      41,
+      894,
+      983
+    ],
+    "transparent": 568103,
+    "translucent": 3325,
+    "opaque": 477148,
+    "edge_max_alpha": 0
+  }
+}

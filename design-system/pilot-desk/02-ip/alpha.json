@@ -1,0 +1,66 @@
+{
+  "pilot": {
+    "size": [
+      1024,
+      1024
+    ],
+    "alpha_bounds_exclusive": [
+      106,
+      41,
+      918,
+      983
+    ],
+    "transparent": 520024,
+    "translucent": 3414,
+    "opaque": 525138,
+    "edge_max_alpha": 0
+  },
+  "inspect": {
+    "size": [
+      1024,
+      1024
+    ],
+    "alpha_bounds_exclusive": [
+      41,
+      50,
+      983,
+      974
+    ],
+    "transparent": 506008,
+    "translucent": 26550,
+    "opaque": 516018,
+    "edge_max_alpha": 0
+  },
+  "pause": {
+    "size": [
+      1024,
+      1024
+    ],
+    "alpha_bounds_exclusive": [
+      41,
+      65,
+      983,
+      959
+    ],
+    "transparent": 503003,
+    "translucent": 4092,
+    "opaque": 541481,
+    "edge_max_alpha": 0
+  },
+  "ready": {
+    "size": [
+      1024,
+      1024
+    ],
+    "alpha_bounds_exclusive": [
+      67,
+      41,
+      957,
+      983
+    ],
+    "transparent": 526228,
+    "translucent": 3487,
+    "opaque": 518861,
+    "edge_max_alpha": 0
+  }
+}

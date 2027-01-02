@@ -1,0 +1,12 @@
+{
+  "browser": "159.0.8154.113",
+  "mode": "offline portable synthetic data",
+  "passed": [
+    "Role pulse, moving link, pause, reduced motion, hover, keyboard, pin and large map",
+    "Click and keyboard paths, zoom, pan, local edges, reviewer privacy, rejection and V2 approval reset",
+    "OP-003 creation to V2 ZIP, finance first, project switch, approval, preview, download and revoke",
+    "Account progress links, unassigned and cross-tenant users, expiry and retry",
+    "Chart fits three desktop sizes, phone task navigation and no external requests"
+  ],
+  "errors": []
+}

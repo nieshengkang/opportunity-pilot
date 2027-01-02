@@ -1,0 +1,4 @@
+render tier: 15 screenshots in F:\study\opportunity-pilot\design-system\pilot-desk\06-prototype\.hallmark\shots (1280x800, 1440x900, 1920x1080 folds; 1440 and 375 full pages)
+01-screens\D26.html
+  REFLEX 39b :1 [1440px] control height outside 32 to 52px: button.stage 75px, button.stage 75px, button.stage 75px | fix: Marketing controls stand 44 to 52px; app UI 32 to 40px with a 44px hit target
+sloplint: 0 FAIL, 1 REFLEX, 0 WARN across 3 file(s).

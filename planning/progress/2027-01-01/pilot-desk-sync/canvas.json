@@ -1,0 +1,9 @@
+{
+  "pairs": 15,
+  "original": 15,
+  "primary": 25,
+  "states": 48,
+  "loaded": 88,
+  "errors": [],
+  "context": "local watcher and file snapshot, synthetic data"
+}

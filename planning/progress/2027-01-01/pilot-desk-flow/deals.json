@@ -1,0 +1,217 @@
+{
+  "browser": "159.0.8154.113",
+  "scope": "Chrome offline prototype, synthetic inputs only",
+  "source": "06-prototype/index.html?scene=D17",
+  "oracle": "Decimal ROUND_HALF_UP per discounted net row and per 13% tax row",
+  "screenshots": [
+    "custom-quote.png",
+    "custom-delivery.png",
+    "custom-budget.png"
+  ],
+  "checks": [
+    {
+      "id": "OP-003",
+      "title": "北岸四园区读头扩容",
+      "sites": [
+        19,
+        21,
+        22,
+        1
+      ],
+      "discount": "5.0001",
+      "budget": "156730.83",
+      "rows": [
+        {
+          "name": "门禁读头",
+          "qty": "63 个",
+          "unit_price": "800.00",
+          "net": "47,879.95",
+          "tax": "6,224.39",
+          "gross": "54,104.34"
+        },
+        {
+          "name": "控制器",
+          "qty": "6 台",
+          "unit_price": "4,600.00",
+          "net": "26,219.97",
+          "tax": "3,408.60",
+          "gross": "29,628.57"
+        },
+        {
+          "name": "统一管理平台",
+          "qty": "1 套",
+          "unit_price": "68,000.00",
+          "net": "64,599.93",
+          "tax": "8,397.99",
+          "gross": "72,997.92"
+        }
+      ],
+      "verified_seed_round_trip": true,
+      "platform": true,
+      "installation": false,
+      "total": "156,730.83",
+      "remaining": "0.00",
+      "archive": {
+        "filename": "DEMO-OP-003-V1.zip",
+        "entries": [
+          "citations.csv",
+          "manifest.json",
+          "proposal.html",
+          "quote.html"
+        ],
+        "size": 4670
+      },
+      "outcome": "technical + finance"
+    },
+    {
+      "id": "OP-004",
+      "title": "西区仓储出入口改造",
+      "sites": [
+        1,
+        21,
+        39
+      ],
+      "discount": "5",
+      "budget": "103700.11",
+      "rows": [
+        {
+          "name": "门禁读头",
+          "qty": "61 个",
+          "unit_price": "800.00",
+          "net": "46,360.00",
+          "tax": "6,026.80",
+          "gross": "52,386.80"
+        },
+        {
+          "name": "控制器",
+          "qty": "5 台",
+          "unit_price": "4,600.00",
+          "net": "21,850.00",
+          "tax": "2,840.50",
+          "gross": "24,690.50"
+        },
+        {
+          "name": "安装调试",
+          "qty": "1 项",
+          "unit_price": "24,800.00",
+          "net": "23,560.00",
+          "tax": "3,062.80",
+          "gross": "26,622.80"
+        }
+      ],
+      "verified_seed_round_trip": false,
+      "platform": false,
+      "installation": true,
+      "total": "103,700.10",
+      "remaining": "0.01",
+      "archive": {
+        "filename": "DEMO-OP-004-V1.zip",
+        "entries": [
+          "citations.csv",
+          "manifest.json",
+          "proposal.html",
+          "quote.html"
+        ],
+        "size": 4622,
+        "switched_from": "OP-003"
+      },
+      "outcome": "technical only"
+    },
+    {
+      "id": "OP-005",
+      "title": "双园区设备补充",
+      "sites": [
+        21,
+        39
+      ],
+      "discount": "4.9999",
+      "budget": "79000.00",
+      "rows": [
+        {
+          "name": "门禁读头",
+          "qty": "60 个",
+          "unit_price": "800.00",
+          "net": "45,600.05",
+          "tax": "5,928.01",
+          "gross": "51,528.06"
+        },
+        {
+          "name": "控制器",
+          "qty": "4 台",
+          "unit_price": "4,600.00",
+          "net": "17,480.02",
+          "tax": "2,272.40",
+          "gross": "19,752.42"
+        }
+      ],
+      "verified_seed_round_trip": false,
+      "platform": false,
+      "installation": false,
+      "total": "71,280.48",
+      "remaining": "7,719.52",
+      "archive": {
+        "filename": "DEMO-OP-005-V1.zip",
+        "entries": [
+          "citations.csv",
+          "manifest.json",
+          "proposal.html",
+          "quote.html"
+        ],
+        "size": 4443,
+        "switched_from": "OP-003"
+      },
+      "outcome": "technical only"
+    },
+    {
+      "id": "OP-006",
+      "title": "东区研发园区新装",
+      "sites": [
+        45,
+        40
+      ],
+      "discount": "6.2357",
+      "budget": "194742.80",
+      "rows": [
+        {
+          "name": "门禁读头",
+          "qty": "85 个",
+          "unit_price": "800.00",
+          "net": "63,759.72",
+          "tax": "8,288.76",
+          "gross": "72,048.48"
+        },
+        {
+          "name": "控制器",
+          "qty": "5 台",
+          "unit_price": "4,600.00",
+          "net": "21,565.79",
+          "tax": "2,803.55",
+          "gross": "24,369.34"
+        },
+        {
+          "name": "统一管理平台",
+          "qty": "1 套",
+          "unit_price": "68,000.00",
+          "net": "63,759.72",
+          "tax": "8,288.76",
+          "gross": "72,048.48"
+        },
+        {
+          "name": "安装调试",
+          "qty": "1 项",
+          "unit_price": "24,800.00",
+          "net": "23,253.55",
+          "tax": "3,022.96",
+          "gross": "26,276.51"
+        }
+      ],
+      "verified_seed_round_trip": false,
+      "platform": true,
+      "installation": true,
+      "total": "194,742.81",
+      "remaining": "-0.01",
+      "outcome": "over budget, blocked, not assigned"
+    }
+  ],
+  "errors": []
+}
