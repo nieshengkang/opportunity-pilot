@@ -827,6 +827,22 @@ def test_generate_idempotency_same_key_replay_conflict_and_different_key(case: S
     assert len(case.audit_rows(action="quote.delivered")) == 1
     assert_details_whitelisted(case)
 
+    # H1: the different-key 200 path must store the full cached response too —
+    # a reserve-only NULL placeholder would harden into a permanent 503 on the
+    # client's legitimate retry of that same key.
+    key_b = uid()
+    key_b_first = case.generate_artifacts(quote_id, body, key=key_b)
+    assert key_b_first.status_code == 200, key_b_first.text
+    records = case.idempotency_rows(operation="artifact.generate", key=key_b)
+    assert len(records) == 1
+    assert records[0]["status_code"] == 200
+    assert isinstance(records[0]["response_json"], dict) and records[0]["response_json"]
+    replay_b = case.generate_artifacts(quote_id, body, key=key_b)
+    assert replay_b.status_code == 200, replay_b.text
+    assert replay_b.json() == first
+    assert case.delivery_count(quote_id) == 1
+    assert case.tenant_count(t.artifacts) == 4
+
 
 def test_generate_concurrent_same_key_and_different_keys(case: Scenario) -> None:
     quote = case.make_quote(discount="0.08")
@@ -1035,10 +1051,22 @@ def test_c07_cross_tenant_and_non_owner_generation_downloads_are_hidden(case: Sc
     colleague_download = case.download(str(artifacts[0]["id"]), actor=case.colleague)
     assert_error(colleague_download, 404, code="not_found")
 
-    # Non-sales roles: generate 404, download 403, no audits written.
-    for actor in (case.technician, case.accountant, case.manager, case.knowledge_admin):
+    # Non-sales roles on generate follow §2.3: the quote's assigned reviewers
+    # (tech_1/fin_1 decided this quote's round) get the guiding 403 forbidden,
+    # while unassigned technical/finance and pm/knowledge_admin stay hidden
+    # behind 404. Downloads stay 403 for every non-sales role. No audits.
+    for actor, generate_code in (
+        (case.technician, 403),
+        (case.accountant, 403),
+        (case.manager, 404),
+        (case.knowledge_admin, 404),
+    ):
         role_generate = case.generate_artifacts(quote_id, body, actor=actor, key=uid())
-        assert_error(role_generate, 404, code="not_found")
+        assert_error(
+            role_generate,
+            generate_code,
+            code="forbidden" if generate_code == 403 else "not_found",
+        )
         role_download = case.download(str(artifacts[0]["id"]), actor=actor)
         assert_error(role_download, 403, code="forbidden")
 
@@ -1057,6 +1085,35 @@ def test_c07_cross_tenant_and_non_owner_generation_downloads_are_hidden(case: Sc
     assert case.tenant_count(t.artifacts) == 4
     assert len(case.audit_rows()) == audits_before
     assert len(case.audit_rows(action="artifact.downloaded")) == 0
+    assert_details_whitelisted(case)
+
+
+def test_h4_assigned_reviewers_get_403_and_unassigned_get_404(case: Scenario) -> None:
+    """§2.3: assigned reviewers on the quote generate 403; others stay 404 (R1 H4)."""
+    # A fully approved quote: tech_1/fin_1 hold assigned (now APPROVED) tasks.
+    quote = case.delivered_quote()
+    quote_id = str(quote["quote_id"])
+    body: dict[str, Any] = quote["generate_body"]
+
+    assigned = case.generate_artifacts(quote_id, body, actor=case.technician, key=uid())
+    assert_error(assigned, 403, code="forbidden")
+    assigned_fin = case.generate_artifacts(quote_id, body, actor=case.accountant, key=uid())
+    assert_error(assigned_fin, 403, code="forbidden")
+
+    # A fresh DRAFT quote whose round has never dispatched to tech_two would
+    # not exist in this fixture; instead prove the unassigned branch with a
+    # brand-new quote that tech_1 was never assigned to.
+    fresh = case.make_quote(discount="0.05", budget="400000.00")
+    fresh_id = str(fresh["quote_id"])
+    unassigned = case.generate_artifacts(fresh_id, case.generate_body(fresh_id), actor=case.manager)
+    assert_error(unassigned, 404, code="not_found")
+
+    assert case.delivery_count(quote_id) == 1
+    assert case.tenant_count(t.artifacts) == 4
+    assert case.idempotency_rows(operation="artifact.generate", resource_id=quote_id) == [] or all(
+        row["actor_id"] == case.owner
+        for row in case.idempotency_rows(operation="artifact.generate", resource_id=quote_id)
+    )
     assert_details_whitelisted(case)
 
 
@@ -1292,6 +1349,107 @@ def test_audit_failure_rolls_back_rows_files_and_retries(case: Scenario) -> None
     assert len(records) == 1
     assert records[0]["status_code"] == 201
     assert records[0]["response_json"] == retried.json()
+
+
+# ---------------------------------------------------------------------------
+# R1 M1/M2: fail-closed whitelist, corrupted snapshot and single clock.
+# ---------------------------------------------------------------------------
+
+
+def test_m1_cancelled_artifact_download_is_state_conflict_without_bytes(case: Scenario) -> None:
+    """A CANCELLED quote (legitimate ck_quotes_status value) must not slip the
+    download gate: fail-closed 409 state_conflict, zero bytes, no audit (R1 M1)."""
+    quote = case.delivered_quote()
+    quote_id = str(quote["quote_id"])
+    artifacts = quote["manifest"]["artifacts"]
+    with case.db.begin() as conn:
+        conn.execute(
+            update(t.quotes)
+            .where(t.quotes.c.tenant_id == case.tenant, t.quotes.c.id == quote_id)
+            .values(status="CANCELLED")
+        )
+    cancelled = case.download(str(artifacts[0]["id"]))
+    assert_error(cancelled, 409, code="state_conflict")
+    # The rejection body carries only the fixed error JSON — no artifact bytes.
+    assert b"%PDF" not in cancelled.content and b"<!doctype html>" not in cancelled.content
+    assert artifacts[0]["filename"] not in cancelled.text
+    assert len(case.audit_rows(action="artifact.downloaded")) == 0
+
+
+def test_m1_corrupted_snapshot_without_whitelisted_citations_fails_closed(case: Scenario) -> None:
+    """A proposal snapshot missing a whitelisted K1 document renders an empty
+    citations list; generate_package must refuse with 503 and leave no rows
+    or files (R1 M1)."""
+    quote = case.make_quote(discount="0.08")
+    quote_id = str(quote["quote_id"])
+    case.approve_all(quote_id)
+    # Corrupt the frozen proposal snapshot so visible_citations returns [].
+    with case.db.begin() as conn:
+        conn.execute(
+            update(t.proposals)
+            .where(t.proposals.c.tenant_id == case.tenant)
+            .values(
+                citations=[{"document_id": "D1@1", "release_id": "K1", "page": 3, "paragraph": 1}]
+            )
+        )
+    failed = case.generate_artifacts(quote_id, case.generate_body(quote_id), key=uid())
+    assert_error(failed, 503, code="service_unavailable")
+    assert case.tenant_count(t.delivery_packages) == 0
+    assert case.tenant_count(t.artifacts) == 0
+    assert case.quote_row(quote_id)["status"] == "APPROVED"
+    assert case.idempotency_rows(operation="artifact.generate") == []
+    assert not any(case.artifacts.rglob("citations.csv"))
+
+
+def test_m2_generated_at_matches_manifest_exactly_and_promote_failure_cleans(
+    case: Scenario,
+) -> None:
+    """R1 M2: DB generated_at == manifest generated_at (single db_now clock),
+    and a failure after promote leaves zero orphan formal bytes with a
+    successful retry on the same key."""
+    quote = case.delivered_quote()
+    quote_id = str(quote["quote_id"])
+    package = case.fetch(t.delivery_packages, tenant_id=case.tenant, quote_id=quote_id)[0]
+    manifest = dict(package["manifest"])
+    from pilot.application.serialization import iso_z
+
+    assert iso_z(package["generated_at"]) == manifest["generated_at"]
+
+    # Failure after promote: patch idempotency.store so the post-commit step
+    # raises; the promoted formal directory must be discarded, leaving no
+    # orphan bytes, and the same key retried once the fault is removed.
+    victim = case.make_quote(discount="0.10")
+    victim_id = str(victim["quote_id"])
+    case.approve_all(victim_id)
+    victim_body = case.generate_body(victim_id)
+    key = uid()
+    with patch(
+        "pilot.application.delivery.idempotency.store",
+        side_effect=SQLAlchemyError("post-promote-failure"),
+    ):
+        failed = case.generate_artifacts(victim_id, victim_body, key=key)
+    assert_error(failed, 503, code="service_unavailable")
+    assert case.tenant_count(t.delivery_packages, quote_id=victim_id) == 0
+    assert case.tenant_count(t.artifacts, quote_id=victim_id) == 0
+    # Zero orphan bytes for the victim quote: the promoted formal revision
+    # directory was discarded after the post-promote failure (the earlier
+    # delivered quote's files legitimately remain; at most an emptied quote
+    # parent directory may persist, which carries no bytes).
+    victim_rev_dir = case.artifacts / case.tenant / victim_id / "r1"
+    assert not victim_rev_dir.exists() or not any(victim_rev_dir.iterdir())
+    survivors = {path.parent for path in case.artifacts.rglob("manifest.json")}
+    assert survivors == {case.artifacts / case.tenant / quote_id / "r1"}
+
+    retried = case.generate_artifacts(victim_id, victim_body, key=key)
+    assert retried.status_code == 201, retried.text
+    assert case.delivery_count(victim_id) == 1
+    assert case.tenant_count(t.artifacts, quote_id=victim_id) == 4
+    retried_package = case.fetch(t.delivery_packages, tenant_id=case.tenant, quote_id=victim_id)[0]
+    from pilot.application.serialization import iso_z as _iso_z
+
+    assert (
+        _iso_z(retried_package["generated_at"]) == dict(retried_package["manifest"])["generated_at"]
+    )
 
 
 # ---------------------------------------------------------------------------

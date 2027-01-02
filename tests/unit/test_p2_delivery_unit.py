@@ -602,6 +602,143 @@ def test_render_escapes_script_injection_with_autoescape() -> None:
     assert "&lt;script&gt;" in quote_html
 
 
+def test_h3_render_artifacts_keeps_csv_rfc4180_and_html_escaped() -> None:
+    """R1 H3: hostile citation text flows through the pure domain serializer
+    byte-exact (RFC 4180 doubling, raw &/</>) while the HTML files still
+    escape <script> injections. Zero HTML entities in the CSV bytes."""
+    hostile_citations: list[dict[str, Any]] = [
+        {
+            "document_id": "D1@2",
+            "release_id": RELEASE_ID,
+            "title": '含"引号"&<标签>,逗号',
+            "page": 4,
+            "paragraph": 2,
+            "quote": 'a"b\r\nc & <tag> x',
+        },
+        WHITELISTED_CITATIONS[1],
+    ]
+    hostile = {**RENDER_CONTEXT, "citations": hostile_citations}
+    rendered = delivery_render.render_artifacts(
+        package_id="PKG-qa-h3",
+        tenant_id="t_demo",
+        **hostile,
+    )
+    csv_bytes = rendered[2].data
+    csv_text = csv_bytes.decode("utf-8")
+    # Raw contract characters survive byte-exact — no HTML entities anywhere.
+    for entity in ("&#34;", "&amp;", "&lt;", "&gt;"):
+        assert entity not in csv_text, entity
+    assert '"含""引号""&<标签>,逗号"' in csv_text
+    assert '"a""b\r\nc & <tag> x"' in csv_text
+    assert "<script" not in csv_text or "script" not in csv_text
+    # RFC 4180 structure intact: header + 2 records (the first record carries
+    # an embedded CRLF inside its quoted field), CRLF terminated.
+    assert csv_text.startswith("release_id,document_id,title,page,paragraph,quote\r\n")
+    assert csv_text.count("\r\n") == 4  # header, record-separator, embedded, terminator
+    assert csv_text.endswith(
+        'x"\r\nK1,D2@1,多园区部署说明,2,3,统一管理项目按一套平台授权，安装调试按整个项目计一次。\r\n'
+    )
+    # The manifest registers the real CSV bytes (serializer output, not escaped).
+    manifest = json.loads(rendered[3].data.decode("utf-8"))
+    csv_entry = next(entry for entry in manifest["files"] if entry["filename"] == "citations.csv")
+    assert csv_entry["sha256"] == digest_of(csv_bytes)
+    assert csv_entry["size_bytes"] == len(csv_bytes)
+    # HTML artifacts keep the autoescape contract (§8.5).
+    html_hostile = {
+        **RENDER_CONTEXT,
+        "opportunity": {
+            "id": "OP-001",
+            "title": '<script>alert("x")</script>项目 & <b>粗体</b>',
+            "account_id": "ACME",
+        },
+    }
+    html_rendered = delivery_render.render_artifacts(
+        package_id="PKG-qa-h3-html",
+        tenant_id="t_demo",
+        **html_hostile,
+    )
+    quote_html = html_rendered[0].data.decode("utf-8")
+    proposal_html = html_rendered[1].data.decode("utf-8")
+    for text in (quote_html, proposal_html):
+        assert "<script>" not in text
+        assert "&lt;script&gt;" in text
+        assert "&amp;" in text and "<b>粗体</b>" not in text
+
+
+def test_m3_disk_templates_load_with_version_binding_and_fail_closed(tmp_path: Path) -> None:
+    """R1 M3: the merged runtime loads src/pilot/web/templates/artifacts/
+    (5 files, VERSION == P2-TPL-1); a tampered VERSION or a missing template
+    file in an injected directory fails closed with 503."""
+    # The shipped repository templates load and render byte-identically to the
+    # embedded fallback.
+    shipped = delivery_render.render_artifacts(
+        package_id="PKG-qa-m3",
+        tenant_id="t_demo",
+        **RENDER_CONTEXT,
+    )
+    assert {path.name for path in delivery_render.DEFAULT_ARTIFACTS_TEMPLATE_DIR.iterdir()} >= {
+        "VERSION",
+        "quote.html.j2",
+        "proposal.html.j2",
+        "citations.csv.j2",
+        "manifest.json.j2",
+    }
+    assert (delivery_render.DEFAULT_ARTIFACTS_TEMPLATE_DIR / "VERSION").read_text(
+        encoding="utf-8"
+    ).strip() == "P2-TPL-1"
+    fallback = delivery_render.render_artifacts(
+        package_id="PKG-qa-m3",
+        tenant_id="t_demo",
+        templates_dir=tmp_path / "missing-dir",
+        **RENDER_CONTEXT,
+    )
+    assert [item.data for item in shipped] == [item.data for item in fallback]
+
+    # Tampered VERSION: fail closed even though all four .j2 files exist.
+    tampered = tmp_path / "tampered-version"
+    tampered.mkdir()
+    for name in (
+        "quote.html.j2",
+        "proposal.html.j2",
+        "citations.csv.j2",
+        "manifest.json.j2",
+    ):
+        (tampered / name).write_text("{{ opportunity.title }}", encoding="utf-8")
+    (tampered / "VERSION").write_text("P2-TPL-999", encoding="utf-8")
+    with pytest.raises(Problem) as version_exc:
+        delivery_render.render_artifacts(
+            package_id="PKG-qa-m3",
+            tenant_id="t_demo",
+            templates_dir=tampered,
+            **RENDER_CONTEXT,
+        )
+    assert version_exc.value.status == 503
+    # The caller's expected version must match too.
+    with pytest.raises(Problem):
+        delivery_render.render_artifacts(
+            package_id="PKG-qa-m3",
+            tenant_id="t_demo",
+            templates_dir=tampered,
+            expected_template_version="P2-TPL-999",
+            **RENDER_CONTEXT,
+        )
+
+    # A missing template file is fail-closed even with a correct VERSION.
+    incomplete = tmp_path / "incomplete"
+    incomplete.mkdir()
+    for name in ("quote.html.j2", "proposal.html.j2", "citations.csv.j2"):
+        (incomplete / name).write_text("{{ opportunity.title }}", encoding="utf-8")
+    (incomplete / "VERSION").write_text("P2-TPL-1", encoding="utf-8")
+    with pytest.raises(Problem) as missing_exc:
+        delivery_render.render_artifacts(
+            package_id="PKG-qa-m3",
+            tenant_id="t_demo",
+            templates_dir=incomplete,
+            **RENDER_CONTEXT,
+        )
+    assert missing_exc.value.status == 503
+
+
 def test_render_is_deterministic_and_digests_match_manifest() -> None:
     first = render_c01()
     second = render_c01()
