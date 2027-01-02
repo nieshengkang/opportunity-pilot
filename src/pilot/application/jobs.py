@@ -260,11 +260,12 @@ def _apply_dead_letter_run_and_audits(
     run_row = workflow_store.get_workflow_run(conn, job.tenant_id, job.run_id, for_update=True)
     if run_row is None or run_row.status not in {s.value for s in ACTIVE_WORKFLOW_RUN_STATUSES}:
         return
-    # Non-workflow outbox dispatch failures during WAITING must not kill the waiting workflow run.
-    if (
-        job.kind not in _WORKFLOW_EXECUTION_JOB_KINDS
-        and run_row.status == WorkflowRunStatus.WAITING.value
-    ):
+    # Non-workflow outbox dispatch failures must not kill QUEUED or WAITING runs.
+    # RUNNING/RETRYABLE remain linked for P3 lease-worker failure semantics and T16 tests.
+    if job.kind not in _WORKFLOW_EXECUTION_JOB_KINDS and run_row.status not in {
+        WorkflowRunStatus.RUNNING.value,
+        WorkflowRunStatus.RETRYABLE.value,
+    }:
         return
     _ = transition_workflow_run(
         run_row.status,
@@ -536,9 +537,11 @@ def replay_dead_letter_job(
                 conn, tenant_id=tenant_id, job_id=job.id
             )
     except IntegrityError as exc:
-        raise ReplayJobRejectedError(
-            "an active job with the same dedupe_key already exists"
-        ) from exc
+        if getattr(exc.orig, "sqlstate", None) == "23505":
+            raise ReplayJobRejectedError(
+                "an active job with the same dedupe_key already exists"
+            ) from exc
+        raise
     if replayed is None:
         raise ReplayJobRejectedError("job could not be reset from DEAD_LETTER")
 
