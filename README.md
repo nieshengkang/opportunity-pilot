@@ -4,13 +4,13 @@
 
 **[UI 设计中心 · D01–D15 交互稿和截图](docs/05-ui-design/README.md)**　含 8 个业务工作台场景和 7 个 Agent 场景。可从智能工作台识别商机、核对方案，再进行报价试算。仅使用本地样例。
 
-## 当前实现 · P0 与 P1
+## 当前实现 · P0–P2 本地销售闭环
 
-[首批 T01–T09](planning/FIRST_WAVE.md) 已通过验收，共完成 9/60 项。[角色及流程](docs/01-prd/02-业务模型.md) · [样例底稿](docs/07-testing/01-样例矩阵.md) · [接口说明](docs/04-api/README.md) · [持续集成](https://github.com/nieshengkang/opportunity-pilot/actions)
+[首批 P0/P1（T01–T09）](planning/FIRST_WAVE.md) 与 [P2 本地销售闭环（T10–T14）](planning/issues/P2.md) 已通过验收，共完成 14/60 项（23.3%）。[角色及流程](docs/01-prd/02-业务模型.md) · [样例底稿](docs/07-testing/01-样例矩阵.md) · [接口说明](docs/04-api/README.md) · [持续集成](https://github.com/nieshengkang/opportunity-pilot/actions)
 
-- 业务示例为三园区门禁项目。当前可导入两个租户的合成账号、客户和 OP-001，按身份查看商机列表、详情和受派待办，并用幂等键创建商机。
-- 商机写入、请求重放记录与审计同一事务提交。提供 JWT 校验，未接入登录签发服务。请在隔离测试中使用临时身份，不向公共页面或工单上传个人令牌。
-- 报价、实际审批、文件交付和 Agent 仍属后续阶段。合成样例中完整的预期结果用于回归设计。
+- 业务示例为三园区门禁合成样例（`fixtures/park.json`）。当前已落地双租户隔离底座与 E01–E09 本地确定性销售闭环：商机录入与客户历史、需求版本确认与缺项拦截（C03）、固定目录容量计算与 Decimal 逐行舍入定价、报价修订与超预算阻断（C02）、技术/财务本地双审与数据库 `clock_timestamp()` 同步懒过期（C04/CCR-T12）、一版一包 4 文件冻结交付渲染与 R6 实时授权下载（C01/C07），以及 W01–W13 Jinja2 SSR 页面。
+- 商机写入、请求重放记录与审计同一事务提交。提供 JWT 校验与 Cookie+CSRF 双提交，未接入登录签发服务；价格、13% 模拟税率、折扣阈值与演示有效期均属合成演练规则（[OD-02](planning/OPEN_DECISIONS.md) 仍待财务签认）。
+- 持久化工作流与可靠恢复（P3）、结构化 Agent（P4）、文档检索与本体知识发布（P5–P6）、飞书协作（P7）、长期记忆（P8）及 PDF/S3/沙箱交付（P9）仍属后续阶段。
 
 ## 本地工程
 

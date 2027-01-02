@@ -1,11 +1,11 @@
 id,platform,flow,feature,task,stage,entry,code,evidence
 UI-D01,admin-web,b2b-desktop-ui-flow,业务边界与权限,T01,D01 · 交互稿,design-system/admin-web/D01.html,,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
 UI-D02,admin-web,b2b-desktop-ui-flow,商机到交付的页面导航,T04,D02 · 交互稿,design-system/admin-web/D02.html,,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
-UI-D03,admin-web,b2b-desktop-ui-flow,需求录入与缺项提示,T10,D03 · 交互稿,design-system/admin-web/D03.html,,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
+UI-D03,admin-web,b2b-desktop-ui-flow,需求录入与缺项提示,T10,D03 · 交互稿,design-system/admin-web/D03.html,src/pilot/web/templates/requirements/edit.html,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
 UI-D04,admin-web,b2b-desktop-ui-flow,选型与金额组件,T11,D04 · 交互稿,design-system/admin-web/D04.html,,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
 UI-D05,admin-web,b2b-desktop-ui-flow,冲突和旧版本恢复,T12,D05 · 交互稿,design-system/admin-web/D05.html,,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
-UI-D06,admin-web,b2b-desktop-ui-flow,多角色待办交互,T13,D06 · 交互稿,design-system/admin-web/D06.html,,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
-UI-D07,admin-web,b2b-desktop-ui-flow,交付与下载契约,T14,D07 · 交互稿,design-system/admin-web/D07.html,,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
+UI-D06,admin-web,b2b-desktop-ui-flow,多角色待办交互,T13,D06 · 交互稿,design-system/admin-web/D06.html,src/pilot/web/templates/reviews/detail.html,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
+UI-D07,admin-web,b2b-desktop-ui-flow,交付与下载契约,T14,D07 · 交互稿,design-system/admin-web/D07.html,src/pilot/web/templates/delivery/center.html,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
 UI-D08,admin-web,b2b-desktop-ui-flow,工作台真实运行验收,T55,D08 · 验收预演,design-system/admin-web/D08.html,,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
 UI-D09,admin-web,b2b-desktop-ui-flow,智能工作台与商机识别,T22,D09 · Agent 原型,design-system/admin-web/D09.html,,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
 UI-D10,admin-web,b2b-desktop-ui-flow,多 Agent 协作中心,T25,D10 · Agent 原型,design-system/admin-web/D10.html,,planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md
