@@ -9,10 +9,10 @@ untouched by this slice. Two loading modes (M3):
 - ``templates_dir`` missing (this branch before the FE merge): the embedded
   literal templates below act as the fallback.
 
-Escaping is contract §8.5 exact: HTML templates go through Jinja2 with
-``select_autoescape`` so only ``.html``/``.htm``/``.xml`` files (and never
-plain strings) are escaped; ``citations.csv``/``manifest.json`` bytes come
-straight from the pure domain serializers (RFC 4180 quoting and
+Escaping is contract §8.5 exact: HTML templates go through Jinja2 with an
+explicit name-based check (``_autoescape_html``, which covers the ``.j2``
+suffix that ``select_autoescape`` misses); ``citations.csv``/``manifest.json``
+bytes come straight from the pure domain serializers (RFC 4180 quoting and
 ``json.dumps(sort_keys, indent=2)``) and are never HTML-escaped (H3). The
 render context is the approved quote snapshot only — no review notes,
 approvals, rejections, costs, memories, other-tenant data or paths.
@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from jinja2 import DictLoader, Environment, FileSystemLoader, select_autoescape
+from jinja2 import DictLoader, Environment, FileSystemLoader
 
 from pilot.application.errors import unavailable
 from pilot.domain import delivery, reference_data
@@ -168,17 +168,24 @@ _TEMPLATES: dict[str, str] = {
     "proposal.html.j2": _PROPOSAL_HTML_TEMPLATE,
 }
 
-# Only real template FILES are autoescaped (H3): the domain serializers own
-# the CSV/JSON bytes, and default_for_string=False keeps any future plain
-# string template from being silently escaped too.
-_AUTOESCAPE = select_autoescape(enabled_extensions=("html", "htm", "xml"), default_for_string=False)
-
 _DISK_TEMPLATES: tuple[str, ...] = (
     "quote.html.j2",
     "proposal.html.j2",
     "citations.csv.j2",
     "manifest.json.j2",
 )
+
+
+def _autoescape_html(template_name: str | None) -> bool:
+    """Escape only HTML-ish templates, including the ``.j2`` suffix (H3/fix-1).
+
+    ``select_autoescape`` matches the *final* extension, so ``quote.html.j2``
+    never hits ``html`` — an XSS regression QA caught. The domain serializers
+    own the CSV/JSON bytes, which never pass through Jinja2 at all.
+    """
+    if not template_name:
+        return False
+    return template_name.endswith((".html", ".htm", ".xml", ".html.j2", ".htm.j2", ".xml.j2"))
 
 
 def _resolve_environment(templates_dir: Path | None, expected_template_version: str) -> Environment:
@@ -204,13 +211,13 @@ def _resolve_environment(templates_dir: Path | None, expected_template_version: 
             raise unavailable()
         return Environment(
             loader=FileSystemLoader(str(directory)),
-            autoescape=_AUTOESCAPE,
+            autoescape=_autoescape_html,
             trim_blocks=True,
             lstrip_blocks=True,
         )
     return Environment(
         loader=DictLoader(_TEMPLATES),
-        autoescape=_AUTOESCAPE,
+        autoescape=_autoescape_html,
         trim_blocks=True,
         lstrip_blocks=True,
     )

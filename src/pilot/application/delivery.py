@@ -798,12 +798,19 @@ def read_download(
         or current["superseded_by_rev"] is not None
     ):
         raise errors.version_superseded()
-    # Fail-closed download whitelist: only APPROVED/DELIVERED continue. Every
-    # other state — CANCELLED, terminal states without a dedicated code, and
-    # any unknown future status — is refused with state_conflict rather than
-    # slipping past a blacklist (M1, AC5).
+    # Fail-closed download whitelist (M1) with §2.2.10 step-4 dedicated codes:
+    # only APPROVED/DELIVERED continue; every other state refuses with its
+    # specific contract code, and CANCELLED plus any unknown future status
+    # fall back to state_conflict so nothing ever slips past the whitelist.
     if status not in {states.QuoteStatus.APPROVED.value, states.QuoteStatus.DELIVERED.value}:
-        raise errors.state_conflict()
+        download_codes = {
+            states.QuoteStatus.SUPERSEDED.value: errors.version_superseded,
+            states.QuoteStatus.REJECTED.value: errors.quote_rejected,
+            states.QuoteStatus.EXPIRED.value: errors.quote_expired,
+            states.QuoteStatus.DRAFT.value: errors.not_approved,
+            states.QuoteStatus.IN_REVIEW.value: errors.not_approved,
+        }
+        raise download_codes.get(status, errors.state_conflict)()
     if not expiry.price_book_window_valid(conn, actor.tenant_id, db_now):
         raise errors.price_expired()
 
