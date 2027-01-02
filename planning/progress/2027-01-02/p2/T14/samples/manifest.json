@@ -1,0 +1,49 @@
+{
+  "approval_policy_version": "P2-AP-1",
+  "content_hash": "ef355cd8ed8ec4f41b71999f7c4f794691c0cf1162894b86287de87872225721",
+  "currency": "CNY",
+  "files": [
+    {
+      "content_type": "text/html; charset=utf-8",
+      "filename": "quote.html",
+      "format": "html",
+      "kind": "QUOTE",
+      "sha256": "65c3d250f00d9ff6623365888bca6ef61a14bc425891ea1478d51f41320122fc",
+      "size_bytes": 2831
+    },
+    {
+      "content_type": "text/html; charset=utf-8",
+      "filename": "proposal.html",
+      "format": "html",
+      "kind": "PROPOSAL",
+      "sha256": "c2056a785770388dfecdb67ef54ce062608376eee8dd9ab6b06b801ce10cfa55",
+      "size_bytes": 2617
+    },
+    {
+      "content_type": "text/csv; charset=utf-8",
+      "filename": "citations.csv",
+      "format": "csv",
+      "kind": "CITATIONS",
+      "sha256": "387476a747a311fd9c33635202da26958e49b610854af6a7872fbb4be7cdb7f1",
+      "size_bytes": 394
+    }
+  ],
+  "generated_at": "2027-01-02T06:23:56.281205Z",
+  "gross_total": "353464.00",
+  "manifest_file": {
+    "content_type": "application/json; charset=utf-8",
+    "filename": "manifest.json",
+    "format": "json",
+    "kind": "MANIFEST"
+  },
+  "opportunity_id": "OP-001",
+  "package_id": "PKG-44276e91d4264c2182ef490bdf432eef",
+  "price_version": "PL-01",
+  "quote_id": "Q-53302db3736d4ff290da30e2d13a2d07",
+  "quote_revision": 2,
+  "release_id": "K1",
+  "schema_version": "p2-manifest-v1",
+  "status": "FORMAL",
+  "template_version": "P2-TPL-1",
+  "tenant_id": "t_demo"
+}
