@@ -6,7 +6,7 @@ from typing import Any, cast
 
 from sqlalchemy import Connection, Engine, select, text, update
 
-from pilot.adapters.tables import quotes, review_rounds, review_tasks
+from pilot.adapters.tables import price_books, quotes, review_rounds, review_tasks
 from pilot.application import audit
 from pilot.application.context import Member
 from pilot.application.serialization import iso_z
@@ -17,6 +17,7 @@ __all__ = [
     "detect_round_expiry",
     "expire_quote_if_needed",
     "persist_quote_expiry",
+    "price_book_window_valid",
     "quote_will_expire",
 ]
 
@@ -24,6 +25,23 @@ __all__ = [
 def database_now(conn: Connection) -> datetime:
     """Read PostgreSQL wall time after locking. now() is frozen at transaction start."""
     return cast(datetime, conn.scalar(text("SELECT clock_timestamp()")))
+
+
+def price_book_window_valid(conn: Connection, tenant_id: str, db_now: datetime) -> bool:
+    """PL-01 window check against a sampled database clock (R3/§5.4 step 6)."""
+    b = price_books.c
+    row = (
+        conn.execute(
+            select(b.effective_from, b.effective_to).where(
+                b.tenant_id == tenant_id, b.id == "PL-01"
+            )
+        )
+        .mappings()
+        .first()
+    )
+    if row is None:
+        return False
+    return bool(row["effective_from"] <= db_now < row["effective_to"])
 
 
 def _pending_round(

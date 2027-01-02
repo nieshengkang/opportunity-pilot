@@ -99,6 +99,10 @@ def round_expired() -> Problem:
     return Problem(409, "round_expired", "审批轮次已过期。")
 
 
+def not_approved() -> Problem:
+    return Problem(409, "not_approved", "报价尚未全审通过，无法交付或下载。")
+
+
 def content_hash_mismatch() -> Problem:
     return Problem(412, "content_hash_mismatch", "报价内容摘要不一致，请刷新后重试。")
 
@@ -111,6 +115,7 @@ _ERROR_FACTORIES = {
     "quote_blocked": quote_blocked,
     "price_expired": price_expired,
     "round_expired": round_expired,
+    "not_approved": not_approved,
 }
 
 
