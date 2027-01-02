@@ -1,40 +1,40 @@
-# Wave 04 / P3 工作流与可靠恢复 · 规划汇总与门禁 #1 决策清单
+# Wave 04 / P3 工作流与可靠恢复 · 规划汇总与门禁推进记录
 
 - **日期**：2027-01-02
-- **基线**：`feat/w1-p0-p1` @ `3f2225d`（P0–P2 已收官，**14/60 项 DONE**，23.3%）
+- **基线**：`feat/w1-p0-p1` @ `ecdd109` / `b34ba47`（P0–P2 已收官，**14/60 项 DONE**，23.3%）
+- **门禁状态**：
+  - **门禁 #1（规则与范围裁决 `CCR-P3-01`~`04`）**：**已批准**（2027-01-02 人工 CTO 确认 `P3-R1` ~ `P3-R4`，详见 [GATE1-DECISIONS.md](GATE1-DECISIONS.md)）
+  - **门禁 #3（P3 共享契约包 `CCR-P3-05`~`12`）**：**已起草待审**（详见 [CONTRACT-PACKAGE-DRAFT.md](CONTRACT-PACKAGE-DRAFT.md)）
+  - **门禁 #4（启动 `T15–T20` 代码开发）**：未授权（暂不写 P3 代码）
 - **归档文档**：
   - 契约与规则缺口审计：[CONTRACT-AUDIT.md](CONTRACT-AUDIT.md)
   - `T15–T20` 单任务卡草案与 READY 体检：[TASK-BREAKDOWN.md](TASK-BREAKDOWN.md)
+  - 门禁 #1 批复记录：[GATE1-DECISIONS.md](GATE1-DECISIONS.md)
+  - 门禁 #3 共享契约包草案：[CONTRACT-PACKAGE-DRAFT.md](CONTRACT-PACKAGE-DRAFT.md)
 
 ## 1. 一句话现状与规划边界
 
 P0–P2 本地确定性销售闭环（`T01–T14`）已全部验收收官；**Wave 04（P3 · 工作流与可靠恢复，9 人日）的目标是在不破坏 P2 定价与审批规则的前提下，把 E08 审批等待接入 LangGraph 持久化工作流与 `jobs/inbox/outbox` 任务机制，实现进程重启恢复、十次回调去重（`C05`）、迟到旧回调拦截（`C06`）与 SSE 过程时间线（`T20`）**。
 
-当前 6 张任务卡（`T15–T20`）全部处于 `NOT_READY / BLOCKED_ON_CONTRACT`，待人工门禁 #1 拍板与门禁 #3 共享契约落盘后，再请人工 CTO 批准门禁 #4 启动 `T15`。
+当前已按已批门禁 #1 规则（`P3-R1`~`P3-R4`）起草完成 P3 共享契约包草案，提交人工 CTO **门禁 #3** 审阅；待门禁 #3 批准并经独立文档 PR 正式落盘 `docs/03-database/03-P3-schema.md`、`docs/04-api/03-P3-workflow.md` 与 `planning/issues/T15.md`–`T20.md` 后，再请人工 CTO 下达 **门禁 #4** 启动 `T15`。
 
-## 2. 请人工 CTO 拍板的 4 个门禁 #1 问题（优先讲人话）
+## 2. 门禁 #1 已批准裁决摘要（`P3-R1` ~ `P3-R4`，不重复询问）
 
-1. **`CCR-P3-01`：P3 工作流先接哪几个环节，送审接口要不要改成纯异步 202？**
-   - **用户场景**：P2 已经把线索、需求、报价、交付做通并有 419 条测试护航。P3 主要是为了解决「等待技术和财务审批期间系统重启不会丢进度」。
-   - **建议**：P3 只把 **E08 审批等待与恢复主链** 接入后台工作流和重启恢复，保持建档、定价、修订、交付继续同步响应（零破坏）；`POST /v1/quotes/{id}/reviews` 送审时在同一数据库事务里建好待办与后台运行记录，立即把 `run_id`/`thread_id` 返回给前端。
-   - **需要批准的一句话**：同意 P3 聚焦 E08 审批等待与恢复主链，其余 E01–E07/E09 保持现有同步接口不变。
+1. **`P3-R1`（`CCR-P3-01`）**：P3 聚焦 **E08 审批等待与恢复主链**；E01–E07/E09 保持 P2 同步 `200/201` 不变；`POST /v1/quotes/{id}/reviews` 保持 `201`，同事务建 `round/tasks/workflow_runs/jobs` 并增量返回 `run_id`、`thread_id`、`run_status`。
+2. **`P3-R2`（`CCR-P3-02`）**：允许 `sales owner` 主动撤回 `IN_REVIEW` 报价退回 `DRAFT`，再送审递增 `round_no` 并开新 `thread_id`；**已过期（`EXPIRED`）报价维持 P2 R4 终态不可逆，须经 E07 建新版本重审**（演示时限为合成规则，`OD-02` 待财务签认）。
+3. **`P3-R3`（`CCR-P3-03`）**：P2 同步懒过期与 P3 Worker 后台对账并存，共用统一锁序与锁后 `clock_timestamp()`（`CCR-T12`），通过 `outbox` 唯一键 `resume:{tenant_id}:{round_id}` 保证单一终态与至多一次恢复。
+4. **`P3-R4`（`CCR-P3-04`）**：`T20-FE` 仅新增只读 `W15 GET /web/runs/{run_id}`（`D04/D05` 继续延后）；死信回放仅通过本机命令行 `pilot worker replay-dlq` 执行。
 
-2. **`CCR-P3-02`：销售在审批中途「主动撤回」怎么处理，报价过期了能不能直接复活？**
-   - **用户场景**：销售送审后发现要改配置，想在审批人还没批完时主动撤回；另一种情况是 48 小时或 30 天到期了（演示合成时限，`OD-02` 待签认）。
-   - **建议**：允许商机负责销售主动撤回审批中的报价，撤回后本轮待办与工作流取消，报价回到草稿可改；但**一旦报价过期，保持 P2 既定规则，必须新建报价版本重审**，不允许把已过期版本直接点复活。
-   - **需要批准的一句话**：同意支持审批中主动撤回退回草稿，已过期版本继续走新建修订重审。
+## 3. 请人工 CTO 拍板的门禁 #3 重点核对项（`CONTRACT-PACKAGE-DRAFT.md`）
 
-3. **`CCR-P3-03`：P2 已经做了「点开页面时顺手检查过期」，P3 加上后台定时扫描后怎么不打架？**
-   - **用户场景**：以后既有用户点页面时的实时过期检查，又有后台 Worker 每分钟扫描超时的对账任务，如果同时触发可能出现两次恢复事件。
-   - **建议**：两条路径并存且共用同一把数据库锁序与锁定后的数据库时间（CCR-T12），再用发件箱唯一键兜底，保证同一个审批轮次无论谁先触发过期，**至多产生一条恢复事件、只结算一次**。
-   - **需要批准的一句话**：同意同步懒过期与 Worker 后台对账并存，通过轮次锁与发件箱唯一键保证单一终态。
+1. **依赖引入与检查点 Schema 隔离（`CCR-P3-05` / `06`）**：仅由 `T16-BE` 一次引入 `langgraph` 与 `langgraph-checkpoint-postgres`；迁移 `0004` 建 6 张业务运行/队列表（对父表统一 `ON DELETE CASCADE` 保护既有 P2 测试零回归），并建独立 Schema `langgraph_ckpt` 隔离检查点内部表以保证 `alembic check` 零差异。
+2. **双运行 ID 与脱敏状态（`CCR-P3-07`）**：`thread_id` 绑定轮次检查点、`run_id` 暴露工作流追踪视图；`SalesReviewState` 仅保存 ID/版本/摘要与脱敏结论，不存原话/价格/理由/路径/凭据。
+3. **分布式租约与死信回放（`CCR-P3-08` / `12`）**：`jobs` 使用 `FOR UPDATE SKIP LOCKED` 与单调 `claim_epoch` 防脑裂，超限转 `DEAD_LETTER`，提供 `pilot worker --once/--reconcile` 与 `replay-dlq`。
+4. **并发串行化与多角色隔离表单（`CCR-P3-09`）**：图执行短脉冲持有会话级 `pg_try_advisory_lock` 并核验 `live_interrupt_id`（等待人工期间不持锁）；`Send` 并行写入 `review_task_forms`，严格延续技术/财务字段隔离。
+5. **去重、撤回与唯一恢复（`CCR-P3-10`）**：`POST /quotes/{id}/reviews/cancel` 支持销售撤回；`POST /reviews/callbacks` 复用统一入站处理器，按 `inbox(tenant_id, event_key)` 拦截重复投递（`C05`）与旧版迟到回调（`C06`），轮次首次终结时写唯一 `outbox(resume)`。
+6. **运行查询、SSE 续传与 `W15`（`CCR-P3-11`）**：`GET /v1/runs/{run_id}/events` 支持 `Last-Event-ID` 断点补发，`W15 /web/runs/{run_id}` 提供无 JS 可读与 `EventSource` 自动续传。
 
-4. **`CCR-P3-04`：`T20` 前端页面做到什么程度，失败的后台死信任务怎么重放？**
-   - **用户场景**：`T20` 需要展示审批工作流的时间线并支持断线续传；后台任务多次失败后进入死信队列，需要能人工补救重跑。
-   - **建议**：前端只增加一个只读的「运行时间线」页面（`W15`）并在商机详情页放入口，继续延后 `D04/D05` 页面；死信任务重放仅通过服务器命令行 `pilot worker replay-dlq` 操作，暂不新开公网网页管理端（当前尚无管理员角色）。
-   - **需要批准的一句话**：同意 `T20` 仅新增 `W15` 只读时间线页（继续延后 `D04/D05`），死信回放先走命令行工具。
+## 4. 门禁 #3 通过后的下一步
 
-## 3. 门禁 #1 通过后的下一步
-
-1. 主控根据上述 4 项裁决起草 P3 共享契约包（`docs/03-database/03-P3-schema.md` 迁移 `0004`、`docs/04-api/03-P3-workflow.md`、更新 `planning/issues/T15.md`–`T20.md`），提交 **人工门禁 #3** 审查；
-2. 门禁 #3 落盘后，再请人工 CTO 下达 **人工门禁 #4** 批准正式启动 `T15` 开发（仍不提前动 `develop` 或 `main`）。
+1. 创建独立文档分支与 PR（`chore/p3-contracts-and-cards`），正式落盘 `docs/01-prd/12-...`、`AGENTS.md` §6、`docs/03-database/03-P3-schema.md`、`docs/04-api/03-P3-workflow.md`、`docs/02-architecture/01-TECH-BASELINE-DRAFT.md` 与 `planning/issues/T15.md`–`T20.md`；
+2. 契约 PR 合入后，再请人工 CTO 下达 **人工门禁 #4** 批准正式启动 `T15` 开发（仍不提前动 `develop` 或 `main`）。
