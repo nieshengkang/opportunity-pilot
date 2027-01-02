@@ -491,7 +491,7 @@ def execute_workflow_start(
         cfg: RunnableConfig = {"configurable": {"thread_id": run_row.thread_id}}
 
         try:
-            with checkpointer.open_checkpointer(conn_params, setup=True) as saver:
+            with checkpointer.open_checkpointer(conn_params, setup=False) as saver:
                 graph = build_sales_review_graph(
                     checkpointer=saver,
                     round_outcome_loader=_round_outcome_loader(conn),
@@ -693,7 +693,7 @@ def execute_workflow_resume(
         cfg: RunnableConfig = {"configurable": {"thread_id": run_row.thread_id}}
         final_ckpt_ref: str | None = run_row.checkpoint_ref
         try:
-            with checkpointer.open_checkpointer(conn_params, setup=True) as saver:
+            with checkpointer.open_checkpointer(conn_params, setup=False) as saver:
                 tup = saver.get_tuple(cfg)
                 if tup is None:
                     raise JobExecutionError("checkpoint_missing", retryable=False)

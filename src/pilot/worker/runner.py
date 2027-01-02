@@ -12,7 +12,7 @@ import psycopg
 from sqlalchemy import Connection, Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from pilot.adapters import workflow_store
+from pilot.adapters import checkpointer, workflow_store
 from pilot.adapters.checkpointer import CheckpointerParams
 from pilot.adapters.workflow_store import JobRow
 from pilot.application import jobs, runs
@@ -144,10 +144,28 @@ class WorkerRunner:
             conn_params = CheckpointerParams.from_engine(engine, settings=self.settings)
         except RuntimeError:
             conn_params = None
+        self._conn_params: CheckpointerParams | None = conn_params
+        self._checkpointer_ready = False
+        self._custom_handler_kinds: frozenset[str] = (
+            frozenset(handlers.keys()) if handlers is not None else frozenset()
+        )
         merged = default_handlers(conn_params)
         if handlers is not None:
             merged.update(handlers)
         self.handlers: dict[str, JobHandler] = merged
+
+    def _ensure_checkpointer_ready(self) -> None:
+        """Run PostgresSaver.setup() OUTSIDE any open transaction.
+
+        PostgresSaver.setup() executes ``CREATE INDEX CONCURRENTLY`` on cold start,
+        which waits on all active virtualxids in the database and would self-deadlock
+        if invoked while the caller's own transaction is still open.
+        """
+        if self._checkpointer_ready:
+            return
+        params = self._conn_params or CheckpointerParams.from_settings(self.settings)
+        checkpointer.setup_checkpointer(params)
+        self._checkpointer_ready = True
 
     def process_one(self, *, tenant_id: str | None = None) -> ProcessOutcome | None:
         with self.engine.begin() as conn:
@@ -172,6 +190,15 @@ class WorkerRunner:
             )
 
         try:
+            if (
+                claimed.kind
+                in {
+                    JobKind.WORKFLOW_START.value,
+                    JobKind.WORKFLOW_RESUME.value,
+                }
+                and claimed.kind not in self._custom_handler_kinds
+            ):
+                self._ensure_checkpointer_ready()
             with self.engine.begin() as conn:
                 handler(conn, ctx)
                 jobs.finish_job_succeeded(conn, job=claimed)
