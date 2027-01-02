@@ -6,6 +6,7 @@ from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import Connection, select
+from sqlalchemy.exc import IntegrityError
 
 from pilot.adapters import workflow_store
 from pilot.adapters.tables import memberships, opportunities, quotes, review_rounds
@@ -13,8 +14,18 @@ from pilot.adapters.workflow_store import InboxRow, JobRow, OutboxRow
 from pilot.application import audit, errors
 from pilot.application.context import Member
 from pilot.application.serialization import iso_z
-from pilot.domain.states import ACTIVE_WORKFLOW_RUN_STATUSES, JobStatus, ReviewRoundStatus
+from pilot.domain.states import (
+    ACTIVE_WORKFLOW_RUN_STATUSES,
+    JobKind,
+    JobStatus,
+    ReviewRoundStatus,
+    WorkflowRunStatus,
+)
 from pilot.domain.workflow import transition_job, transition_workflow_run
+
+_WORKFLOW_EXECUTION_JOB_KINDS = frozenset(
+    {JobKind.WORKFLOW_START.value, JobKind.WORKFLOW_RESUME.value}
+)
 
 
 class LeaseLostError(Exception):
@@ -249,6 +260,13 @@ def _apply_dead_letter_run_and_audits(
     run_row = workflow_store.get_workflow_run(conn, job.tenant_id, job.run_id, for_update=True)
     if run_row is None or run_row.status not in {s.value for s in ACTIVE_WORKFLOW_RUN_STATUSES}:
         return
+    # Non-workflow outbox dispatch failures must not kill QUEUED or WAITING runs.
+    # RUNNING/RETRYABLE remain linked for P3 lease-worker failure semantics and T16 tests.
+    if job.kind not in _WORKFLOW_EXECUTION_JOB_KINDS and run_row.status not in {
+        WorkflowRunStatus.RUNNING.value,
+        WorkflowRunStatus.RETRYABLE.value,
+    }:
+        return
     _ = transition_workflow_run(
         run_row.status,
         "fail",
@@ -329,19 +347,16 @@ def fail_claimed_job(
         )
         if updated is None:
             raise LeaseLostError("claim_epoch fencing rejected retry scheduling")
-        if run_row is not None and run_row.status in {
-            s.value for s in ACTIVE_WORKFLOW_RUN_STATUSES
-        }:
+        if run_row is not None and run_row.status == WorkflowRunStatus.RUNNING.value:
             db_now = workflow_store.db_clock(conn)
-            if run_row.status == "RUNNING":
-                _ = transition_workflow_run(
-                    run_row.status,
-                    "schedule_retry",
-                    attempt_no=run_row.attempt_no,
-                    attempt=updated.attempt,
-                    max_attempts=updated.max_attempts,
-                    error_code=error_code,
-                )
+            _ = transition_workflow_run(
+                run_row.status,
+                "schedule_retry",
+                attempt_no=run_row.attempt_no,
+                attempt=updated.attempt,
+                max_attempts=updated.max_attempts,
+                error_code=error_code,
+            )
             workflow_store.mark_workflow_run_retryable(
                 conn,
                 tenant_id=job.tenant_id,
@@ -508,7 +523,25 @@ def replay_dead_letter_job(
         actor_id=actor_id,
     )
 
-    replayed = workflow_store.reset_dlq_job_to_queued(conn, tenant_id=tenant_id, job_id=job.id)
+    if workflow_store.has_active_job_for_dedupe_key(
+        conn,
+        tenant_id=tenant_id,
+        dedupe_key=job.dedupe_key,
+        exclude_job_id=job.id,
+    ):
+        raise ReplayJobRejectedError("an active job with the same dedupe_key already exists")
+
+    try:
+        with conn.begin_nested():
+            replayed = workflow_store.reset_dlq_job_to_queued(
+                conn, tenant_id=tenant_id, job_id=job.id
+            )
+    except IntegrityError as exc:
+        if getattr(exc.orig, "sqlstate", None) == "23505":
+            raise ReplayJobRejectedError(
+                "an active job with the same dedupe_key already exists"
+            ) from exc
+        raise
     if replayed is None:
         raise ReplayJobRejectedError("job could not be reset from DEAD_LETTER")
 

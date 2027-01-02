@@ -8,12 +8,14 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import uuid4
 
+import psycopg
 from sqlalchemy import Connection, Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from pilot.adapters import workflow_store
+from pilot.adapters import checkpointer, workflow_store
+from pilot.adapters.checkpointer import CheckpointerParams
 from pilot.adapters.workflow_store import JobRow
-from pilot.application import jobs
+from pilot.application import jobs, runs
 from pilot.application.jobs import JobExecutionError, LeaseLostError
 from pilot.config import Settings
 from pilot.domain.states import JobKind
@@ -79,18 +81,61 @@ def _handle_outbox_dispatch(conn: Connection, ctx: JobContext) -> None:
     raise JobExecutionError("invalid_outbox_payload_ref", retryable=False)
 
 
-def _unconfigured_workflow_handler(conn: Connection, ctx: JobContext) -> None:
-    _ = conn
-    _ = ctx
-    raise JobExecutionError("handler_not_configured", retryable=False)
+def _build_workflow_start_handler(
+    conn_params: CheckpointerParams | None,
+    *,
+    settings: Settings | None = None,
+) -> JobHandler:
+    def _handle(conn: Connection, ctx: JobContext) -> None:
+        if ctx.job.run_id is None:
+            raise JobExecutionError("run_not_found", retryable=False)
+        params = conn_params or CheckpointerParams.from_settings(settings or Settings())
+        runs.execute_workflow_start(
+            conn,
+            tenant_id=ctx.job.tenant_id,
+            run_id=ctx.job.run_id,
+            trace_id=ctx.trace_id,
+            conn_params=params,
+        )
+
+    return _handle
 
 
-def default_handlers() -> dict[str, JobHandler]:
-    """Return built-in handlers for T16 (LangGraph handlers attach in T17)."""
+def _build_workflow_resume_handler(
+    conn_params: CheckpointerParams | None,
+    *,
+    settings: Settings | None = None,
+) -> JobHandler:
+    def _handle(conn: Connection, ctx: JobContext) -> None:
+        if ctx.job.run_id is None:
+            raise JobExecutionError("run_not_found", retryable=False)
+        params = conn_params or CheckpointerParams.from_settings(settings or Settings())
+        raw_intr = ctx.job.payload_ref.get("interrupt_id")
+        expected_interrupt_id = str(raw_intr) if isinstance(raw_intr, str) and raw_intr else None
+        runs.execute_workflow_resume(
+            conn,
+            tenant_id=ctx.job.tenant_id,
+            run_id=ctx.job.run_id,
+            trace_id=ctx.trace_id,
+            conn_params=params,
+            expected_interrupt_id=expected_interrupt_id,
+        )
+
+    return _handle
+
+
+def default_handlers(
+    conn_params: CheckpointerParams | None = None,
+    *,
+    settings: Settings | None = None,
+) -> dict[str, JobHandler]:
+    """Return built-in P3 handlers (outbox dispatch + LangGraph start/resume)."""
     return {
         JobKind.OUTBOX_DISPATCH.value: _handle_outbox_dispatch,
-        JobKind.WORKFLOW_START.value: _unconfigured_workflow_handler,
-        JobKind.WORKFLOW_RESUME.value: _unconfigured_workflow_handler,
+        JobKind.WORKFLOW_START.value: _build_workflow_start_handler(conn_params, settings=settings),
+        JobKind.WORKFLOW_RESUME.value: _build_workflow_resume_handler(
+            conn_params, settings=settings
+        ),
     }
 
 
@@ -108,10 +153,33 @@ class WorkerRunner:
         self.engine = engine
         self.settings = settings or Settings()
         self.worker_id = worker_id or default_worker_id()
-        merged = default_handlers()
+        conn_params: CheckpointerParams | None = None
+        try:
+            conn_params = CheckpointerParams.from_engine(engine, settings=self.settings)
+        except RuntimeError:
+            conn_params = None
+        self._conn_params: CheckpointerParams | None = conn_params
+        self._checkpointer_ready = False
+        self._custom_handler_kinds: frozenset[str] = (
+            frozenset(handlers.keys()) if handlers is not None else frozenset()
+        )
+        merged = default_handlers(conn_params, settings=self.settings)
         if handlers is not None:
             merged.update(handlers)
         self.handlers: dict[str, JobHandler] = merged
+
+    def _ensure_checkpointer_ready(self) -> None:
+        """Run PostgresSaver.setup() OUTSIDE any open transaction.
+
+        PostgresSaver.setup() executes ``CREATE INDEX CONCURRENTLY`` on cold start,
+        which waits on all active virtualxids in the database and would self-deadlock
+        if invoked while the caller's own transaction is still open.
+        """
+        if self._checkpointer_ready:
+            return
+        params = self._conn_params or CheckpointerParams.from_settings(self.settings)
+        checkpointer.setup_checkpointer(params)
+        self._checkpointer_ready = True
 
     def process_one(self, *, tenant_id: str | None = None) -> ProcessOutcome | None:
         with self.engine.begin() as conn:
@@ -136,6 +204,15 @@ class WorkerRunner:
             )
 
         try:
+            if (
+                claimed.kind
+                in {
+                    JobKind.WORKFLOW_START.value,
+                    JobKind.WORKFLOW_RESUME.value,
+                }
+                and claimed.kind not in self._custom_handler_kinds
+            ):
+                self._ensure_checkpointer_ready()
             with self.engine.begin() as conn:
                 handler(conn, ctx)
                 jobs.finish_job_succeeded(conn, job=claimed)
@@ -154,7 +231,7 @@ class WorkerRunner:
                 retryable=exc.retryable,
                 trace_id=trace_id,
             )
-        except SQLAlchemyError:
+        except (SQLAlchemyError, psycopg.Error):
             return self._record_failure(
                 claimed,
                 error_code="db_unavailable",
