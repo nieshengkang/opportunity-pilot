@@ -19,7 +19,7 @@ from typing import Annotated, Any, TypedDict
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import Interrupt, interrupt
+from langgraph.types import interrupt
 
 from pilot.domain.states import ReviewRoundStatus
 from pilot.domain.workflow import (
@@ -68,10 +68,7 @@ def extract_interrupt_ids(raw_interrupts: Sequence[Any] | None) -> tuple[str, ..
         return ()
     ids: list[str] = []
     for item in raw_interrupts:
-        if isinstance(item, Interrupt):
-            intr_id = getattr(item, "id", None)
-        else:
-            intr_id = getattr(item, "id", None)
+        intr_id = getattr(item, "id", None)
         if isinstance(intr_id, str) and intr_id:
             ids.append(intr_id)
     return tuple(ids)

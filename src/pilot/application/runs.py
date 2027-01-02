@@ -269,6 +269,25 @@ def _verify_c1_live_memberships(
             raise JobExecutionError("member_inactive_or_conflict", retryable=False)
 
 
+def _validate_checkpoint_ownership(
+    checkpoint: Mapping[str, Any],
+    *,
+    run_row: WorkflowRunRow,
+) -> None:
+    """Defense-in-depth check on langgraph_ckpt state (keyed by thread_id only)."""
+    channel_values = checkpoint.get("channel_values")
+    if not isinstance(channel_values, Mapping):
+        raise JobExecutionError("graph_version_mismatch", retryable=False)
+    if channel_values.get("graph_version") != SALES_REVIEW_GRAPH_VERSION:
+        raise JobExecutionError("graph_version_mismatch", retryable=False)
+    if (
+        channel_values.get("tenant_id") != run_row.tenant_id
+        or channel_values.get("run_id") != run_row.id
+        or channel_values.get("round_id") != run_row.round_id
+    ):
+        raise JobExecutionError("interrupt_mismatch", retryable=False)
+
+
 def _round_outcome_loader(conn: Connection) -> Any:
     def _load(tenant_id: str, round_id: str) -> str:
         rr = review_rounds.c
@@ -498,19 +517,24 @@ def execute_workflow_start(
                 )
                 existing_tuple = saver.get_tuple(cfg)
                 if existing_tuple is not None:
-                    channel_values = existing_tuple.checkpoint.get("channel_values", {})
-                    if isinstance(channel_values, Mapping):
-                        saved_version = channel_values.get("graph_version")
-                        if (
-                            saved_version is not None
-                            and saved_version != SALES_REVIEW_GRAPH_VERSION
-                        ):
-                            raise JobExecutionError("graph_version_mismatch", retryable=False)
+                    _validate_checkpoint_ownership(existing_tuple.checkpoint, run_row=run_row)
                     snap = graph.get_state(cfg)
                     pending_ids = extract_interrupt_ids(snap.interrupts)
                     if len(pending_ids) == 1:
                         live_interrupt_id = pending_ids[0]
                         checkpoint_ref = str(existing_tuple.config["configurable"]["checkpoint_id"])
+                    elif snap.next and not pending_ids:
+                        # Crash occurred after an earlier superstep but before interrupt():
+                        # continue the existing checkpoint to reach collect_forms_and_wait.
+                        continued = graph.invoke(None, config=cfg)
+                        interrupt_ids = extract_interrupt_ids(continued.get("__interrupt__"))
+                        if len(interrupt_ids) != 1:
+                            raise JobExecutionError("interrupt_mismatch", retryable=False)
+                        live_interrupt_id = interrupt_ids[0]
+                        saved_tuple = saver.get_tuple(cfg)
+                        if saved_tuple is None:
+                            raise JobExecutionError("checkpoint_missing", retryable=False)
+                        checkpoint_ref = str(saved_tuple.config["configurable"]["checkpoint_id"])
                     else:
                         raise JobExecutionError("interrupt_mismatch", retryable=False)
                 else:
@@ -646,17 +670,17 @@ def execute_workflow_resume(
             run_id=probe.id,
         )
 
-        if run_row.status in {
-            WorkflowRunStatus.SUCCEEDED.value,
-            WorkflowRunStatus.CANCELLED.value,
-        }:
+        if run_row.status == WorkflowRunStatus.SUCCEEDED.value:
             workflow_store.mark_outbox_dispatched_by_event_key(
                 conn,
                 tenant_id=tenant_id,
                 event_key=resume_outbox_key(tenant_id, run_row.round_id),
             )
             return
-        if run_row.status == WorkflowRunStatus.FAILED.value:
+        if run_row.status in {
+            WorkflowRunStatus.CANCELLED.value,
+            WorkflowRunStatus.FAILED.value,
+        }:
             return
 
         if run_row.graph_version != SALES_REVIEW_GRAPH_VERSION:
@@ -698,11 +722,7 @@ def execute_workflow_resume(
                 if tup is None:
                     raise JobExecutionError("checkpoint_missing", retryable=False)
 
-                channel_values = tup.checkpoint.get("channel_values", {})
-                if isinstance(channel_values, Mapping):
-                    saved_version = channel_values.get("graph_version")
-                    if saved_version is not None and saved_version != SALES_REVIEW_GRAPH_VERSION:
-                        raise JobExecutionError("graph_version_mismatch", retryable=False)
+                _validate_checkpoint_ownership(tup.checkpoint, run_row=run_row)
 
                 graph = build_sales_review_graph(
                     checkpointer=saver,

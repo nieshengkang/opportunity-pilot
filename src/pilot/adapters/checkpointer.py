@@ -131,6 +131,21 @@ def _connect_lock(params: CheckpointerParams) -> psycopg.Connection[tuple[Any, .
     )
 
 
+def _unlock_safely(conn: psycopg.Connection[Any], key: str) -> None:
+    """Release session advisory lock without masking an active exception on broken connections."""
+    if conn.closed or conn.broken:
+        return
+    try:
+        conn.execute(
+            "SELECT pg_advisory_unlock(hashtextextended(%s, 0))",
+            (key,),
+        )
+    except psycopg.Error:
+        # PostgreSQL automatically releases session advisory locks when the session drops.
+        if not (conn.closed or conn.broken):
+            raise
+
+
 def _setup_saver_safely(
     conn: psycopg.Connection[dict[str, Any]],
     saver: PostgresSaver,
@@ -143,10 +158,7 @@ def _setup_saver_safely(
     try:
         saver.setup()
     finally:
-        conn.execute(
-            "SELECT pg_advisory_unlock(hashtextextended(%s, 0))",
-            (_SETUP_LOCK_KEY,),
-        )
+        _unlock_safely(conn, _SETUP_LOCK_KEY)
 
 
 def setup_checkpointer(source: CheckpointerParams | Settings | Engine) -> None:
@@ -196,7 +208,4 @@ def thread_advisory_lock(
             yield acquired
         finally:
             if acquired:
-                lock_conn.execute(
-                    "SELECT pg_advisory_unlock(hashtextextended(%s, 0))",
-                    (key,),
-                )
+                _unlock_safely(lock_conn, key)

@@ -81,11 +81,15 @@ def _handle_outbox_dispatch(conn: Connection, ctx: JobContext) -> None:
     raise JobExecutionError("invalid_outbox_payload_ref", retryable=False)
 
 
-def _build_workflow_start_handler(conn_params: CheckpointerParams | None) -> JobHandler:
+def _build_workflow_start_handler(
+    conn_params: CheckpointerParams | None,
+    *,
+    settings: Settings | None = None,
+) -> JobHandler:
     def _handle(conn: Connection, ctx: JobContext) -> None:
         if ctx.job.run_id is None:
             raise JobExecutionError("run_not_found", retryable=False)
-        params = conn_params or CheckpointerParams.from_settings(Settings())
+        params = conn_params or CheckpointerParams.from_settings(settings or Settings())
         runs.execute_workflow_start(
             conn,
             tenant_id=ctx.job.tenant_id,
@@ -97,11 +101,15 @@ def _build_workflow_start_handler(conn_params: CheckpointerParams | None) -> Job
     return _handle
 
 
-def _build_workflow_resume_handler(conn_params: CheckpointerParams | None) -> JobHandler:
+def _build_workflow_resume_handler(
+    conn_params: CheckpointerParams | None,
+    *,
+    settings: Settings | None = None,
+) -> JobHandler:
     def _handle(conn: Connection, ctx: JobContext) -> None:
         if ctx.job.run_id is None:
             raise JobExecutionError("run_not_found", retryable=False)
-        params = conn_params or CheckpointerParams.from_settings(Settings())
+        params = conn_params or CheckpointerParams.from_settings(settings or Settings())
         raw_intr = ctx.job.payload_ref.get("interrupt_id")
         expected_interrupt_id = str(raw_intr) if isinstance(raw_intr, str) and raw_intr else None
         runs.execute_workflow_resume(
@@ -116,12 +124,18 @@ def _build_workflow_resume_handler(conn_params: CheckpointerParams | None) -> Jo
     return _handle
 
 
-def default_handlers(conn_params: CheckpointerParams | None = None) -> dict[str, JobHandler]:
+def default_handlers(
+    conn_params: CheckpointerParams | None = None,
+    *,
+    settings: Settings | None = None,
+) -> dict[str, JobHandler]:
     """Return built-in P3 handlers (outbox dispatch + LangGraph start/resume)."""
     return {
         JobKind.OUTBOX_DISPATCH.value: _handle_outbox_dispatch,
-        JobKind.WORKFLOW_START.value: _build_workflow_start_handler(conn_params),
-        JobKind.WORKFLOW_RESUME.value: _build_workflow_resume_handler(conn_params),
+        JobKind.WORKFLOW_START.value: _build_workflow_start_handler(conn_params, settings=settings),
+        JobKind.WORKFLOW_RESUME.value: _build_workflow_resume_handler(
+            conn_params, settings=settings
+        ),
     }
 
 
@@ -149,7 +163,7 @@ class WorkerRunner:
         self._custom_handler_kinds: frozenset[str] = (
             frozenset(handlers.keys()) if handlers is not None else frozenset()
         )
-        merged = default_handlers(conn_params)
+        merged = default_handlers(conn_params, settings=self.settings)
         if handlers is not None:
             merged.update(handlers)
         self.handlers: dict[str, JobHandler] = merged
