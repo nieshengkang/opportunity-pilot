@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实施方案 · 三园区门禁项目</title>
+<style>
+:root { font-family: system-ui, sans-serif; }
+body { margin: 0 auto; max-width: 56rem; padding: 2rem; color: #1c2430; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 1.75rem 0 .5rem; }
+.meta, .fineprint { color: #5b6675; font-size: .85rem; }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0; }
+th, td { border: 1px solid #d5dbe3; padding: .4rem .6rem; font-size: .9rem; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+ul { padding-left: 1.25rem; }
+li { margin: .2rem 0; font-size: .9rem; }
+.fineprint { margin-top: 1.5rem; line-height: 1.6; }
+</style>
+</head>
+<body>
+<h1>实施方案</h1>
+<p class="meta">客户项目：三园区门禁项目
+（客户编号 ACME · 商机 OP-001）</p>
+<p class="meta">报价编号 Q-53302db3736d4ff290da30e2d13a2d07 · 版本 r2
+· 方案版本 r1 · 知识发布 K1</p>
+<p class="meta">需求版本 r2
+· 各园区读头 80 / 80 / 80
+· 合计 240 个</p>
+<h2>配置方案</h2>
+<table>
+<thead><tr>
+<th>序号</th><th>产品</th><th>SKU</th><th>数量</th><th>单位</th><th>数量依据</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>1</td><td>门禁读头</td><td>READER</td>
+<td>240</td><td>个</td><td>sum(site_readers)</td>
+</tr>
+<tr>
+<td>2</td><td>控制器</td><td>CTRL</td>
+<td>12</td><td>台</td><td>sum(ceil(site_readers/20))</td>
+</tr>
+<tr>
+<td>3</td><td>统一管理平台</td><td>PLATFORM</td>
+<td>1</td><td>套</td><td>needs_platform</td>
+</tr>
+<tr>
+<td>4</td><td>安装调试</td><td>INSTALL</td>
+<td>1</td><td>项</td><td>needs_install</td>
+</tr>
+</tbody>
+</table>
+<h2>部署范围</h2>
+<ul>
+<li>统一管理平台：包含</li>
+<li>安装调试服务：包含</li>
+</ul>
+<h2>配置依据（客户可见引用）</h2>
+<ul>
+<li>门禁设备选型手册（K1 · D1@2）
+第 4 页第 2 段：每台控制器最多接入 20 台读头。各园区独立配置，控制器数量分别向上取整后相加。仅有读头总数时须追问各园区数量，不可假设平均分配。</li>
+<li>多园区部署说明（K1 · D2@1）
+第 2 页第 3 段：统一管理项目按一套平台授权，安装调试按整个项目计一次。</li>
+</ul>
+<p class="fineprint">本文件按批准快照冻结渲染。
+配套交付物：正式报价单（quote.html）、客户可见引用清单（citations.csv）、
+文件清单（manifest.json）。演示有效期/合成规则，非真实财务政策。</p>
+</body>
+</html>

@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from pilot.adapters.database import health_engine
 from pilot.api.catalog import router as catalog_router
+from pilot.api.deliveries import router as deliveries_router
 from pilot.api.opportunities import router
 from pilot.api.quotes import router as quotes_router
 from pilot.api.requirements import router as requirements_router
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(catalog_router)
     app.include_router(quotes_router)
     app.include_router(reviews_router)
+    app.include_router(deliveries_router)
     web = _web_router()
     if web is not None:
         app.include_router(web)

@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}交付中心 · 商机智航{% endblock %}
+{% block crumb %}报价 / 交付中心{% endblock %}
+{% block content %}
+{% set status_labels = {'DRAFT': '草稿（未送审）', 'IN_REVIEW': '审批中', 'APPROVED': '已批准', 'DELIVERED': '已交付', 'REJECTED': '已驳回', 'EXPIRED': '已过期', 'SUPERSEDED': '已替代', 'CANCELLED': '已取消'} %}
+{% set status_classes = {'DRAFT': 'tag-neutral', 'IN_REVIEW': 'tag-warn', 'APPROVED': 'tag-ok', 'DELIVERED': 'tag-ok', 'REJECTED': 'tag-danger', 'EXPIRED': 'tag-neutral', 'SUPERSEDED': 'tag-neutral', 'CANCELLED': 'tag-neutral'} %}
+{% set kind_labels = {'QUOTE': '报价单', 'PROPOSAL': '实施方案', 'CITATIONS': '引用清单', 'MANIFEST': '文件清单'} %}
+{% set downloads_enabled = quote.status in ['APPROVED', 'DELIVERED'] %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">E09 · 交付中心</p>
+    <h1>交付中心</h1>
+    <p class="subtitle">报价 <code>{{ quote.quote_id }}</code> · v{{ quote.revision }} · 商机 <code>{{ quote.opportunity_id }}</code></p>
+  </div>
+  <div class="actions">
+    <span class="tag {{ status_classes.get(quote.status, 'tag-neutral') }}">{{ status_labels.get(quote.status, quote.status) }}</span>
+    <a class="btn" href="/web/opportunities/{{ quote.opportunity_id | urlencode }}">返回商机详情</a>
+  </div>
+</div>
+{% if errors %}
+<div class="alert alert-error" role="alert">
+  <div>
+    <strong>{{ errors.message }}</strong>
+    <span class="code-pill">{{ errors.code }}</span>
+    {% if errors.field_errors %}
+    <p class="error-fields-line">请检查字段：{% for field in errors.field_errors %}<code>{{ field }}</code>{% if not loop.last %}、{% endif %}{% endfor %}</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% if blockers %}
+<div class="alert alert-warning delivery-blockers" role="status">
+  <div>
+    <strong>当前版本暂不可交付或下载</strong>
+    <ul>
+      {% for blocker in blockers %}
+      <li>{{ blocker }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+<div class="split-layout">
+  <div class="stack-main">
+    <section class="panel" data-delivery-count="{{ delivery_count }}">
+      <div class="panel-head">
+        <h2>报价快照</h2>
+        <span class="tag tag-neutral">按批准快照冻结</span>
+      </div>
+      <div class="pad">
+        <dl class="kv">
+          <div><dt>报价编号</dt><dd><code>{{ quote.quote_id }}</code></dd></div>
+          <div><dt>报价版本</dt><dd>v{{ quote.revision }}</dd></div>
+          <div><dt>状态</dt><dd><span class="tag {{ status_classes.get(quote.status, 'tag-neutral') }}">{{ status_labels.get(quote.status, quote.status) }}</span></dd></div>
+          <div><dt>含税总额</dt><dd class="num">{{ quote.gross_total }} {{ quote.currency }}</dd></div>
+          <div><dt>折扣率</dt><dd>{{ quote.discount_rate }}</dd></div>
+          <div><dt>价表版本</dt><dd>{{ quote.price_version }}</dd></div>
+          <div><dt>知识发布版本</dt><dd>{{ quote.release_id }}</dd></div>
+          <div><dt>交付模板版本</dt><dd>{{ quote.template_version }}</dd></div>
+          <div><dt>内容摘要</dt><dd><code class="hash-code">{{ quote.content_hash }}</code></dd></div>
+          <div><dt>有效期至</dt><dd class="mono">{{ quote.valid_until }}</dd></div>
+          <div><dt>正式交付包数量</dt><dd class="num" data-delivery-count-value="{{ delivery_count }}">{{ delivery_count }}</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    {% if package %}
+    <section class="panel">
+      <div class="panel-head">
+        <h2>正式交付包</h2>
+        <span class="tag tag-ok">{{ package.status }}</span>
+      </div>
+      <div class="pad">
+        <dl class="kv">
+          <div><dt>交付包编号</dt><dd><code>{{ package.package_id }}</code></dd></div>
+          <div><dt>生成时间</dt><dd class="mono">{{ package.generated_at }}</dd></div>
+          <div><dt>模板版本</dt><dd>{{ package.template_version }}</dd></div>
+          <div><dt>价表版本</dt><dd>{{ package.price_version }}</dd></div>
+          <div><dt>知识发布版本</dt><dd>{{ package.release_id }}</dd></div>
+          <div><dt>内容摘要</dt><dd><code class="hash-code">{{ package.content_hash }}</code></dd></div>
+        </dl>
+      </div>
+      <div class="panel-head sub-head">
+        <h2>交付文件（4 份）</h2>
+      </div>
+      <div class="table-wrap delivery-files-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">文件名</th>
+              <th scope="col">类型</th>
+              <th scope="col">格式</th>
+              <th scope="col">字节大小</th>
+              <th scope="col">SHA-256 摘要</th>
+              <th scope="col">下载</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in artifacts %}
+            <tr>
+              <td><code>{{ item.filename }}</code></td>
+              <td>{{ kind_labels.get(item.kind, item.kind) }}（{{ item.kind }}）</td>
+              <td>{{ item.format }}</td>
+              <td class="num">{{ item.size_bytes }}</td>
+              <td><code class="hash-code">{{ item.digest }}</code></td>
+              <td>
+                {% if downloads_enabled %}
+                <a class="btn btn-small artifact-download" href="{{ item.download_url }}">下载{{ kind_labels.get(item.kind, item.kind) }}</a>
+                {% else %}
+                <span class="tag tag-neutral">已失效，不可下载</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">正式文件严格按批准快照渲染，不含内部审批意见、身份凭据或客户原话；每次下载都会实时校验当前身份与报价状态。</p>
+    </section>
+    {% elif quote.can_request %}
+    <section class="panel">
+      <div class="panel-head">
+        <h2>待生成的正式交付文件（4 份）</h2>
+        <span class="tag tag-neutral">一版一包</span>
+      </div>
+      <div class="table-wrap delivery-files-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">文件名</th>
+              <th scope="col">类型</th>
+              <th scope="col">格式</th>
+              <th scope="col">内容说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>quote.html</code></td><td>报价单</td><td>html</td><td>按行列出产品、数量、金额、税费与含税总额</td></tr>
+            <tr><td><code>proposal.html</code></td><td>实施方案</td><td>html</td><td>方案行项与配置说明</td></tr>
+            <tr><td><code>citations.csv</code></td><td>引用清单</td><td>csv</td><td>客户可见的授权引用定位</td></tr>
+            <tr><td><code>manifest.json</code></td><td>文件清单</td><td>json</td><td>各文件的字节数与 SHA-256 摘要</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">生成后内容按当前批准快照冻结：价表或知识目录后续变化不会影响已生成的正式文件。</p>
+    </section>
+    {% endif %}
+  </div>
+  <aside class="side-column">
+    {% if quote.can_request %}
+    <section class="panel">
+      <div class="panel-head">
+        <h2>生成正式交付包</h2>
+      </div>
+      <form class="form delivery-request-form" method="post" action="/web/quotes/{{ quote.quote_id | urlencode }}/artifacts" data-single-submit>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="idempotency_key" value="{{ request_form.idempotency_key }}">
+        <input type="hidden" name="revision" value="{{ request_form.revision }}">
+        <input type="hidden" name="content_hash" value="{{ request_form.content_hash }}">
+        <p class="field-hint">仅销售负责人可申请；申请后本版本将标记为「已交付」，并按批准快照生成 4 份正式文件。</p>
+        <div class="actions form-actions">
+          <button class="btn btn-primary" type="submit">生成正式交付包</button>
+        </div>
+      </form>
+    </section>
+    {% elif package %}
+    <section class="panel">
+      <div class="panel-head">
+        <h2>交付操作</h2>
+      </div>
+      <div class="pad">
+        {% if downloads_enabled %}
+        <p class="field-hint">正式交付包已生成，可在左侧文件清单中逐一授权下载。</p>
+        {% else %}
+        <p class="field-hint">该交付包为历史记录，当前报价状态已不允许下载。</p>
+        {% endif %}
+        <div class="actions actions-stack">
+          <a class="btn btn-small" href="/web/opportunities/{{ quote.opportunity_id | urlencode }}">返回商机详情</a>
+        </div>
+      </div>
+    </section>
+    {% else %}
+    <section class="panel">
+      <div class="panel-head">
+        <h2>交付说明</h2>
+      </div>
+      <div class="pad">
+        <p class="muted">当前版本不可申请交付。</p>
+        <p class="field-hint">需报价通过全部必审岗位批准且仍在有效期内，才可生成正式交付包。</p>
+        <div class="actions actions-stack">
+          <a class="btn btn-small" href="/web/opportunities/{{ quote.opportunity_id | urlencode }}">返回商机详情</a>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+    <section class="panel">
+      <div class="panel-head">
+        <h2>安全提示</h2>
+      </div>
+      <div class="pad">
+        <p class="hint">交付文件不含内部审批通过意见、驳回理由或服务器存储路径；跨租户、非负责人或已过期版本的下载请求一律拒绝。</p>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}
