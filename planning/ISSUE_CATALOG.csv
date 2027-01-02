@@ -13,8 +13,8 @@ T11,实现固定产品目录、容量计算、模板方案、价表与 Decimal �
 T12,加入报价修订、预算阻断、快照摘要和逐行比较,后端,Wave 03,P0,DONE,T11,docs/02-roadmap.md,planning/progress/2027-01-01/p2/T12/VERIFICATION.md,issues/T12.md,F03 本地销售闭环,P2,1,E07 展示差异，旧版变为不可提交，新版重置为草稿
 T13,做本地待办、双人决定、驳回与权限校验，审批逻辑独立成用例,全栈,Wave 03,P0,DONE,T12,docs/02-roadmap.md,planning/progress/2027-01-01/p2/T13/VERIFICATION.md,issues/T13.md,F03 本地销售闭环,P2,2,E08 按阈值派单，未审、驳回、自审均不能交付
 T14,按批准快照渲染 HTML 报价、引用和文件清单，提供授权下载,全栈,Wave 03,P0,DONE,T13,docs/02-roadmap.md,planning/progress/2027-01-02/p2/T14/VERIFICATION.md,issues/T14.md,F03 本地销售闭环,P2,1,E09 生成一个正式版本，回放 C01–C04 并保存演示记录
-T15,定义 graph state、七项契约、两类运行 ID 及事件格式,架构,Wave 04,P0,IN_PROGRESS,T14,docs/02-roadmap.md,,issues/T15.md,F04 工作流与可靠恢复,P3,1,状态迁移表覆盖超时、撤销、驳回、重试
-T16,实现 jobs、inbox、outbox、租约、失败重试和死信回放,后端,Wave 04,P0,BACKLOG,T15,docs/02-roadmap.md,,issues/T16.md,F04 工作流与可靠恢复,P3,2,模拟领取后退出，租约到期能重新领取同一任务
+T15,定义 graph state、七项契约、两类运行 ID 及事件格式,架构,Wave 04,P0,DONE,T14,docs/02-roadmap.md,planning/progress/2027-01-02/p3/T15/VERIFICATION.md,issues/T15.md,F04 工作流与可靠恢复,P3,1,状态迁移表覆盖超时、撤销、驳回、重试
+T16,实现 jobs、inbox、outbox、租约、失败重试和死信回放,后端,Wave 04,P0,READY,T15,docs/02-roadmap.md,,issues/T16.md,F04 工作流与可靠恢复,P3,2,模拟领取后退出，租约到期能重新领取同一任务
 T17,接入持久化 saver，封装运行启动、中断、恢复和运行详情查询,后端,Wave 04,P0,BACKLOG,T16,docs/02-roadmap.md,,issues/T17.md,F04 工作流与可靠恢复,P3,2,重启进程后原 thread_id 的待办仍可处理
 T18,用 Send 准备多角色表单，汇合后设置单一等待点,后端,Wave 04,P0,BACKLOG,T17,docs/02-roadmap.md,,issues/T18.md,F04 工作流与可靠恢复,P3,1,相同 task_id 重跑无重复，技术表和财务表字段相互隔离
 T19,完成回调去重、轮次锁、唯一恢复事件和状态对账,后端,Wave 04,P0,BACKLOG,T18,docs/02-roadmap.md,,issues/T19.md,F04 工作流与可靠恢复,P3,2,C05、C06 与并发相反决定、超时竞态都不越过审批
