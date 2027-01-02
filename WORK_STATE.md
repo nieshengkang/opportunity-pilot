@@ -10,7 +10,7 @@
 - **CURRENT_AUTHORIZATION**: `人工 CTO 已批准合并 PR #8 入 feat/w1-p0-p1（ecdd109）并核销 T14 DONE，同步纳管离线设计图册，现基于 feat/w1-p0-p1 执行 W4（Wave 04 / P3 契约差距审计与 T15–T20 任务拆解，不写 P3 业务代码；暂不合入 develop，未发布 main，OD-01/OD-02 保持 OPEN）。`
 - **VERIFIED_BASELINE**: `ecdd109`
 
-[首批任务](planning/FIRST_WAVE.md) · [状态台账](planning/ISSUE_CATALOG.csv) · [首批验收](planning/progress/2026-12-31/w1/VERIFICATION.md) · [分支交付](planning/progress/2026-12-31/w1/DELIVERY.md) · [前期验证](planning/progress/2026-12-31/w0/VERIFICATION.md)
+[首批任务](planning/FIRST_WAVE.md) · [状态台账](planning/ISSUE_CATALOG.csv) · [首批验收](planning/progress/2026-12-31/w1/VERIFICATION.md) · [分支交付](planning/progress/2026-12-31/w1/DELIVERY.md) · [前期验证](planning/progress/2026-12-31/w0/VERIFICATION.md) · [P3 规划草案](planning/progress/2027-01-02/p3-prep/SUMMARY.md)
 
 [D01–D15 交互原型](docs/05-ui-design/README.md)与 `pilot-desk` / `atlas` 离线设计图册均单独登记为设计资产（[UI_ROUTES.csv](planning/UI_ROUTES.csv) 的 `code` 列仅关联已落地的 T10/T13/T14 `/web` 页面，离线原型不作为产品功能已交付依据）。[原型复核](planning/progress/2026-12-31/ui-agents/PROTOTYPE-REVIEW.md)单独登记。
 
