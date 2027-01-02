@@ -8,7 +8,7 @@
       "filename": "quote.html",
       "format": "html",
       "kind": "QUOTE",
-      "sha256": "65c3d250f00d9ff6623365888bca6ef61a14bc425891ea1478d51f41320122fc",
+      "sha256": "ae508562b248a8042247e725f335dcfdd659a763effa9f670185d14f6d8dbe8e",
       "size_bytes": 2831
     },
     {
@@ -16,7 +16,7 @@
       "filename": "proposal.html",
       "format": "html",
       "kind": "PROPOSAL",
-      "sha256": "c2056a785770388dfecdb67ef54ce062608376eee8dd9ab6b06b801ce10cfa55",
+      "sha256": "48b651cea89eb250775d0f35e1c4953d3db91990a5d785a6f54bd62b714a6b4f",
       "size_bytes": 2617
     },
     {
@@ -28,7 +28,7 @@
       "size_bytes": 394
     }
   ],
-  "generated_at": "2027-01-02T06:23:56.281205Z",
+  "generated_at": "2027-01-02T07:22:13.533211Z",
   "gross_total": "353464.00",
   "manifest_file": {
     "content_type": "application/json; charset=utf-8",
@@ -37,9 +37,9 @@
     "kind": "MANIFEST"
   },
   "opportunity_id": "OP-001",
-  "package_id": "PKG-44276e91d4264c2182ef490bdf432eef",
+  "package_id": "PKG-b3405fd9c199425baf3435fa25cd0888",
   "price_version": "PL-01",
-  "quote_id": "Q-53302db3736d4ff290da30e2d13a2d07",
+  "quote_id": "Q-4da8dfb5103840458b6bc30f4d869df0",
   "quote_revision": 2,
   "release_id": "K1",
   "schema_version": "p2-manifest-v1",

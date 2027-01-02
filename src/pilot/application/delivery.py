@@ -10,6 +10,7 @@ audit catalog, §8 delivery package and local storage. The /web pages
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 from uuid import uuid4
 
@@ -55,7 +56,6 @@ __all__ = [
 _GENERATE_OPERATION = "artifact.generate"
 _GENERATE_ROUTE = "/v1/quotes/{quote_id}/artifacts"
 _HASH_PATTERN = r"^[0-9a-f]{64}$"
-_DOWNLOAD_AUDIT_CHUNK = 64 * 1024
 
 
 class DeliveryRequest(BaseModel):
@@ -262,8 +262,21 @@ def generate_package(
     )
     # Live authorization BEFORE the idempotency reserve: a disabled member, a
     # role change or a transferred opportunity must never replay a stored
-    # response (§6.1 step 3 / H1).
+    # response (§6.1 step 3 / H1). §2.3: assigned reviewers on this quote get
+    # the guiding 403 (they act through the decision endpoint, T12/T13
+    # pattern); every other non-sales identity and a former owner get the
+    # hidden 404.
     if actor.role != "sales":
+        if actor.role in states.REVIEWER_ROLES:
+            assigned_anywhere = conn.scalar(
+                select(review_tasks.c.id).where(
+                    review_tasks.c.tenant_id == actor.tenant_id,
+                    review_tasks.c.assignee_id == actor.user_id,
+                    review_tasks.c.quote_id == quote_id,
+                )
+            )
+            if assigned_anywhere is not None:
+                raise forbidden()
         raise not_found()
     q_gate = quotes.c
     probe = conn.execute(
@@ -347,9 +360,21 @@ def generate_package(
     existing = _formal_package(conn, actor.tenant_id, quote_id, quote_rev)
     if existing is not None:
         # Different key on an existing FORMAL package: 200 same manifest, no
-        # re-render, no new audit (§2.2.10 step 4 / §6.1).
+        # re-render, no new audit (§2.2.10 step 4 / §6.1). The 200 must be
+        # stored against this key too — a reserve-only placeholder row would
+        # harden into a permanent 503 on the client's legitimate retry (H1).
         rows = _artifact_rows(conn, actor.tenant_id, str(existing["id"]))
         body = _manifest_body(existing, [_artifact_payload(row, trace_id) for row in rows])
+        idempotency.store(
+            conn,
+            actor,
+            operation=_GENERATE_OPERATION,
+            route=_GENERATE_ROUTE,
+            resource_id=quote_id,
+            key=idempotency_key,
+            status_code=200,
+            body=body,
+        )
         return PackageResult(200, body)
 
     _fail_closed_template(str(current["template_version"]))
@@ -395,6 +420,10 @@ def generate_package(
     citations = delivery.visible_citations(
         _proposal_citations(conn, actor.tenant_id, opportunity_id, int(current["proposal_rev"]))
     )
+    if not citations:
+        # A corrupted snapshot missing a whitelisted K1 document must never
+        # render an empty citations.csv (M1, fail-closed).
+        raise unavailable()
     line_rows = (
         conn.execute(
             select(quote_lines)
@@ -433,7 +462,7 @@ def generate_package(
         proposal={
             "revision": int(proposal_row["rev"]),
             "release_id": str(proposal_row["release_id"]),
-            "lines": _proposal_lines_payload(conn, actor.tenant_id, opportunity_id),
+            "lines": _proposal_lines_payload(proposal_row),
         },
         quote={
             "quote_id": quote_id,
@@ -479,9 +508,9 @@ def generate_package(
             quote_rev=quote_rev,
             content_hash=str(current["content_hash"]),
             rendered=rendered,
-            object_root=object_root,
             manifest_object=manifest_object,
             trace_id=trace_id,
+            db_now=db_now,
         )
         conn.execute(
             update(quotes)
@@ -505,29 +534,30 @@ def generate_package(
                 "template_version": str(current["template_version"]),
             },
         )
+        # The atomic rename sits inside the guarded block too: a promote failure
+        # discards the staging directory, and any failure after a successful
+        # promote (package read-back, idempotency store, later DB commit)
+        # discards the formal directory so a retry never meets an orphan (M2).
+        artifact_store.promote(staging, object_root)
+        package_row = _formal_package(conn, actor.tenant_id, quote_id, quote_rev)
+        if package_row is None:
+            raise unavailable()
+        rows = _artifact_rows(conn, actor.tenant_id, package_id)
+        body = _manifest_body(package_row, [_artifact_payload(row, trace_id) for row in rows])
+        idempotency.store(
+            conn,
+            actor,
+            operation=_GENERATE_OPERATION,
+            route=_GENERATE_ROUTE,
+            resource_id=quote_id,
+            key=idempotency_key,
+            status_code=201,
+            body=body,
+        )
     except Exception:
-        # DB-side failure: remove promoted/staged files so no orphan formal
-        # bytes survive a rolled-back transaction (AC8).
         artifact_store.discard_formal(object_root)
         artifact_store.discard_staging(package_id)
         raise
-    artifact_store.promote(staging, object_root)
-    package_row = _formal_package(conn, actor.tenant_id, quote_id, quote_rev)
-    if package_row is None:
-        artifact_store.discard_formal(object_root)
-        raise unavailable()
-    rows = _artifact_rows(conn, actor.tenant_id, package_id)
-    body = _manifest_body(package_row, [_artifact_payload(row, trace_id) for row in rows])
-    idempotency.store(
-        conn,
-        actor,
-        operation=_GENERATE_OPERATION,
-        route=_GENERATE_ROUTE,
-        resource_id=quote_id,
-        key=idempotency_key,
-        status_code=201,
-        body=body,
-    )
     return PackageResult(201, body)
 
 
@@ -544,17 +574,9 @@ def _proposal_citations(
     )
 
 
-def _proposal_lines_payload(
-    conn: Connection, tenant_id: str, opportunity_id: str
-) -> list[dict[str, Any]]:
-    """Frozen proposal lines (no prices) from the approved snapshot."""
-    p = proposals.c
-    raw = conn.scalar(
-        select(p.lines).where(
-            p.tenant_id == tenant_id,
-            p.opportunity_id == opportunity_id,
-        )
-    )
+def _proposal_lines_payload(proposal_row: Mapping[Any, Any]) -> list[dict[str, Any]]:
+    """Frozen proposal lines (no prices) from the already-queried snapshot row."""
+    raw = proposal_row["lines"]
     if not isinstance(raw, list):
         return []
     return [dict(item) for item in raw if isinstance(item, Mapping)]
@@ -581,11 +603,15 @@ def _insert_delivery_rows(
     quote_rev: int,
     content_hash: str,
     rendered: list[Any],
-    object_root: str,
     manifest_object: dict[str, Any],
     trace_id: str,
+    db_now: datetime,
 ) -> list[str]:
-    """Insert the FORMAL package, its four artifacts and both audits in one transaction."""
+    """Insert the FORMAL package, its four artifacts and both audits in one transaction.
+
+    ``generated_at`` is the same locked ``db_now`` that stamped the rendered
+    manifest, so the DB column and manifest JSON never drift apart (M2).
+    """
     conn.execute(
         insert(delivery_packages).values(
             tenant_id=actor.tenant_id,
@@ -597,6 +623,7 @@ def _insert_delivery_rows(
             manifest=manifest_object,
             requested_by=actor.user_id,
             generated_by=actor.user_id,
+            generated_at=db_now,
         )
     )
     artifact_ids: list[str] = []
@@ -771,12 +798,19 @@ def read_download(
         or current["superseded_by_rev"] is not None
     ):
         raise errors.version_superseded()
-    if status == states.QuoteStatus.REJECTED.value:
-        raise errors.quote_rejected()
-    if status == states.QuoteStatus.EXPIRED.value:
-        raise errors.quote_expired()
-    if status in {states.QuoteStatus.DRAFT.value, states.QuoteStatus.IN_REVIEW.value}:
-        raise errors.not_approved()
+    # Fail-closed download whitelist (M1) with §2.2.10 step-4 dedicated codes:
+    # only APPROVED/DELIVERED continue; every other state refuses with its
+    # specific contract code, and CANCELLED plus any unknown future status
+    # fall back to state_conflict so nothing ever slips past the whitelist.
+    if status not in {states.QuoteStatus.APPROVED.value, states.QuoteStatus.DELIVERED.value}:
+        download_codes = {
+            states.QuoteStatus.SUPERSEDED.value: errors.version_superseded,
+            states.QuoteStatus.REJECTED.value: errors.quote_rejected,
+            states.QuoteStatus.EXPIRED.value: errors.quote_expired,
+            states.QuoteStatus.DRAFT.value: errors.not_approved,
+            states.QuoteStatus.IN_REVIEW.value: errors.not_approved,
+        }
+        raise download_codes.get(status, errors.state_conflict)()
     if not expiry.price_book_window_valid(conn, actor.tenant_id, db_now):
         raise errors.price_expired()
 
