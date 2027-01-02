@@ -348,6 +348,21 @@ def get_workflow_run(
     return _to_workflow_run(row) if row is not None else None
 
 
+def get_workflow_run_by_thread(
+    conn: Connection,
+    tenant_id: str,
+    thread_id: str,
+    *,
+    for_update: bool = False,
+) -> WorkflowRunRow | None:
+    wr = workflow_runs.c
+    stmt = select(workflow_runs).where(wr.tenant_id == tenant_id, wr.thread_id == thread_id)
+    if for_update:
+        stmt = stmt.with_for_update()
+    row = conn.execute(stmt).mappings().first()
+    return _to_workflow_run(row) if row is not None else None
+
+
 def get_active_workflow_run_for_round(
     conn: Connection,
     tenant_id: str,
@@ -446,6 +461,105 @@ def list_run_events(
         .all()
     )
     return [_to_run_event(row) for row in rows]
+
+
+def mark_workflow_run_running(
+    conn: Connection,
+    *,
+    tenant_id: str,
+    run_id: str,
+    attempt_no: int,
+    set_started: bool = False,
+    db_now: datetime | None = None,
+) -> WorkflowRunRow | None:
+    wr = workflow_runs.c
+    now_ts = db_now or db_clock(conn)
+    values: dict[str, Any] = {
+        "status": WorkflowRunStatus.RUNNING.value,
+        "attempt_no": attempt_no,
+        "error_code": None,
+        "updated_at": now_ts,
+        "row_version": wr.row_version + 1,
+    }
+    if set_started:
+        values["started_at"] = sa.func.coalesce(wr.started_at, now_ts)
+    row = (
+        conn.execute(
+            update(workflow_runs)
+            .where(wr.tenant_id == tenant_id, wr.id == run_id)
+            .values(**values)
+            .returning(workflow_runs)
+        )
+        .mappings()
+        .first()
+    )
+    return _to_workflow_run(row) if row is not None else None
+
+
+def mark_workflow_run_waiting(
+    conn: Connection,
+    *,
+    tenant_id: str,
+    run_id: str,
+    checkpoint_ref: str,
+    live_interrupt_id: str,
+    db_now: datetime | None = None,
+) -> WorkflowRunRow | None:
+    wr = workflow_runs.c
+    now_ts = db_now or db_clock(conn)
+    row = (
+        conn.execute(
+            update(workflow_runs)
+            .where(wr.tenant_id == tenant_id, wr.id == run_id)
+            .values(
+                status=WorkflowRunStatus.WAITING.value,
+                checkpoint_ref=checkpoint_ref,
+                live_interrupt_id=live_interrupt_id,
+                waiting_since=now_ts,
+                error_code=None,
+                updated_at=now_ts,
+                row_version=wr.row_version + 1,
+            )
+            .returning(workflow_runs)
+        )
+        .mappings()
+        .first()
+    )
+    return _to_workflow_run(row) if row is not None else None
+
+
+def mark_workflow_run_succeeded(
+    conn: Connection,
+    *,
+    tenant_id: str,
+    run_id: str,
+    outcome: str,
+    checkpoint_ref: str | None = None,
+    db_now: datetime | None = None,
+) -> WorkflowRunRow | None:
+    wr = workflow_runs.c
+    now_ts = db_now or db_clock(conn)
+    values: dict[str, Any] = {
+        "status": WorkflowRunStatus.SUCCEEDED.value,
+        "outcome": outcome,
+        "error_code": None,
+        "resolved_at": now_ts,
+        "updated_at": now_ts,
+        "row_version": wr.row_version + 1,
+    }
+    if checkpoint_ref is not None:
+        values["checkpoint_ref"] = checkpoint_ref
+    row = (
+        conn.execute(
+            update(workflow_runs)
+            .where(wr.tenant_id == tenant_id, wr.id == run_id)
+            .values(**values)
+            .returning(workflow_runs)
+        )
+        .mappings()
+        .first()
+    )
+    return _to_workflow_run(row) if row is not None else None
 
 
 def mark_workflow_run_retryable(
@@ -858,6 +972,25 @@ def is_job_expired_and_exhausted(conn: Connection, job: JobRow) -> bool:
         },
     )
     return matched is not None
+
+
+def has_active_job_for_dedupe_key(
+    conn: Connection,
+    *,
+    tenant_id: str,
+    dedupe_key: str,
+    exclude_job_id: str | None = None,
+) -> bool:
+    """Check whether another active job already holds uq_jobs_active_dedupe."""
+    j = jobs.c
+    stmt = select(j.id).where(
+        j.tenant_id == tenant_id,
+        j.dedupe_key == dedupe_key,
+        j.status.in_([JobStatus.QUEUED.value, JobStatus.CLAIMED.value, JobStatus.RETRYABLE.value]),
+    )
+    if exclude_job_id is not None:
+        stmt = stmt.where(j.id != exclude_job_id)
+    return conn.scalar(stmt.limit(1)) is not None
 
 
 def reset_dlq_job_to_queued(
