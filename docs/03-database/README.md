@@ -1,30 +1,30 @@
-# P1 数据库与迁移
+# 数据库与迁移说明
 
 项目使用 PostgreSQL 16，Compose 服务名 db，默认只绑定 127.0.0.1:55432。本地密码从未纳管的 .env 读取。迁移与 API 使用一致的 SQLAlchemy 连接配置。
 
-P1 已落地的表与迁移如下；**P2 共享契约（人工门禁 #3 已批准，待 Wave 03 实现）**见 [02-P2-schema.md](02-P2-schema.md)。
+P1 与 P2 已落地的表与迁移如下（当前 `public` Schema 共 **21 张表**）；**P3 共享契约（2027-01-02 人工门禁 #3 已批准，待 Wave 04 `T16-BE` 实现）**见 [03-P3-schema.md](03-P3-schema.md)。
 
 | 修订 | 内容 | 回退策略 |
 | --- | --- | --- |
 | [0001_enable_vector](../../migrations/versions/0001_enable_vector.py) | 创建尚不存在的 vector 扩展 | 保留可能已共享的扩展 |
-| [0002_tenant_foundation](../../migrations/versions/0002_tenant_foundation.py) | 8 张核心表、租户复合外键、唯一键和索引 | 逆序移除新表，含数据的库必须先备份并在隔离库验证，禁止在业务库直接回退 |
+| [0002_tenant_foundation](../../migrations/versions/0002_tenant_foundation.py) | P1 8 张核心表、租户复合外键、唯一键和索引 | 逆序移除新表，含数据的库必须先备份并在隔离库验证，禁止在业务库直接回退 |
+| [0003_p2_sales_loop](../../migrations/versions/0003_p2_sales_loop.py) | P2 13 张新表（`opportunity_messages` 等至 `artifacts`）+ 4 张 P1 表增量，共 21 张表 | 先备份并于隔离库按 `02-P2-schema.md` 逆序回退，禁止在业务库直接回退 |
 
 ## 数据关系
 
 - tenants 和 users 通过 memberships 关联，主键是租户与用户，角色和有效性每次请求重新读取。
-- accounts、opportunities、review_tasks 用租户与对象 ID 联合标识。商机同时引用本租户客户和所有者，待办同时引用本租户商机和受派人。任务只提供读取权限边界，尚无发起、决定或审批轮次。
-- idempotency_records 按租户、操作者、操作、请求键唯一。请求摘要按规范化字段计算。并发插入利用 PostgreSQL 唯一约束协调，后到者校验摘要与当前权限，再读取已提交结果。
-- audit_events 记录操作者、动作、对象和追踪编号，不保存请求原文。商机、幂等响应和成功审计共用一个事务，任一步失败均回滚。
-- P1 依赖应用层范围过滤及表间复合外键。未启用数据库行级安全策略，不应给业务用户直连数据库的权限。
+- accounts、opportunities、review_tasks 用租户与对象 ID 联合标识。P2 已落地需求版本、固定产品目录/价表、匹配、方案、不可变报价版本、审批轮次/决定、正式交付包（4 文件）与受权下载。
+- idempotency_records 在 P2 扩展为按 `(tenant_id, actor_id, operation, route, resource_id, key)` 唯一；audit_events 新增 `details` 白名单对象，同事务写入，任一步失败均回滚。
+- P1–P2 依赖应用层范围过滤及表间复合外键。未启用数据库行级安全策略，不应给业务用户直连数据库的权限。
 
-## P2 冻结契约（门禁 #3 已批准，待 Wave 03 代码任务实现）
+## P2 已落地与两阶段演示数据
 
-- **状态**：2026-12-31 人工门禁 #3 已批准 [02-P2-schema.md](02-P2-schema.md)（CCR-P2-07 数据库 Schema 与迁移 `0003`、CCR-P2-15 Seed/配置）。**P1 的 8 张表已落地**（`migrations/versions/0002_tenant_foundation.py`）；**P2 契约摘要所称 12 张新表（按逐表清单实为 13 张：`opportunity_messages`、`requirements`、`products`、`price_books`、`price_items`、`product_matches`、`proposals`、`quotes`、`quote_lines`、`review_rounds`、`review_decisions`、`delivery_packages`、`artifacts`）、4 张 P1 表增量（`opportunities`、`audit_events`、`idempotency_records`、`review_tasks`）与迁移 `0003_p2_sales_loop.py`** 均为已冻结契约，**待 T10–T14 实现**；当前尚未上线，不得在验收前写成已实现事实。
-- **Seed 两阶段**：现有 `uv run --frozen pilot seed --fixture fixtures/park.json`（默认 `--stage p1`）保持写入 16 行不变；P2 阶段 `pilot seed --fixture fixtures/park.json --stage p2` 为冻结契约（待 T10-BE 实现），计划首次在 P1 后新增 9 行（4 `products` + 1 `price_books` + 4 `price_items`），重复执行新增 0 行、不覆盖已有行。
-- **演示有效期与配置**：`PILOT_DEMO_PRICE_EFFECTIVE_FROM/TO`、`PILOT_QUOTE_VALID_DAYS`、`PILOT_REVIEW_DEADLINE_HOURS`、`PILOT_ARTIFACT_DIR` 均为本地演示配置（见 `02-P2-schema.md` §9）；`OD-02` 保持 OPEN，非真实财务政策。
+- **P2 共享契约落地状态**：[02-P2-schema.md](02-P2-schema.md) 已于 Wave 03（`T10–T14`）全部落地并合入主线分支（`feat/w1-p0-p1`），`uv run --frozen alembic check` 与真实库 `verify_postgres.py` 均通过。
+- **Seed 两阶段**：`uv run --frozen pilot seed --fixture fixtures/park.json`（默认 `--stage p1`）幂等写入 16 行（2 租户、6 用户、6 成员关系、1 客户、1 商机）；`--stage p2` 首次在 P1 后幂等新增 9 行（4 `products` + 1 `price_books` `PL-01` + 4 `price_items`），重复执行不覆盖已有行。仅在本机演示库执行，不虚构审批结果、审计和正式交付件；演示价表窗口、折扣阈值、`13%` 税率与 `48h`/`30` 天期限均属演练合成规则（`OD-02` 保持 `OPEN`）。
 
-## 演示数据
+## P3 冻结契约（门禁 #3 已批准，待 Wave 04 代码任务实现）
 
-使用 `uv run --frozen pilot seed --fixture fixtures/park.json`。首次空库写入 2 租户、6 用户、6 成员关系、1 客户、1 商机，共 16 行。重复执行不覆盖已有行，已有字段调整也会保留。仅在本机演示库执行。不会虚构审批结果、审计和正式交付件。`--stage p2` 的 9 行种子为门禁 #3 冻结契约（待 T10 实现），当前命令尚不支持，不得把未实现阶段写成已运行。
+- **状态**：2027-01-02 人工门禁 #3 已批准 [03-P3-schema.md](03-P3-schema.md)（`CCR-P3-05` 依赖锁文件唯一窗口、`CCR-P3-06` 迁移 `0004` 与 `langgraph_ckpt` 隔离 Schema、`CCR-P3-12` P3 Worker/SSE 配置默认值）。
+- **待实现范围（由 `T16-BE` 唯一落地）**：拟新增 **6 张 `public` 表**（`workflow_runs`、`run_events`、`jobs`、`inbox`、`outbox`、`review_task_forms`，完成后共 27 张表）与独立 Schema `langgraph_ckpt`（供 `PostgresSaver` 存放内部检查点表，不污染 `public` 反射）；P3 新增外键对父表统一采用 `ON DELETE CASCADE` 以确保 P2 既有测试零回归。**上述 P3 表与迁移 `0004_p3_workflow_reliability.py` 目前尚未实现，验收前不得写成已上线事实。**
 
-以 [Core 表定义](../../src/pilot/adapters/tables.py)为模型，`uv run --frozen alembic check` 检查模型与数据库差异。P2 需求/报价/审批/交付等表契约已在 [02-P2-schema.md](02-P2-schema.md) 冻结、待实现后与 `tables.py` 保持一致；[技术方案](../01-design.md)中的发布、记忆等表仍按后续批次迭代。
+以 [Core 表定义](../../src/pilot/adapters/tables.py)为模型，`uv run --frozen alembic check` 检查模型与数据库差异；[技术方案](../01-design.md)中的文档索引、知识发布、记忆等表仍按后续批次迭代。
