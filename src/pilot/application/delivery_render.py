@@ -1,29 +1,44 @@
-"""Frozen delivery HTML renderers for E09 (P2-TPL-1).
+"""Frozen delivery renderers for E09 (P2-TPL-1).
 
-The renderer lives in the application layer and embeds the four artifact
-templates as literals, so ``src/pilot/web/**`` stays untouched (T14-BE red
-line) and the delivered bytes cannot drift with page-template edits. Every
-HTML variable goes through Jinja2 with ``autoescape=True``; CSV/JSON are
-serialized by the pure domain module. The render context is the approved
-quote snapshot only — no review notes, approvals, rejections, costs,
-memories, other-tenant data or filesystem paths.
+The renderer lives in the application layer, so ``src/pilot/web/**`` stays
+untouched by this slice. Two loading modes (M3):
+
+- ``templates_dir`` exists (the merged ``feat/p2-t14`` runtime): templates load
+  from ``src/pilot/web/templates/artifacts/`` via ``FileSystemLoader`` and the
+  ``VERSION`` file must equal ``P2-TPL-1`` or rendering fails closed (503).
+- ``templates_dir`` missing (this branch before the FE merge): the embedded
+  literal templates below act as the fallback.
+
+Escaping is contract §8.5 exact: HTML templates go through Jinja2 with
+``select_autoescape`` so only ``.html``/``.htm``/``.xml`` files (and never
+plain strings) are escaped; ``citations.csv``/``manifest.json`` bytes come
+straight from the pure domain serializers (RFC 4180 quoting and
+``json.dumps(sort_keys, indent=2)``) and are never HTML-escaped (H3). The
+render context is the approved quote snapshot only — no review notes,
+approvals, rejections, costs, memories, other-tenant data or paths.
 """
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
-from jinja2 import DictLoader, Environment
+from jinja2 import DictLoader, Environment, FileSystemLoader, select_autoescape
 
+from pilot.application.errors import unavailable
 from pilot.domain import delivery, reference_data
 from pilot.domain.content_hash import sha256_hex
 
 __all__ = [
+    "DEFAULT_ARTIFACTS_TEMPLATE_DIR",
     "RenderedArtifact",
     "TEMPLATE_VERSION",
     "render_artifacts",
 ]
 
 TEMPLATE_VERSION = reference_data.TEMPLATE_VERSION
+DEFAULT_ARTIFACTS_TEMPLATE_DIR = (
+    Path(__file__).resolve().parent.parent / "web" / "templates" / "artifacts"
+)
 
 _QUOTE_HTML_TEMPLATE = """<!doctype html>
 <html lang="zh-CN">
@@ -148,28 +163,57 @@ li { margin: .2rem 0; font-size: .9rem; }
 </html>
 """
 
-# Jinja2 `tojson` is unsafe here: the manifest contract demands sorted keys,
-# two-space indent and a trailing newline (§8.3), so the domain module renders
-# the exact bytes and this template only inserts the frozen JSON text.
-_MANIFEST_JSON_TEMPLATE = "{{ manifest_json }}"
-
-# CSV is serialized by the pure domain module (RFC 4180 quoting, CRLF rows);
-# the template exists so every artifact flows through the same render plan.
-_CITATIONS_CSV_TEMPLATE = "{{ citations_csv }}"
-
 _TEMPLATES: dict[str, str] = {
-    "artifacts/quote.html.j2": _QUOTE_HTML_TEMPLATE,
-    "artifacts/proposal.html.j2": _PROPOSAL_HTML_TEMPLATE,
-    "artifacts/citations.csv.j2": _CITATIONS_CSV_TEMPLATE,
-    "artifacts/manifest.json.j2": _MANIFEST_JSON_TEMPLATE,
+    "quote.html.j2": _QUOTE_HTML_TEMPLATE,
+    "proposal.html.j2": _PROPOSAL_HTML_TEMPLATE,
 }
 
-_ENV = Environment(
-    loader=DictLoader(_TEMPLATES),
-    autoescape=True,
-    trim_blocks=True,
-    lstrip_blocks=True,
+# Only real template FILES are autoescaped (H3): the domain serializers own
+# the CSV/JSON bytes, and default_for_string=False keeps any future plain
+# string template from being silently escaped too.
+_AUTOESCAPE = select_autoescape(enabled_extensions=("html", "htm", "xml"), default_for_string=False)
+
+_DISK_TEMPLATES: tuple[str, ...] = (
+    "quote.html.j2",
+    "proposal.html.j2",
+    "citations.csv.j2",
+    "manifest.json.j2",
 )
+
+
+def _resolve_environment(templates_dir: Path | None, expected_template_version: str) -> Environment:
+    """Fail-closed template source selection with VERSION binding (M3).
+
+    A template directory (the merged runtime, or an injected path for tests)
+    must contain all four ``.j2`` files plus a ``VERSION`` file equal to both
+    the frozen constant and the caller's expected version; anything else is a
+    503. Without a directory the embedded fallback templates render with the
+    same autoescape policy.
+    """
+    directory = DEFAULT_ARTIFACTS_TEMPLATE_DIR if templates_dir is None else templates_dir
+    if directory.is_dir():
+        for name in _DISK_TEMPLATES:
+            if not (directory / name).is_file():
+                raise unavailable()
+        version_file = directory / "VERSION"
+        try:
+            version = version_file.read_text(encoding="utf-8").strip()
+        except OSError:
+            raise unavailable() from None
+        if version != TEMPLATE_VERSION or version != expected_template_version:
+            raise unavailable()
+        return Environment(
+            loader=FileSystemLoader(str(directory)),
+            autoescape=_AUTOESCAPE,
+            trim_blocks=True,
+            lstrip_blocks=True,
+        )
+    return Environment(
+        loader=DictLoader(_TEMPLATES),
+        autoescape=_AUTOESCAPE,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
 
 
 @dataclass(frozen=True)
@@ -197,15 +241,22 @@ def render_artifacts(
     quote: dict[str, Any],
     citations: list[dict[str, object]],
     generated_at: str,
+    templates_dir: Path | None = None,
+    expected_template_version: str = TEMPLATE_VERSION,
 ) -> list[RenderedArtifact]:
     """Render the four formal artifacts from the approved snapshot, in fixed order.
 
-    Order: QUOTE → PROPOSAL → CITATIONS → MANIFEST. The manifest carries the real
-    SHA-256 digests and byte sizes of the first three renders; manifest bytes are
-    rendered last from that object (§8.3/§8.4). Template-version binding is the
-    caller's fail-closed duty: ``quote["template_version"]`` must equal
-    ``TEMPLATE_VERSION`` before rendering is attempted.
+    Order: QUOTE → PROPOSAL → CITATIONS → MANIFEST. HTML templates render
+    through Jinja2 with file-extension autoescape; ``citations.csv`` and
+    ``manifest.json`` are the pure domain serializer bytes (RFC 4180 and
+    sorted/indented JSON, never HTML-escaped). The manifest carries the real
+    SHA-256 digests and byte sizes of the first three renders. Template-version
+    binding is fail-closed: the caller's snapshot version and any on-disk
+    ``VERSION`` must equal ``TEMPLATE_VERSION``.
     """
+    if str(quote["template_version"]) != TEMPLATE_VERSION:
+        raise unavailable()
+    env = _resolve_environment(templates_dir, expected_template_version)
     context: dict[str, Any] = {
         "schema_version": "p2-artifact-v1",
         "template_version": TEMPLATE_VERSION,
@@ -222,20 +273,15 @@ def render_artifacts(
         "citations": citations,
     }
     rendered: dict[str, bytes] = {}
-    rendered_citations_text = delivery.citations_csv_bytes(citations).decode("utf-8")
     for spec in delivery.ARTIFACT_SPECS:
-        template_name = f"artifacts/{spec.filename}.j2"
         if spec.kind == "MANIFEST":
             continue
         if spec.kind == "CITATIONS":
-            # CSV bytes come from the pure domain serializer (RFC 4180); the
-            # template placeholder receives the exact text so every artifact
-            # flows through the same render plan.
-            context["citations_csv"] = rendered_citations_text
-            template = _ENV.get_template(template_name)
-            rendered[spec.kind] = template.render(**context).encode("utf-8")
+            rendered[spec.kind] = delivery.citations_csv_bytes(citations)
             continue
-        rendered[spec.kind] = _ENV.get_template(template_name).render(**context).encode("utf-8")
+        rendered[spec.kind] = (
+            env.get_template(f"{spec.filename}.j2").render(**context).encode("utf-8")
+        )
 
     files = [
         delivery.ManifestFileEntry(
