@@ -45,6 +45,9 @@ class ReviewSubmittedOut(BaseModel):
     resolved_at: str | None
     tasks: list[SubmitTaskOut]
     quote_row_version: int
+    run_id: str
+    thread_id: str
+    run_status: str
 
 
 class ReviewTaskSummaryOut(BaseModel):
@@ -161,6 +164,7 @@ def submit_for_review(
             if_match=if_match,
             trace_id=request.state.trace_id,
             review_deadline_hours=settings.review_deadline_hours,
+            job_max_attempts=settings.job_max_attempts,
         )
         validated = ReviewSubmittedOut.model_validate(result.body)
         response.headers["ETag"] = f'"{result.body["quote_row_version"]}"'

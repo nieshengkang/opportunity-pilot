@@ -29,7 +29,7 @@ from pilot.adapters.tables import (
     review_rounds,
     review_tasks,
 )
-from pilot.application import audit, catalog, errors, expiry, idempotency, lifecycle
+from pilot.application import audit, catalog, errors, expiry, idempotency, lifecycle, runs
 from pilot.application.context import Member
 from pilot.application.requirements import parse_if_match
 from pilot.application.serialization import iso_z
@@ -159,6 +159,7 @@ def submit_review(
     if_match: str | None,
     trace_id: str,
     review_deadline_hours: int,
+    job_max_attempts: int = 3,
 ) -> ReviewResult:
     """POST /v1/quotes/{quote_id}/reviews — sales owner sends a DRAFT for approval.
 
@@ -332,6 +333,17 @@ def submit_review(
         )
         or 0
     )
+    run_row = runs.enqueue_workflow_start(
+        conn,
+        tenant_id=actor.tenant_id,
+        quote_id=quote_id,
+        quote_rev=quote_rev,
+        round_id=round_id,
+        round_no=round_no,
+        trace_id=trace_id,
+        db_now=db_now,
+        max_attempts=job_max_attempts,
+    )
     audit.record_audit(
         conn,
         actor,
@@ -368,6 +380,9 @@ def submit_review(
             for item in task_rows
         ],
         "quote_row_version": quote_row_version,
+        "run_id": run_row.id,
+        "thread_id": run_row.thread_id,
+        "run_status": run_row.status,
     }
     idempotency.store(
         conn,

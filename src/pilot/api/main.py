@@ -16,6 +16,7 @@ from pilot.api.quotes import router as quotes_router
 from pilot.api.requirements import router as requirements_router
 from pilot.api.responses import install_handlers
 from pilot.api.reviews import router as reviews_router
+from pilot.api.runs import router as runs_router
 from pilot.config import Settings
 
 
@@ -56,6 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(catalog_router)
     app.include_router(quotes_router)
     app.include_router(reviews_router)
+    app.include_router(runs_router)
     app.include_router(deliveries_router)
     web = _web_router()
     if web is not None:
